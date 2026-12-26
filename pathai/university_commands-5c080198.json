@@ -1,0 +1,541 @@
+{
+  "id": "5c080198ab8f3bf3",
+  "name": "university_commands",
+  "nodes": [
+    {
+      "id": "72fc26cb-031d-4833-ad25-0dc51ebd889e",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "scores_text"
+            },
+            {
+              "name": "profession"
+            },
+            {
+              "name": "compiled_context"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4d13ab1a-6bcc-43fd-b98c-d39888e3b61f",
+      "name": "Get context",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        240
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "838c5461-5118-4f63-a980-a17f1a71684e",
+      "name": "Get journey",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        240
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ba74b682-3371-4dc6-adac-9226c56a0a1e",
+      "name": "Get career plan",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        240
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3a174367-2c09-41dd-9c35-5b4878321dd4",
+      "name": "Get universities KB",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        240
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "universities",
+        "returnAll": false,
+        "limit": 20
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "54141644-f4f9-41b8-a060-f1aed0074fca",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const t = $('When Executed by Another Workflow').first().json;\nconst ctx = $('Get context').first().json || {};\nconst journey = $('Get journey').first().json || {};\nconst plan = $('Get career plan').first().json || {};\nconst kbRows = $('Get universities KB').all().map(i => i.json).filter(r => r && r.name);\n\nlet shortlist = [];\ntry {\n  const raw = plan.shortlist || plan.professions;\n  shortlist = typeof raw === 'string' ? JSON.parse(raw || '[]') : (raw || []);\n} catch (e) { shortlist = []; }\nif (!Array.isArray(shortlist)) shortlist = [];\n\nlet egeScores = ctx.ege_scores || {};\nif (typeof egeScores === 'string') {\n  try { egeScores = JSON.parse(egeScores); } catch (e) { egeScores = {}; }\n}\n\nconst profession = (t.profession || journey.current_focus_profession || '').trim()\n  || (shortlist[0] && (shortlist[0].profession || shortlist[0].title || shortlist[0]))\n  || '';\n\nlet action = String(t.action || 'analyze').toLowerCase().trim();\nconst scoresText = String(t.scores_text || '').trim();\n\n// confirm -> analyze if scores already in profile\nif (/^(да|верно|правильн|всё\\s*так|подтверж|ок|ok|\\+|ага|точно|yes)/i.test(scoresText) && !/\\d{2,3}/.test(scoresText)) {\n  const n = Object.values(egeScores).filter(v => v && typeof v.score === 'number').length;\n  if (n >= 2) action = 'analyze';\n}\n\n// scores in text but wrong action from LLM\nif (scoresText && /\\d{2,3}/.test(scoresText) && action === 'analyze') {\n  action = 'parse_scores';\n}\n\nconst profile = (t.compiled_context || ctx.compiled_context || ctx.complited_context || '').trim();\n\nreturn {\n  student_id: t.student_id,\n  action,\n  scores_text: scoresText,\n  profession: String(profession || ''),\n  compiled_context: profile,\n  shortlist: shortlist.slice(0, 5),\n  ege_scores: egeScores,\n  kb: kbRows.slice(0, 15).map(u => ({\n    name: u.name,\n    city: u.city,\n    programs: u.programs_json,\n    source_url: u.source_url,\n  })),\n  kb_count: kbRows.length,\n};"
+      }
+    },
+    {
+      "id": "0452cdf3-6f77-4db0-aab5-daf77e331392",
+      "name": "Route action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        240
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare').first().json.action }}",
+                    "rightValue": "parse_scores",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "parse_scores"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "04b3b5a2-8f1c-4ef5-9588-d446a77939e9",
+      "name": "Parse merge scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst rawText = (prep.scores_text || '').trim();\nif (!rawText) {\n  return { ok: false, user_message: 'Нет текста с баллами для сохранения.', needs_user_input: ['exam_scores'] };\n}\n\nconst SUBJECTS = {\n  math: /\\b(математика|мат\\b|math)/i,\n  rus: /\\b(русский|рус\\b|russian)/i,\n  inf: /\\b(информатика|информат|инф\\b|informatics|cs)/i,\n  phys: /\\b(физика|физ\\b|physics)/i,\n  chem: /\\b(химия|хим\\b|chemistry)/i,\n  bio: /\\b(биология|био\\b|biology)/i,\n  social: /\\b(обществознание|обществ|общ\\b|social)/i,\n  hist: /\\b(история|ист\\b|history)/i,\n  lit: /\\b(литература|лит\\b|literature)/i,\n  eng: /\\b(английский|англ\\b|english|ин\\.?\\s*яз|иняз)/i,\n};\n\nfunction detectType(s) {\n  if (/\\b(официал|реальн|сдан|official)\\w*/i.test(s)) return 'official';\n  if (/\\b(пробн|trial|mock)\\w*/i.test(s)) return 'trial';\n  return 'forecast';\n}\n\nfunction parseChunk(chunk, scoreType) {\n  const out = {};\n  const c = chunk.replace(/^[\\s\\-•*]+/, '').trim();\n  for (const [key, re] of Object.entries(SUBJECTS)) {\n    const m =\n      c.match(new RegExp(re.source + '[\\\\s:–-]{0,6}(\\\\d{2,3})', 'i')) ||\n      c.match(new RegExp('(\\\\d{2,3})\\\\s*' + re.source, 'i'));\n    if (m) {\n      out[key] = { score: parseInt(m[1], 10), type: scoreType, updated_at: new Date().toISOString() };\n    }\n  }\n  return out;\n}\n\nconst scoreType = detectType(rawText);\nconst parsed = {};\nconst chunks = rawText.split(/[\\n,;]+/).map(s => s.trim()).filter(Boolean);\nif (chunks.length) {\n  for (const chunk of chunks) {\n    Object.assign(parsed, parseChunk(chunk, scoreType));\n  }\n}\nif (!Object.keys(parsed).length) {\n  Object.assign(parsed, parseChunk(rawText, scoreType));\n}\n\nif (!Object.keys(parsed).length) {\n  return {\n    ok: false,\n    user_message: 'Не распознал предметы. Пример: «мат 89, рус 45» или «Математика: 89».',\n    needs_user_input: ['exam_scores'],\n  };\n}\n\nlet existing = prep.ege_scores || {};\nif (typeof existing === 'string') {\n  try { existing = JSON.parse(existing); } catch (e) { existing = {}; }\n}\nconst merged = { ...existing };\nfor (const [k, v] of Object.entries(parsed)) {\n  merged[k] = { ...(merged[k] || {}), ...v };\n}\n\nconst labels = { math: 'мат', rus: 'рус', inf: 'инф', phys: 'физ', chem: 'хим', bio: 'био', social: 'общ', hist: 'ист', lit: 'лит', eng: 'англ' };\nconst added = Object.keys(parsed).map(k => (labels[k] || k) + ' ' + parsed[k].score).join(', ');\nconst total = Object.values(merged).filter(v => v && typeof v.score === 'number').length;\n\nreturn {\n  ok: true,\n  student_id: prep.student_id,\n  ege_scores: merged,\n  ege_scores_json: JSON.stringify(merged),\n  subjects_added: Object.keys(parsed),\n  user_message: total >= 2\n    ? 'Записал: ' + added + '. Баллов достаточно — могу показать анализ поступления.'\n    : 'Записал: ' + added + '. Можешь дописать ещё предметы отдельным сообщением.',\n  needs_user_input: total < 2 ? ['exam_scores'] : [],\n  ready_for_analyze: total >= 2,\n};"
+      }
+    },
+    {
+      "id": "2fc13135-a450-464e-be97-ccb7affe2071",
+      "name": "Patch compiled context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const parse = $('Parse merge scores').first().json;\nconst ctx = $('Get context').first().json || {};\nlet profile = (ctx.compiled_context || '').trim();\nconst labels = { math: 'мат', rus: 'рус', inf: 'инф', phys: 'физ', chem: 'хим', bio: 'био', social: 'общ', hist: 'ист', lit: 'лит', eng: 'англ' };\nconst line = Object.entries(parse.ege_scores || {})\n  .filter(([, v]) => v && typeof v.score === 'number')\n  .map(([k, v]) => (labels[k] || k) + ' ' + v.score + ' (' + (v.type || 'forecast') + ')')\n  .join(', ');\nif (line) {\n  if (/Баллы ЕГЭ:/i.test(profile)) {\n    profile = profile.replace(/Баллы ЕГЭ:[^\\n]*/i, 'Баллы ЕГЭ: ' + line);\n  } else {\n    profile = (profile ? profile + '\\n\\n' : '') + 'Баллы ЕГЭ: ' + line;\n  }\n}\nreturn {\n  student_id: parse.student_id,\n  ege_scores_json: parse.ege_scores_json,\n  compiled_context: profile,\n};"
+      }
+    },
+    {
+      "id": "7058f2f6-c892-43ae-a9d7-ef88cdc3b5a5",
+      "name": "Save ege scores",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ege_scores",
+              "fieldValue": "={{ $json.ege_scores_json }}"
+            },
+            {
+              "fieldId": "compiled_context",
+              "fieldValue": "={{ $json.compiled_context }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4d3337fb-abc4-45db-a235-1e4ba1b16ffe",
+      "name": "Return parse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Parse merge scores').first().json;\nreturn {\n  ok: p.ok !== false,\n  action: 'parse_scores',\n  user_message: p.user_message,\n  needs_user_input: p.needs_user_input || [],\n  ege_scores: p.ege_scores,\n  ready_for_analyze: !!p.ready_for_analyze,\n};"
+      }
+    },
+    {
+      "id": "70123ec8-f901-44d7-a6f1-443a286adcde",
+      "name": "Analyze prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        336
+      ],
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst scores = prep.ege_scores || {};\nconst count = Object.values(scores).filter(v => v && typeof v.score === 'number').length;\n\nif (!prep.profession) {\n  return {\n    ok: false,\n    skip_llm: true,\n    needs_user_input: ['profession'],\n    user_message: 'Для анализа нужна профессия-фокус. Назови направление или сохрани в /saved.',\n  };\n}\nif (count < 2) {\n  return {\n    ok: false,\n    skip_llm: true,\n    needs_user_input: ['exam_scores'],\n    user_message: 'Для анализа нужно минимум 2 предмета ЕГЭ. Напиши баллы — можно по одному сообщению на предмет.',\n  };\n}\n\nconst labels = { math: 'мат', rus: 'рус', inf: 'инф', phys: 'физ', chem: 'хим', bio: 'био', social: 'общ', hist: 'ист', lit: 'лит', eng: 'англ' };\nconst egeLine = Object.entries(scores)\n  .filter(([, v]) => v && typeof v.score === 'number')\n  .map(([k, v]) => (labels[k] || k) + ' ' + v.score + ' (' + (v.type || 'forecast') + ')')\n  .join(', ');\n\nreturn {\n  ok: true,\n  skip_llm: false,\n  profession: prep.profession,\n  profile: prep.compiled_context + (egeLine ? '\\n\\nБаллы ЕГЭ: ' + egeLine : ''),\n  shortlist: prep.shortlist,\n  kb: prep.kb,\n  kb_count: prep.kb_count,\n  confidence: prep.kb_count >= 3 ? 'medium' : 'low',\n  ege_line: egeLine,\n};"
+      }
+    },
+    {
+      "id": "2ee5d85c-f60a-4dd6-8732-8090447ec7ee",
+      "name": "Skip LLM?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        336
+      ],
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.skip_llm }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "id": "001b2a28-6664-4946-b85a-729466bd74eb",
+      "name": "Return needs input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        192
+      ],
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      }
+    },
+    {
+      "id": "194875df-5fc8-4df4-885a-9bf4b4d2bc3e",
+      "name": "University LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2016,
+        496
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Профессия: \" + $json.profession + \"\\n\\nПрофиль:\\n\" + $json.profile + \"\\n\\nShortlist: \" + JSON.stringify($json.shortlist) + \"\\n\\nБаза вузов (не выдумывай цифры вне этого):\\n\" + JSON.stringify($json.kb) + \"\\n\\nconfidence=\" + $json.confidence }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Ты university agent PathAI для подростков 14-18 в РФ.\n\nЗАДАЧА: анализ поступления — куда может СЕЙЧАС и куда при росте баллов.\n\nПравила:\n1) Проходные и программы — только из «База вузов» или профиля. Иначе: «уточни на postupi.online / vuzopedia.ru / сайте вуза».\n2) Блоки: 🟢 Реалистично (likely), 🟡 Потянуть +10-20 (reach), 🔵 Амбициозно (stretch).\n3) Для каждого: вуз/программа если знаешь, критичные предметы, что подтянуть.\n4) Абзац «на этой неделе» — конкретно.\n5) Disclaimer в конце.\n6) confidence=low → честно скажи, база маленькая.\n7) 400-600 слов, русский, без markdown #.\n8) Начни ответ СТРОГО с трёх заголовков-строк (не #): 🟢 Реалистично сейчас — затем пункты; 🟡 Потянуть +10-20 — затем пункты; 🔵 Амбициозно — затем пункты; потом «На этой неделе» и disclaimer."
+            }
+          ]
+        },
+        "batching": {}
+      }
+    },
+    {
+      "id": "95ff2324-5595-4681-b254-9ee190191dcf",
+      "name": "Anthropic university",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2096,
+        720
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "152e7921-9f56-49b5-9f0f-7fc57f02bf4d",
+      "name": "Return analyze",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        496
+      ],
+      "parameters": {
+        "jsCode": "const prep = $('Analyze prepare').first().json;\nconst raw = ($input.first().json.text || '').trim();\nreturn {\n  ok: true,\n  action: 'analyze',\n  advisor_message: raw,\n  user_message: raw,\n  confidence: prep.confidence,\n  needs_user_input: [],\n  disclaimer: 'Это ориентир, не гарантия. Проверь на официальных сайтах приёмной комиссии.',\n};"
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get context": {
+      "main": [
+        [
+          {
+            "node": "Get journey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get journey": {
+      "main": [
+        [
+          {
+            "node": "Get career plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get career plan": {
+      "main": [
+        [
+          {
+            "node": "Get universities KB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get universities KB": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Route action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route action": {
+      "main": [
+        [
+          {
+            "node": "Parse merge scores",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse merge scores": {
+      "main": [
+        [
+          {
+            "node": "Patch compiled context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch compiled context": {
+      "main": [
+        [
+          {
+            "node": "Save ege scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save ege scores": {
+      "main": [
+        [
+          {
+            "node": "Return parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze prepare": {
+      "main": [
+        [
+          {
+            "node": "Skip LLM?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip LLM?": {
+      "main": [
+        [
+          {
+            "node": "Return needs input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "University LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "University LLM": {
+      "main": [
+        [
+          {
+            "node": "Return analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic university": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "University LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "_description": "Финальная версия: убран VIDEO_DEMO_GATE из Analyze prepare, исправлены опечатки ЕГИ/ЕГГ -> ЕГЭ в тексте для ученика",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

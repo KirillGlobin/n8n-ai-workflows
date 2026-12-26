@@ -1,0 +1,458 @@
+{
+  "collections": {
+    "neuro-accountant": {
+      "workflows": 44,
+      "nodes": 1764,
+      "unavailable_workflows": [
+        {
+          "alias": "MISSING_WORKFLOW_2c060f05",
+          "name": "NeuroAccountant — Additional logic after the orchestrator 12.0.0"
+        },
+        {
+          "alias": "MISSING_WORKFLOW_9373e5e6",
+          "name": "NeuroAccountant — Bundle Manager 12.0.0"
+        },
+        {
+          "alias": "MISSING_WORKFLOW_17848f41",
+          "name": "NeuroAccountant — The Search Manager 12.0.0"
+        }
+      ],
+      "external_bindings": 9
+    },
+    "pathai": {
+      "workflows": 17,
+      "nodes": 383,
+      "unavailable_workflows": [],
+      "external_bindings": 0
+    }
+  },
+  "workflows": [
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-database-12.0.0-f751d0e1.json",
+      "name": "Common functions (database) 12.0.0",
+      "id": "f751d0e171f3eb45",
+      "nodes": 180
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-telegram-12.0.0-a7834480.json",
+      "name": "Common functions (telegram) 12.0.0",
+      "id": "a78344809a3f4f6d",
+      "nodes": 20
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/scope-object-resolver-12.0.0-4a7a42ed.json",
+      "name": "Scope Object Resolver 12.0.0",
+      "id": "4a7a42eda8458091",
+      "nodes": 21
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/telegram-to-system-forwarder-demo-40b04ab3.json",
+      "name": "Telegram to System Forwarder DEMO",
+      "id": "40b04ab3ff785aa1",
+      "nodes": 5
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/error-handler-12.0.0-19ccd1de.json",
+      "name": "Error Handler 12.0.0",
+      "id": "19ccd1ded097753a",
+      "nodes": 4
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/document-recognition-12.0.0-69182668.json",
+      "name": "Document recognition 12.0.0",
+      "id": "69182668a2c687c2",
+      "nodes": 42
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/search-and-processing-of-bundles-12.0.0-17a72910.json",
+      "name": "Search and processing of bundles 12.0.0",
+      "id": "17a7291005044307",
+      "nodes": 23
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/telegram-webhook-e0167cfb.json",
+      "name": "Telegram Webhook",
+      "id": "e0167cfb7c288e1a",
+      "nodes": 121
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/cleanup-workflow-12.0.0-01c990a0.json",
+      "name": "Cleanup Workflow 12.0.0",
+      "id": "01c990a08779d7de",
+      "nodes": 3
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/the-planner-agent-cf90cb3c.json",
+      "name": "The Planner Agent",
+      "id": "cf90cb3cbcb8f497",
+      "nodes": 33
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/scope-object-resolver-dispatcher-e69a4b56.json",
+      "name": "Scope Object Resolver Dispatcher",
+      "id": "e69a4b56ce513c38",
+      "nodes": 32
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/preprocessing-for-the-orchestrator-12.0.0-0a974926.json",
+      "name": "Preprocessing for the orchestrator 12.0.0",
+      "id": "0a9749265be0e4a0",
+      "nodes": 16
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/action-orchestrator-12.0.0-77d91acb.json",
+      "name": "Action Orchestrator 12.0.0",
+      "id": "77d91acba56dcba1",
+      "nodes": 78
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/extracting-fields-from-a-query-12.0.0-d4cad7c0.json",
+      "name": "Extracting fields from a query 12.0.0",
+      "id": "d4cad7c0c0178ff8",
+      "nodes": 61
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/task-aggregator-12.0.0-190d3b00.json",
+      "name": "Task Aggregator 12.0.0",
+      "id": "190d3b0082e6c519",
+      "nodes": 24
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/mcp-server-main-tools-171b4d6b.json",
+      "name": "MCP Server Main Tools",
+      "id": "171b4d6bbee1ec1a",
+      "nodes": 45
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/the-search-executor-11.0.0-154996c3.json",
+      "name": "The Search Executor 11.0.0",
+      "id": "154996c3f416cc52",
+      "nodes": 39
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/search-orchestrator-12.0.0-13f8d7b6.json",
+      "name": "Search Orchestrator 12.0.0",
+      "id": "13f8d7b68be38d83",
+      "nodes": 9
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/planner-preparation-12.0.0-e41da289.json",
+      "name": "Planner Preparation 12.0.0",
+      "id": "e41da2896a1eaec3",
+      "nodes": 9
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/printing-documents-11.0.0-8cfa2ca6.json",
+      "name": "Printing documents 11.0.0",
+      "id": "8cfa2ca681a66e64",
+      "nodes": 54
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-ledger-12.0.0-7316ada9.json",
+      "name": "Common functions (ledger) 12.0.0",
+      "id": "7316ada9b078d3ce",
+      "nodes": 49
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/scope-object-resolver-dispatcher-12.0.0-9d66767b.json",
+      "name": "Scope Object Resolver Dispatcher 12.0.0",
+      "id": "9d66767bc1839c24",
+      "nodes": 34
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/object-verification-guard-1f7d8857.json",
+      "name": "Object verification guard",
+      "id": "1f7d8857e3eaa1d4",
+      "nodes": 26
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/webhook-to-telegram-sender-demo-eda84262.json",
+      "name": "Webhook to Telegram Sender DEMO",
+      "id": "eda842628520ce5c",
+      "nodes": 12
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/bundle-manager-11.0.0-c60356ab.json",
+      "name": "Bundle Manager 11.0.0",
+      "id": "c60356ab74a095ad",
+      "nodes": 62
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-ledger-11.0.0-ce5ba2db.json",
+      "name": "Common functions (ledger) 11.0.0",
+      "id": "ce5ba2dbc3cbd46f",
+      "nodes": 47
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/conduct-documents-11.0.0-16581843.json",
+      "name": "Conduct documents 11.0.0",
+      "id": "165818434c158ffa",
+      "nodes": 29
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/the-search-manager-11.0.0-684a5c73.json",
+      "name": "The Search Manager 11.0.0",
+      "id": "684a5c7353818bb5",
+      "nodes": 36
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/automatic-identification-of-organizations-12.0.0-56ac2973.json",
+      "name": "Automatic identification of organizations 12.0.0",
+      "id": "56ac2973b503a6d6",
+      "nodes": 73
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/the-action-agent-12.0.0-5aa5b10c.json",
+      "name": "The Action Agent 12.0.0",
+      "id": "5aa5b10cab87e503",
+      "nodes": 38
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-database-11.0.0-9a1743ba.json",
+      "name": "Common functions (database) 11.0.0",
+      "id": "9a1743ba0aba6383",
+      "nodes": 176
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-general-12.0.0-a9f6a540.json",
+      "name": "Common functions (general) 12.0.0",
+      "id": "a9f6a5408886e495",
+      "nodes": 22
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/search-plan-and-caching-11.0.0-536c11a0.json",
+      "name": "Search plan and caching 11.0.0",
+      "id": "536c11a0f4e4acde",
+      "nodes": 28
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/organization-scope-resolver-12.0.0-b88140c2.json",
+      "name": "Organization Scope Resolver 12.0.0",
+      "id": "b88140c283ba0b9d",
+      "nodes": 22
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/response-generation-agent-11.0.0-57a7f4ed.json",
+      "name": "Response Generation Agent 11.0.0",
+      "id": "57a7f4edfa537354",
+      "nodes": 14
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/finalize-request-token-totals-12.0.0-e9d93677.json",
+      "name": "Finalize request token totals 12.0.0",
+      "id": "e9d93677b0c30027",
+      "nodes": 12
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/object-verification-guard-11.0.0-8717a73f.json",
+      "name": "Object verification guard 11.0.0",
+      "id": "8717a73fd3f22c53",
+      "nodes": 31
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/additional-logic-after-the-orchestrator-11.0.0-c9d746b9.json",
+      "name": "Additional logic after the orchestrator 11.0.0",
+      "id": "c9d746b94b0cd921",
+      "nodes": 26
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-telegram-11.0.0-dc9c5531.json",
+      "name": "Common functions (telegram) 11.0.0",
+      "id": "dc9c553119374dd2",
+      "nodes": 20
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/the-metadata-agent-12.0.0-7033a0cd.json",
+      "name": "The Metadata Agent 12.0.0",
+      "id": "7033a0cdae108642",
+      "nodes": 51
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/tool-batch-processor-11.0.0-faf816de.json",
+      "name": "Tool Batch Processor 11.0.0",
+      "id": "faf816de8a244ab9",
+      "nodes": 85
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/scope-object-resolver-00a9f717.json",
+      "name": "Scope Object Resolver",
+      "id": "00a9f717c90723fc",
+      "nodes": 21
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/wait-for-task-dependency-12.0.0-064594aa.json",
+      "name": "Wait For Task Dependency 12.0.0",
+      "id": "064594aac6c05bc9",
+      "nodes": 9
+    },
+    {
+      "collection": "neuro-accountant",
+      "file": "neuro-accountant/common-functions-general-11.0.0-e0d86807.json",
+      "name": "Common functions (general) 11.0.0",
+      "id": "e0d86807ac34cd9e",
+      "nodes": 22
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/adult_onboarding-1b17efbe.json",
+      "name": "adult_onboarding",
+      "id": "1b17efbee02340e2",
+      "nodes": 43
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/career-agent-56861682.json",
+      "name": "career agent",
+      "id": "5686168250013275",
+      "nodes": 7
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/identity-role-flow-c46cf2ef.json",
+      "name": "Identity & Role Flow",
+      "id": "c46cf2ef186edbe2",
+      "nodes": 26
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/main-webhook-c8af1f57.json",
+      "name": "Main Webhook",
+      "id": "c8af1f57520c908f",
+      "nodes": 45
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/onboarding-completion-3568fcb4.json",
+      "name": "Onboarding Completion",
+      "id": "3568fcb48a4199bd",
+      "nodes": 16
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/orchestrator-agent-2aae9246.json",
+      "name": "orchestrator agent",
+      "id": "2aae9246e5e5a3b8",
+      "nodes": 31
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/parent-orchestrator-449b2912.json",
+      "name": "parent orchestrator",
+      "id": "449b2912bdf858fc",
+      "nodes": 22
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/parent_commands-90ef5449.json",
+      "name": "parent_commands",
+      "id": "90ef544912cf1b78",
+      "nodes": 11
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/privacy_commands-ddcdee8e.json",
+      "name": "privacy_commands",
+      "id": "ddcdee8e4578447c",
+      "nodes": 9
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/probe-agent-6e717f14.json",
+      "name": "probe agent",
+      "id": "6e717f1414eebb92",
+      "nodes": 36
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/professional-save-tool-ae550cb4.json",
+      "name": "professional save tool",
+      "id": "ae550cb4863a85ab",
+      "nodes": 7
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/progress-agent-4575980b.json",
+      "name": "progress agent",
+      "id": "4575980b297097f7",
+      "nodes": 27
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/student-commands-tool-a199e712.json",
+      "name": "student commands tool",
+      "id": "a199e712c07c3be5",
+      "nodes": 13
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/student-onboarding-3bd145ee.json",
+      "name": "Student onboarding",
+      "id": "3bd145ee0d33639b",
+      "nodes": 61
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/teacher_commands-7c7cefa1.json",
+      "name": "teacher_commands",
+      "id": "7c7cefa1d81a5fc9",
+      "nodes": 7
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/university_commands-5c080198.json",
+      "name": "university_commands",
+      "id": "5c080198ab8f3bf3",
+      "nodes": 17
+    },
+    {
+      "collection": "pathai",
+      "file": "pathai/update-insight-tool-bf4e9a85.json",
+      "name": "update insight tool",
+      "id": "bf4e9a850ebc4232",
+      "nodes": 5
+    }
+  ]
+}

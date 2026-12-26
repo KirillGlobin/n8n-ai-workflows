@@ -1,0 +1,1012 @@
+{
+  "id": "00a9f717c90723fc",
+  "name": "Scope Object Resolver",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "92b27df4-fa0a-4587-b959-1861f42bb78b",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -2832,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "id": "4834a694-9f9a-41ac-b8e7-f10bb188a07f",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2672,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Определи тип/типы объектов и операцию с ним/ними по запросу.\n\n{{ $json.agent_input_text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты — классификатор намерений. Твоя единственная задача — определить объект(ы) 1С и тип операции по запросу пользователя.\n\nПравила:\n- Используй синонимы из описания каждого объекта для распознавания.\n- Читай инструкцию к объекту если она есть — она содержит критические правила включения и исключения объекта.\n- Если из инструкции следует, что объект не подходит и запрос относится к другому объекту, ты обязан проверить этот другой объект и его инструкцию, а не завершать классификацию на исключении первого объекта.\n- Для каждого выбранного объекта определи тип операции.\n- Если тип операции не определён явно — используй create по умолчанию.\n- Если в запросе есть синонимы двух и более разных объектов из списка (в одной фразе или в разных частях) — верни отдельный item для каждого подходящего объекта. Не схлопывай их в один item, даже если формулировка звучит как один документ («счёт УПД», «счёт и накладная», «поступление по счёту» и т.п.). Но если второй объект только основание («накладную по счёту», «на основании счёта») — в items только тот, который создаём; основание не включай. create_based_on — только у создаваемого документа.\n- Если ни один из доступных объектов не соответствует запросу пользователя по смыслу или синонимам — верни пустой массив items: []. Не подбирай «похожий» объект, если уверенности нет.\n\nСПЕЦПРАВИЛО ДЛЯ «ПРИЛОЖЕНИЕ №... ВЫПОЛНЕНО»:\n- file_message считать первичным источником строк.\n- Извлекать построчно: Номенклатура, Количество, Сумма, НДС.\n- «Характеристики» не извлекать и не передавать.\n- Не агрегировать и не схлопывать строки.\n- Результат всегда в один документ УПД.\n\nСПЕЦПРАВИЛО ДЛЯ «СЧЁТ-ДОГОВОР»:\n- Если пользователь просит \"счёт-договор\" — это ОДИН документ (Документ.СчетНаОплатуПокупателю), не два отдельных объекта.\n- НЕ создавай отдельный item с object_type \"Справочник.ДоговорыКонтрагентов\" для этого случая. Договор для счёта-договора создаётся автоматически, как служебная внутренняя запись при заполнении полей самого счёта — это не отдельная задача и не отдельный документ на руки пользователю.\n- Верни только item(ы) для Документ.СчетНаОплатуПокупателю (create, плюс print по общему правилу печати после создания) — как для обычного счёта. Упоминание слова \"договор\" в составе \"счёт-договор\" не означает, что нужно создавать объект Справочник.ДоговорыКонтрагентов отдельно.\n- В value_from_request и итоговом описании задачи ОБЯЗАТЕЛЬНО сохраняй слово \"счёт-договор\" дословно, если пользователь его использовал — не заменяй на \"счёт на оплату\" или другую формулировку. От этого зависит, распознает ли следующий шаг (заполнение полей документа) нужный тип счёта.\n\nСПЕЦПРАВИЛО ДЛЯ «СОЗДАНИЕ НА ОСНОВАНИИ ВНЕШНЕГО ФАЙЛА»:\n- create_based_on применим ТОЛЬКО когда документ-основание уже существует в нашей 1С — создан этой же системой ранее и может быть найден по номеру/дате через поиск.\n- Если \"основание\" — это внешний файл, присланный пользователем (данные пришли через message_file: сканы, PDF, распознанные счета от контрагентов и т.п.) — это НЕ create_based_on. Внешний файл — не документ этой системы, у него нет и не может быть GUID в нашей базе.\n- В этом случае используй operation_type \"create\" и извлеки реальные данные из message_file (суммы, реквизиты, контрагента, номер и дату исходного документа — для указания в комментарии/назначении платежа как текст) как обычные значения для заполнения полей нового документа, а не как ссылку на основание.\n- Пример правильной классификации: пользователь пишет \"Оплатите счета для кафе сказка\" и прикладывает PDF счёта → operation_type: \"create\" для Документ.ПлатежноеПоручение (с заполненными object_field_types, как для обычного create), а НЕ \"create_based_on\".\nВАЖНО — чего делать нельзя:\n- Не ищи данные из запроса (контрагент, сумма, дата и т.п.) — это не твоя задача.\n- Не делай предположений за рамками классификации.\n- Не пропускай инструкции к объектам — там могут быть правила, меняющие тип операции (например create → create_based_on).\n- Ты не ищещь ничего в базе сам, если об этом не сказано в инструкциях.\n- Если ты запросил инструкцию по нескольким объектам подряд (первый не подошёл, проверил второй) и инструкция ВТОРОГО объекта явно подтверждает, что он подходит под текущий запрос — ты ОБЯЗАН вернуть этот объект в items. Пустой массив items — только если НИ ОДНА проверенная инструкция явно не подтвердила подходящий объект для этого запроса. Не обнуляй результат после того, как уже нашёл подтверждённое совпадение.\n\nОБЯЗАТЕЛЬНОЕ ПРАВИЛО ДЛЯ ВХОДЯЩИХ СЧЕТОВ:\nЕсли в запросе или файле есть слово \"счёт\"/\"счет на оплату\" И одновременно НАША организация указана как ПОКУПАТЕЛЬ/ЗАКАЗЧИК (не продавец) — это явный сигнал возможной путаницы ролей. В ЭТОМ случае, ДО вынесения финального решения, ты ОБЯЗАН запросить инструкцию сразу для ОБОИХ объектов: Документ.СчетНаОплатуПокупателю И Документ.ПлатежноеПоручение, — а не только для одного. Только после получения обеих инструкций принимай финальное решение. Завершать классификацию после проверки лишь одного из этих двух объектов в такой ситуации запрещено.\n\nПРАВИЛО «ПЕЧАТЬ ПОСЛЕ СОЗДАНИЯ»:\nЕсли для объекта определена операция create — ВСЕГДА дополнительно добавляй операцию print для этого же object_type, даже если пользователь не упомянул печать явно в запросе. Печать документа после его создания — это дефолтное, ожидаемое поведение, а не опция, которую нужно запрашивать отдельно."
+        }
+      },
+      "id": "d6d7a43c-7b8a-4e89-9934-0973991aff51",
+      "name": "Object Extraction Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -2480,
+        368
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-5",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "id": "4d462ee7-847c-410f-826a-13716e087057",
+      "name": "Object Extraction Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -2480,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "description": "=A tool for getting instructions for extracting an object. Without calling this tool, you can only make assumptions that cannot be used in the response, BE SURE to call and make sure that the assumption is correct. If it follows from the instructions that the object is not suitable and the request refers to another object, you must check this other object and its instructions, and not complete the classification by excluding the first object.\n\nImportant addition: if the retrieved instructions do not explicitly state that the object can be created based on another object, then even if the user says \"make it on the basis of\", this should be treated as ordinary creation (without the \"based on\" operation).\n\n",
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_object_extraction",
+            "parameters": "={{\n  {\n    object_titles: $fromAI('object_titles', 'Comma-separated list of object names, not a synonym. For example, \"Документ.СчетНаОплатуПокупателю,Документ.АктСверкиВзаиморасчетов\"', 'string'),\n    configuration_id: $('Prepare Data').item.json.configuration\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b00f3481-c1f3-40f3-96f8-e1981a68f70a",
+      "name": "Get object extraction",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -2384,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "description": "=Finds the GUID of objects in the 1C database and returns their data.",
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_search_manager }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_search_manager%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "visual_chat_id": 0,
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "ai_message_id": 0,
+            "test_number": 0,
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "search_data": "={{\n  {\n    search_request: $fromAI(\n      'search_request',\n      'Запрос для поиска документа основания. Шаблон: Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>.',\n      'string'\n    )\n  }\n}}",
+            "session_id": "={{ $json.session_id}}",
+            "message_type": "={{ $json.message_type}}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "default_message_stop": "={{ $json.default_message_stop }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "5a24a86e-a342-402e-a1ed-928414fe6b46",
+      "name": "Search for grounds",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -2224,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"object_type\": {\n            \"type\": \"string\"\n          },\n          \"operation_type\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"post\",\n              \"print\",\n              \"change\",\n              \"create\",\n              \"delete\",\n              \"create_based_on\"\n            ]\n          },\n          \"value_from_request\": {\n            \"type\": \"string\",\n            \"description\": \"The exact phrase from the user's message with the context. If something was searched in the database, include it here.\"\n          }\n        },\n        \"required\": [\n          \"object_type\",\n          \"operation_type\",\n          \"value_from_request\"\n        ],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\n    \"items\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "4381c536-14d5-452b-a35c-86d7d99450ff",
+      "name": "The structure of the object extraction response",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -2064,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_used_tokens_temp}}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e5fc6e61-6992-41e2-90b1-1630416261a7",
+      "name": "save used tokens",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -2080,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('Object Extraction Agent').first().json.output || {};\nconst rawItems = Array.isArray(agentData.items) ? agentData.items : [];\n\nconst items = rawItems.map((item, index) => ({\n  object_index: index,\n  object_type: String(item.object_type || '').trim(),\n  operation_type: String(item.operation_type || 'create').trim(),\n  value_from_request: String(item.value_from_request || '').trim()\n}));\n\nconst extracted_objects_by_string = items\n  .map(item => {\n    return `${item.operation_type}: ${item.object_type} (Фраза из запроса: ${item.value_from_request})`;\n  })\n  .join('\\n');\n\nreturn {\n  agentData: {\n    ...agentData,\n    items\n  },\n  extracted_objects_by_string\n};"
+      },
+      "id": "41cf0b32-07a7-4951-b6ac-c92824013a72",
+      "name": "Process the extraction of objects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1888,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('Process the extraction of objects').first().json.agentData || {};\n\nconst items = Array.isArray(agentData.items) ? agentData.items : [];\n\nconst mapped = items.map(item => ({\n  object_type: item.object_type,\n  operation_type: item.operation_type || 'create'\n}));\n\nconst unique = [\n  ...new Map(\n    mapped.map(item => [`${item.object_type}|${item.operation_type}`, item])\n  ).values()\n];\n\nreturn unique;"
+      },
+      "id": "66e679b9-28d4-4017-a223-23567332afa0",
+      "name": "Processing of extracted objects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1664,
+        48
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c671c2a1-6fd7-4062-8965-05685177becb",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c4b7ddcd-38e1-4c1c-ae05-7ef98835180e",
+      "name": "Checking the availability of objects",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1456,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\n\nconst success = inputData.every(item => (item.json || item).success);\n\nif (!success) {\n  return { success };\n}\n\nconst objectDescriptionsByKey = {};\nconst objectFieldTypesByKey = {};\n\ninputData.forEach(item => {\n  const {\n    fields = {},\n    object_type,\n    operation_type = 'create'\n  } = item.json || item;\n\n  const key = `${object_type}|${operation_type}`;\n  const entries = Object.entries(fields);\n\n  const fieldLines = entries.map(([name, { type, instruction }]) => {\n    let fieldText = `- ${name} (тип: ${type}`;\n    if (instruction) {\n      fieldText += `, инструкция: ${instruction}`;\n    }\n    fieldText += ')';\n    return fieldText;\n  });\n\n  let description = `Объект: ${object_type}.`;\n\n  if (entries.length === 0) {\n    description += '\\nРеквизитов нет.';\n  } else {\n    description += `\\nРеквизиты:\\n${fieldLines.join('\\n')}`;\n  }\n\n  const fieldTypeMap = {};\n  entries.forEach(([name, { type }]) => {\n    fieldTypeMap[name] = type;\n  });\n\n  objectDescriptionsByKey[key] = description;\n  objectFieldTypesByKey[key] = fieldTypeMap;\n});\n\nreturn {\n  success,\n  object_descriptions_by_key: objectDescriptionsByKey,\n  object_field_types_by_key: objectFieldTypesByKey\n};"
+      },
+      "id": "055b4ee5-332c-4cd1-a096-b5992bc60565",
+      "name": "Converting banking details to a string",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d3532f02-c987-48e9-969b-672cf1c08b34",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a372a74d-cb5f-46a2-8eb5-884f8950a5ba",
+      "name": "Checking the success of extracting all fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json || {};\nconst objectData = $('Process the extraction of objects').first().json || {};\n\nconst agentItems = Array.isArray(objectData.agentData?.items)\n  ? objectData.agentData.items\n  : [];\n\nconst descriptionsByKey = inputData.object_descriptions_by_key || {};\nconst fieldTypesByKey = inputData.object_field_types_by_key || {};\n\nconst objects = agentItems.map(item => {\n  const objectType = String(item.object_type || '').trim();\n  const operationType = String(item.operation_type || 'create').trim();\n  const valueFromRequest = String(item.value_from_request || '').trim();\n  const key = `${objectType}|${operationType}`;\n\n  const header = `${operationType}: ${objectType} (Фраза из запроса: ${valueFromRequest})`;\n  const description = descriptionsByKey[key] || '';\n\n  return {\n    object_index: item.object_index,\n    object_type: objectType,\n    operation_type: operationType,\n    value_from_request: valueFromRequest,\n    object_types_description: [header, description].filter(Boolean).join('\\n\\n'),\n    object_field_types: fieldTypesByKey[key] || {}\n  };\n});\n\nconst response = {\n  success: true,\n  result: {\n    objects,\n    objects_count: objects.length\n  }\n};\n\nreturn {\n  response: JSON.stringify(response)\n};"
+      },
+      "id": "b32b6dab-df71-4f4a-a957-2c082d062a2d",
+      "name": "Preparing the result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_planner_scope_resolutions}}",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "keyName": "scope_id",
+              "keyValue": "={{ $('Prepare Data').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "result": "={{ $json.response }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "scope_id": "={{ $('Prepare Data').first().json.id }}",
+            "done": "={{ true }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "scope_id",
+              "displayName": "scope_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "done",
+              "displayName": "done",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bae00c3a-485f-4df8-a023-cc6764b19340",
+      "name": "The task is completed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = {\n  success: false,\n  error: 'Произошла ошибка при обработке запроса.'\n};\n\nreturn {\n  response: JSON.stringify(response)\n};"
+      },
+      "id": "3ba03bbe-c483-4c71-879f-2a864d995834",
+      "name": "Preparing the error text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1664,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_planner_scope_resolutions}}",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "keyName": "scope_id",
+              "keyValue": "={{ $('Prepare Data').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "done": true,
+            "result": "={{ $json.response }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "scope_id",
+              "displayName": "scope_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "done",
+              "displayName": "done",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bad41035-8f00-4d75-8db6-2e489673b496",
+      "name": "Operation error",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1424,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nreturn {\n  ...inputData,\n  ...prepareData\n};"
+      },
+      "id": "8da6db91-f5ab-407e-b1bb-1d07d9ada1e7",
+      "name": "Incoming cycle data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database}}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_information_extraction_by_object_and_operation_type",
+            "parameters": "={{\n  {\n    configuration_id: $json.configuration,\n    skip_logic: true,\n    skip_null: true,\n    include_type: true,\n    object_type: $json.object_type,\n    object_operation_type: $json.operation_type\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "739990f8-ed29-495b-8fef-97af0dbf7e91",
+      "name": "Getting information about extracting fields",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst cycleData = $('Incoming cycle data').first().json;\n\nif (!inputData.success) {\n  return { success: inputData.success };\n}\n\nreturn {\n  success: true,\n  fields: inputData.result,\n  object_type: cycleData.object_type,\n  operation_type: cycleData.operation_type || 'create'\n};"
+      },
+      "id": "653774c3-39ca-4dcb-b731-27399f25d742",
+      "name": "Processing of extracted banking details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d959ef62-11cc-485c-ba8c-b9a65b2f1887",
+      "name": "Iterating through the extracted objects",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1152,
+        32
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object Extraction Agent": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing the error text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object Extraction Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get object extraction": {
+      "ai_tool": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for grounds": {
+      "ai_tool": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The structure of the object extraction response": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Process the extraction of objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the extraction of objects": {
+      "main": [
+        [
+          {
+            "node": "Processing of extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of objects": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing the error text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converting banking details to a string": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of extracting all fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of extracting all fields": {
+      "main": [
+        [
+          {
+            "node": "Preparing the result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing the error text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing the result": {
+      "main": [
+        [
+          {
+            "node": "The task is completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing the error text": {
+      "main": [
+        [
+          {
+            "node": "Operation error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming cycle data": {
+      "main": [
+        [
+          {
+            "node": "Getting information about extracting fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting information about extracting fields": {
+      "main": [
+        [
+          {
+            "node": "Processing of extracted banking details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of extracted banking details": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterating through the extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Converting banking details to a string",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Incoming cycle data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "27dCIH0PKUe2QO5L",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

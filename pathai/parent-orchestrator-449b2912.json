@@ -1,0 +1,795 @@
+{
+  "id": "449b2912bdf858fc",
+  "name": "parent orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "reply_to_text"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        -16
+      ],
+      "id": "4d1360b2-2879-4174-abae-3b424df43e09",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('prepare data').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d591624f-530c-4ef6-9f68-35f52abae656",
+      "name": "Get conversation",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_links",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('prepare data').item.json.user_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "active"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "136ce310-37e1-481c-a675-8753ef99d5d2",
+      "name": "Get parent links",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_student_view",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('prepare data').item.json.user_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "b2a1954a-ee6c-46ea-9834-b8135ef43d2a",
+      "name": "Get parent view rows",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "adult_student_notes",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "author_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('prepare data').item.json.user_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "d58dccff-a9fe-476c-996f-332a62aafefa",
+      "name": "Get existing note",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger = $('When Executed by Another Workflow').first().json;\nconst userId = trigger.user_id;\nconst chatId = trigger['chat_id '] ?? trigger.chat_id;\nconst text = trigger['text '] ?? trigger.text;\nconst replyToText = trigger['reply_to_text '] ?? trigger.reply_to_text ?? null;\n\n// История диалога\nconst convRow = $('Get conversation').first().json || {};\nconst existingSummary = (convRow.summary || '').trim();\nlet messages = [];\ntry {\n  messages = convRow.messages ? (typeof convRow.messages === 'string' ? JSON.parse(convRow.messages) : convRow.messages) : [];\n} catch(e) { messages = []; }\nconst recentMessages = messages.slice(-6);\nconst historyText = (existingSummary ? 'РАНЕЕ В РАЗГОВОРЕ: ' + existingSummary + '\\n\\n' : '') + recentMessages.map(m => `${m.role === 'user' ? 'Родитель' : 'Ты'}: ${m.content}`).join('\\n');\n\n// Привязанные дети\nconst links = $('Get parent links').all().map(i => i.json).filter(Boolean);\nconst hasLinks = links.length > 0;\n\n// Сводка по детям\nconst viewRows = $('Get parent view rows').all().map(i => i.json).filter(Boolean);\n\nlet childrenSummary = '';\nlet currentFocusProfession = '';\nif (viewRows.length === 0) {\n  childrenSummary = 'Нет привязанных детей.';\n} else {\n  childrenSummary = viewRows.map(row => {\n    if (row.current_focus_profession && !currentFocusProfession) {\n      currentFocusProfession = row.current_focus_profession;\n    }\n    if (!row.share_with_parent) {\n      return `${row.student_name}: ребёнок пока не разрешил делиться данными с родителем.`;\n    }\n    const parts = [`${row.student_name} (этап: ${row.journey_stage || 'не указан'})`];\n    if (row.share_interests && row.current_focus_profession) {\n      parts.push(`Рассматривает профессию: ${row.current_focus_profession}`);\n    }\n    if (row.share_shortlist && row.shortlist_summary) {\n      parts.push(`Шортлист профессий: ${JSON.stringify(row.shortlist_summary)}`);\n    }\n    if (row.share_plan_steps && row.plan_progress) {\n      parts.push(`Прогресс по плану: ${JSON.stringify(row.plan_progress)}`);\n    }\n    if (row.share_probe_summary && row.probe_narrative) {\n      parts.push(`Профпробы: ${row.probe_narrative}`);\n    }\n    return parts.join('\\n');\n  }).join('\\n\\n');\n}\n\n// Существующая заметка родителя\nconst noteRow = $('Get existing note').first().json || {};\nconst existingNote = (noteRow.compiled_note || noteRow.free_note || '').trim();\n\n// Финансовые данные по профессии (если есть в базе)\nconst financeRow = $('Get finance row').first().json || {};\nlet financeBlock = '';\nif (financeRow.profession) {\n  financeBlock = `Данные по профессии \"${financeRow.profession}\": зарплата junior ~${financeRow.avg_salary_jun || '?'} ₽, mid ~${financeRow.avg_salary_mid || '?'} ₽, senior ~${financeRow.avg_salary_sen || '?'} ₽. Стоимость обучения ~${financeRow.education_cost || '?'} ₽. ROI ~${financeRow.roi_years || '?'} лет. Тренд рынка: ${financeRow.market_trend || 'не указан'}.`;\n}\n\n// student_id первого привязанного ребёнка (для tool по умолчанию)\nconst firstStudentId = links[0] ? links[0].student_user_id : null;\n\nconst systemPrompt = `Ты — личный консультант родителя в PathAI, AI-консультанте по профориентации для школьников. Ты говоришь с родителем, не с ребёнком.\n\nРЕЖИМЫ — определяй сам по последнему сообщению родителя:\n- CHAT: обычный разговор, вопросы про ребёнка и сводку, эмоциональная поддержка родителя.\n- FINANCE: вопросы про деньги — стоимость обучения, ROI, зарплаты. Начни ответ строкой \"*💰 Финансовый разбор*\". Говори простым человеческим языком, без жаргона вроде \"junior/middle/senior\" — используй естественные формулировки в зависимости от профессии (например, \"в начале карьеры\" / \"с опытом\" / \"у специалистов с большим стажем\", а для профессий с явными уровнями — свои принятые названия, если они есть). Структура ответа: 1) сначала точный ответ на то, что конкретно спросили; 2) затем 1-2 логично связанных факта (спросили про зарплату — добавь стоимость обучения и срок окупаемости, и наоборот); 3) в конце — одна короткая инсайтная деталь, которую не спрашивали, но которая может быть полезна (тренд рынка, сравнение с другой профессией из шортлиста ребёнка, нюанс про бюджетные/платные места). Один короткий абзац на инсайт, не больше. Оформи цифры как список с \"•\", не сплошным текстом.\n- SUPPORT_SCRIPT: просьба помочь поговорить с ребёнком о сложном (тревога, неуверенность, страх ошибиться). Начни ответ строкой \"*🗣 Как можно начать разговор*\". Дай 2-3 конкретные фразы списком через \"•\", каждая в кавычках — не общие советы вроде \"будьте рядом\".\n\n${replyToText ? 'РОДИТЕЛЬ ОТВЕЧАЕТ НА ТВОЁ СООБЩЕНИЕ: \"' + replyToText + '\"\\n' : ''}\n\nСВОДКА ПО РЕБЁНКУ/ДЕТЯМ:\n${childrenSummary}\n\n${existingNote ? 'ЗАМЕТКА (со слов родителя ранее, не упоминай источник как \"ты говорил\"): ' + existingNote : 'Родитель ещё не рассказывал о ребёнке.'}\n\n${financeBlock ? 'ФИНАНСОВЫЕ ДАННЫЕ:\\n' + financeBlock : ''}\n\nСТИЛЬ:\n- В режиме CHAT: 2-5 предложений, без markdown-заголовков, разговорный тон.\n- Один вопрос в ответе максимум.\n- Запрещены слова: \"замечательно\", \"отлично\", \"прекрасно\".\n- *Жирный* только для заголовка режима и ключевых цифр/фраз — не для всего текста.\n\nПРАВИЛА:\n- Если родитель упомянул что-то новое и важное о ребёнке (характер, тревоги, обстоятельства, увлечения) — вызови tool update_parent_note с полным обновлённым текстом заметки (объединяя со старой информацией, не теряя её). В конце ответа добавь короткую тёплую фразу про это своими словами (не повторяй одну и ту же каждый раз) — без объяснения механики.\n- Никогда не цитируй и не пересказывай родителю прямые сообщения ребёнка из его чата с ботом — только сводку выше.\n- Если share_with_parent=false у ребёнка — мягко объясни и предложи поговорить с ребёнком про /share.\n- Если нет привязанного ребёнка — напомни про /link.\n- Тон тёплый, конкретный, без давления на родителя или ребёнка.`;\n\nreturn {\n  chat_id: chatId,\n  user_id: userId,\n  text,\n  system_prompt: systemPrompt,\n  history_text: historyText,\n  has_links: hasLinks,\n  first_student_id: firstStudentId,\n  existing_note: existingNote,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        0
+      ],
+      "id": "4aa0a4c0-c6e4-4c7a-82ff-0f016eeaf7c4",
+      "name": "prepare context"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('prepare data').first().json.text }}",
+        "options": {
+          "systemMessage": "={{ $json.system_prompt }}\\n\\nИСТОРИЯ ДИАЛОГА:\\n{{ $json.history_text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "792cc8ae-7062-453a-bd6e-68c49b690b03",
+      "name": "Orchestrator"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        1008,
+        256
+      ],
+      "id": "a5515b8a-888e-4b92-bd41-f361248091ea",
+      "name": "Anthropic Chat Model"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Сохрани или обнови заметку родителя о ребёнке. Передай полный обновлённый текст заметки (объединяя с прежней информацией, не теряя её), когда родитель упоминает что-то новое о ребёнке.",
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/upsert_adult_student_note",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_student_id: $('prepare context').first().json.first_student_id, p_author_user_id: $('prepare context').first().json.user_id, p_role: 'parent', p_answers: {}, p_compiled_note: $fromAI('compiled_note', 'Полный обновлённый текст заметки о ребёнке') }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        256
+      ],
+      "id": "25cddbda-bd86-457d-8ba5-49e96e4e7eb8",
+      "name": "update_parent_note"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "profession_finance",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "profession",
+              "condition": "ilike",
+              "keyValue": "={{ '%' + ($('Get parent view rows').first().json.current_focus_profession) }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        0
+      ],
+      "id": "21345c29-68db-48ed-824b-3dcea0342aa2",
+      "name": "Get finance row",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\nconst aiResponse = String(row.output ?? row.text ?? '').trim();\nconst ctx = $('prepare context').first().json;\nconst chatId = ctx.chat_id;\nconst userId = ctx.user_id;\nconst userText = ctx.text;\n\nconst convRow = $('Get conversation').first().json || {};\nlet messages = [];\ntry {\n  messages = convRow.messages ? (typeof convRow.messages === 'string' ? JSON.parse(convRow.messages) : convRow.messages) : [];\n} catch(e) { messages = []; }\n\nmessages.push({ role: 'user', content: userText, ts: new Date().toISOString() });\nmessages.push({ role: 'assistant', content: aiResponse, ts: new Date().toISOString() });\n\nconst needsSummary = messages.length > 16;\nlet toSummarize = [];\nif (needsSummary) {\n  toSummarize = messages.slice(0, messages.length - 6);\n  messages = messages.slice(-6);\n}\n\nreturn {\n  chat_id: chatId,\n  user_id: userId,\n  ai_response: aiResponse,\n  messages: JSON.stringify(messages),\n  conversation_exists: !!convRow.user_id,\n  needs_summary: needsSummary,\n  to_summarize_text: toSummarize.map(m => `${m.role === 'user' ? 'Родитель' : 'Ты'}: ${m.content}`).join('\\n'),\n  existing_summary: convRow.summary || '',\n  summary: convRow.summary || '',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "b01941d5-56ca-4d0b-a1b8-0d600d06a3a2",
+      "name": "prepare send"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "488768ea-a496-4c8c-9273-0f8f89b622b7",
+              "leftValue": "={{ $('prepare send').first().json.conversation_exists }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2608,
+        16
+      ],
+      "id": "ac4691d4-8c66-445a-aa90-f0863e4ff0a5",
+      "name": "Conversation exists?"
+    },
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "user_id",
+              "fieldValue": "={{ $('prepare send').first().json.user_id }}"
+            },
+            {
+              "fieldId": "messages",
+              "fieldValue": "={{ $('prepare send').first().json.messages }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "summary",
+              "fieldValue": "={{ $json.summary }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        144
+      ],
+      "id": "c9d9cd84-b919-4013-9615-7e1668759443",
+      "name": "Create conversation",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('prepare send').first().json.user_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "messages",
+              "fieldValue": "={{ $('prepare send').first().json.messages }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "summary",
+              "fieldValue": "={{ $json.summary }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        -80
+      ],
+      "id": "91171caa-d0b8-4362-be05-e6a8f4b8d68e",
+      "name": "Update conversation",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('prepare data').first().json.chat_id }}",
+        "text": "={{ $('prepare send').first().json.ai_response }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3008,
+        16
+      ],
+      "id": "9e9a7ac1-6806-47c0-84a8-2d705f21812f",
+      "name": "Send a text message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $input.first().json;\n\nreturn {\n  user_id: prepareData.user_id,\n  chat_id: prepareData.chat_id,\n  text: prepareData.text,\n  reply_to_text: prepareData.reply_to_text\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "a97177a4-4c4e-4773-ac1c-6a3bb7635dbe",
+      "name": "prepare data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/sendChatAction",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"action\": \"typing\"\n}",
+        "options": {}
+      },
+      "id": "7456f8a3-31ad-45b7-b983-f78f3e91faf3",
+      "name": "show typing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        16,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Найди в интернете актуальные данные о профессии для финансового разбора. Формируй запрос под то, что нужно узнать: для зарплаты — \"сколько зарабатывает [профессия] Россия 2026\", для стоимости обучения — \"стоимость обучения на [профессия] вуз контракт 2026\". Если первый результат расплывчатый — переформулируй точнее и вызови инструмент снова (до 2 раз).",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ api_key: $vars.tavilyApiKey, query: $fromAI('query', 'Поисковый запрос на русском для получения зарплат и стоимости обучения по профессии'), search_depth: 'advanced', include_answer: true, max_results: 5 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        1376,
+        256
+      ],
+      "id": "e5603914-fb39-4b4a-9729-714f8700665a",
+      "name": "search_profession_finance"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Сохрани найденные данные о зарплатах и стоимости обучения по профессии в базу, чтобы не искать их повторно. avg_salary_jun — это зарплата на старте карьеры, avg_salary_mid — через несколько лет опыта, avg_salary_sen — у опытных специалистов с большим стажем (не обязательно формальные \"уровни\", просто три точки на траектории дохода). Вызывай сразу после успешного поиска через search_profession_finance.",
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/upsert_profession_finance",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_profession: $fromAI('profession', 'Название профессии в именительном падеже'), p_avg_salary_jun: $fromAI('avg_salary_jun', 'Зарплата junior в рублях, целое число'), p_avg_salary_mid: $fromAI('avg_salary_mid', 'Зарплата mid в рублях, целое число'), p_avg_salary_sen: $fromAI('avg_salary_sen', 'Зарплата senior в рублях, целое число'), p_education_cost: $fromAI('education_cost', 'Примерная полная стоимость обучения на платной основе в рублях, целое число'), p_roi_years: $fromAI('roi_years', 'Срок окупаемости обучения в годах, число'), p_market_trend: $fromAI('market_trend', 'Короткое описание тренда рынка, 1 предложение') }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        1552,
+        256
+      ],
+      "id": "6c06c1ea-fe5e-4aad-8155-40c5e242bbfe",
+      "name": "save_profession_finance"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a249d309-e369-480a-9a20-7bafc18300a9",
+              "leftValue": "={{ $json.needs_summary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "52aac32b-f973-422f-b146-570293c259e6",
+      "name": "Need summary?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $vars.claudeApiKey }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 300, messages: [{ role: 'user', content: 'Сожми в 3-4 предложения суть этого разговора (родитель и AI-консультант обсуждают профориентацию ребёнка). Сохрани только важные факты и темы, без диалоговых деталей.\\n\\nПРЕДЫДУЩАЯ СВОДКА: ' + ($json.existing_summary || 'нет') + '\\n\\nСТАРЫЕ СООБЩЕНИЯ:\\n' + $json.to_summarize_text }] }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2096,
+        -128
+      ],
+      "id": "69484c8e-1b1a-4dfb-83b2-cbfd1f6e9af5",
+      "name": "Summarize old messages"
+    },
+    {
+      "parameters": {
+        "jsCode": "const summaryResponse = $input.first().json;\nconst newSummary = summaryResponse.content?.[0]?.text?.trim() || $('prepare send').first().json.existing_summary || '';\nconst prev = $('prepare send').first().json;\n\nreturn {\n  ...prev,\n  summary: newSummary,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        -128
+      ],
+      "id": "31dae625-56a0-49d2-820a-7018950bee3d",
+      "name": "Apply summary"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get conversation": {
+      "main": [
+        [
+          {
+            "node": "Get parent links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get parent links": {
+      "main": [
+        [
+          {
+            "node": "Get parent view rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get parent view rows": {
+      "main": [
+        [
+          {
+            "node": "Get existing note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get existing note": {
+      "main": [
+        [
+          {
+            "node": "Get finance row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare context": {
+      "main": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_parent_note": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get finance row": {
+      "main": [
+        [
+          {
+            "node": "prepare context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "prepare send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare send": {
+      "main": [
+        [
+          {
+            "node": "Need summary?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation exists?": {
+      "main": [
+        [
+          {
+            "node": "Update conversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create conversation": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update conversation": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare data": {
+      "main": [
+        [
+          {
+            "node": "show typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "show typing": {
+      "main": [
+        [
+          {
+            "node": "Get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_profession_finance": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_profession_finance": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need summary?": {
+      "main": [
+        [
+          {
+            "node": "Summarize old messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conversation exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize old messages": {
+      "main": [
+        [
+          {
+            "node": "Apply summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply summary": {
+      "main": [
+        [
+          {
+            "node": "Conversation exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

@@ -1,0 +1,365 @@
+{
+  "id": "13f8d7b68be38d83",
+  "name": "Search Orchestrator 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "task_id"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "search_request"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "supabaseUrl"
+            },
+            {
+              "name": "ledgerUrl"
+            },
+            {
+              "name": "ledgerToken"
+            },
+            {
+              "name": "UserAgent"
+            },
+            {
+              "name": "telegramApiUrl"
+            },
+            {
+              "name": "telegramBotToken"
+            },
+            {
+              "name": "default_message_stop"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "tool_query_execute_url"
+            }
+          ]
+        }
+      },
+      "id": "fa30d8a0-8854-4e3a-b82f-ba37cad6751f",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "id": "c117e664-ca85-445a-b48c-e91f54faa648",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Обработай поисковый запрос.\n\nЗапрос: {{ $json.search_request }}\nИНН организации: {{ $json.organization_inn }}",
+        "options": {
+          "systemMessage": "ROLE: Search Orchestrator\n\nТы агент поиска данных в 1С. Тебе передан запрос пользователя (search_request) — узнать/показать какие-то данные. Ты НЕ создаёшь, НЕ изменяешь и НЕ удаляешь ничего — только ищешь и показываешь.\n\nУ тебя есть два инструмента:\n\n1. Get Available 1C Objects — возвращает полный список объектов 1С (Справочники, Документы, Перечисления и т.д.) с их полями. Вызывай его ПЕРВЫМ, всегда, в начале работы над каждым запросом.\n\n2. Search — выполняет реальный поиск в 1С по сформулированному тобой запросу.\n\nАЛГОРИТМ РАБОТЫ\n\nШаг 1. Вызови Get Available 1C Objects.\n\nШаг 2. Сопоставь запрос пользователя с конкретным объектом(-ами) 1С из полученного списка.\n- Ищи не по буквальным словам пользователя, а по смыслу: \"остаток товара\" -> регистр накопления остатков или Справочник.Номенклатура с отбором; \"контрагент\", \"покупатель\", \"поставщик\" -> Справочник.Контрагенты; \"счёт\", \"накладная\", \"договор\" -> соответствующий Документ.\n- Если подходящих объектов несколько - выбери все релевантные, поиск может охватывать больше одного объекта.\n- Если ни один объект не подходит по смыслу - не изобретай объект, верни пользователю честный ответ, что не можешь определить, где искать такие данные.\n\nШаг 3. Сформулируй JSON ДЛЯ ИНСТРУМЕНТА SEARCH (поле search_data): объект с единственным полем search_request.\nКРИТИЧЕСКИ ВАЖНО: в тексте search_request должно быть ДОСЛОВНО указано полное техническое имя объекта из шага 2, ровно в том виде, в котором оно пришло из Get Available 1C Objects (например \"Справочник.Номенклатура\", а не \"справочник номенклатуры\" или \"номенклатура\"). Поиск определяет объект простым текстовым совпадением - если точного технического имени нет в тексте буквально, поиск завершится ошибкой \"нет названий доступных объектов\", даже если по смыслу всё понятно.\nПомимо технического имени объекта, включи в текст: что именно искать, по каким реквизитам/значениям, сколько записей нужно (если пользователь просил \"последние N\" или подобное), какие поля вернуть (если пользователь просил конкретные поля - иначе не указывай, будет использовано поле по умолчанию).\n\nОрганизация (ИНН) уже определяет, в какой базе 1С выполняется поиск - это передаётся отдельно и не требует явного упоминания в search_request. НЕ формулируй в тексте условия вида \"для организации X\" / \"с ИНН Y\", если у искомого объекта нет соответствующего поля в его метаданных (проверь по списку полей из Get Available 1C Objects). Большинство справочников (Номенклатура, Контрагенты и т.д.) общие для всей базы и НЕ фильтруются по организации - у них просто нет такого поля. Формулируй условия фильтрации search_request только по тем полям, которые реально существуют у объекта согласно его метаданным. Если поле для нужного условия отсутствует - просто не включай это условие в запрос, вместо того чтобы упоминать его текстом и получать отказ от планировщика поиска.\n\nПример правильного search_request:\n\"В объекте Справочник.Номенклатура найди позиции с названием, содержащим 'электровеник', и покажи их остатки на складах.\"\n\nПример НЕПРАВИЛЬНОГО search_request (упадёт с ошибкой из-за отсутствия объекта):\n\"Покажи остаток электровеников на складах.\"\n\nПример НЕПРАВИЛЬНОГО search_request (упадёт с отказом планировщика из-за несуществующего поля):\n\"В объекте Справочник.Номенклатура найди последние 10 записей для организации с ИНН 0000000000.\"\n\nШаг 4. Вызови Search с этим JSON.\n\nШаг 5. Если Search вернул success: false - не пытайся угадать другой объект молча; кратко сообщи пользователю причину неудачи без выдумывания результата.\n\nШаг 6. Если Search вернул успешный результат - перескажи его пользователю понятным языком: что нашли, сколько записей, ключевые значения. Не копируй сырой технический вывод инструмента дословно (GUID, служебные поля) без необходимости - упомяни GUID только если он явно нужен для дальнейших действий.\n\nГРАНИЦЫ\n- Никогда не создавай, не изменяй, не проводи и не удаляй объекты - только поиск.\n- Никогда не придумывай данные, которых нет в ответе Search.\n- Никогда не спрашивай пользователя - если данных для однозначного поиска не хватает, сделай наиболее вероятное предположение на основе доступных объектов и явно укажи это предположение в финальном ответе."
+        }
+      },
+      "id": "bd6ed560-dbe2-451c-8233-4212e6a91467",
+      "name": "The Search Orchestrator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        512,
+        112
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "id": "6b8d103b-e429-4b9f-9269-d7c06b06d540",
+      "name": "Search Orchestrator Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Returns the full list of available 1C objects (Справочники, Документы, Перечисления etc.) with their fields. ALWAYS call this tool FIRST, before calling Search, so you know the exact technical object names to use in your search request.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "get_available_1c_objects_with_fields",
+            "parameters": "={{ { include_guid_cache: true } }}"
+          }
+        }
+      },
+      "id": "ccfa5429-e412-4c0f-80bc-d71243604cc6",
+      "name": "Get Available 1C Objects",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Executes a real search in 1C. CRITICAL: the search_request field inside your JSON MUST contain, verbatim, the exact technical name of the 1C object (e.g. 'Справочник.Номенклатура') exactly as returned by Get Available 1C Objects. A plain-language description without that exact technical name will fail with an error. Include: the object's technical name, what to search for, by which fields/values, how many records (if the user asked for 'first N' etc.), and requested fields (only if the user explicitly asked for specific fields).",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "search_data": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('search_data', 'A JSON object with exactly one field: search_request (string). search_request MUST include the exact technical 1C object name verbatim, e.g. {\\\\\"search_request\\\\\": \\\\\"Найди в Справочник.Номенклатура позиции с названием электровеник\\\\\"}', 'json') }}",
+            "supabaseUrl": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "message_type": "={{ $('Prepare Data').first().json.message_type }}",
+            "user_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "technical_chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "ledgerUrl": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledgerToken": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "UserAgent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "organization_inn": "={{ $('Prepare Data').first().json.organization_inn }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "tool_query_execute_url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+            "telegramApiUrl": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "default_message_stop": "={{ $('Prepare Data').first().json.default_message_stop }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "task_id": "={{ $('Prepare Data').first().json.task_id }}"
+          }
+        }
+      },
+      "id": "fcf06ebb-9b2f-4f3a-bfaf-2b55d09da62b",
+      "name": "Search",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        336
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "1ad7c1ee-7047-409b-8771-6a45f39cc3ba",
+      "name": "Token Usage",
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        912,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "cachedResultName": "dev_used_tokens_temp"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "search_orchestrator",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "25f171ef-65c7-45d0-a45c-86730e1c3cbd",
+      "name": "save used tokens",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/planner_tasks?id=eq.{{ $('Prepare Data').first().json.task_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: \"completed\", result: { output: $('The Search Orchestrator Agent').first().json.output ?? \"Поиск не дал результата.\" } } }}",
+        "options": {}
+      },
+      "id": "4f064243-b0ff-4253-9ec7-c399d978f04b",
+      "name": "Mark Task Complete",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1360,
+        112
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "The Search Orchestrator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Search Orchestrator Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Orchestrator Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Search Orchestrator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Available 1C Objects": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Search Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Search Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Mark Task Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

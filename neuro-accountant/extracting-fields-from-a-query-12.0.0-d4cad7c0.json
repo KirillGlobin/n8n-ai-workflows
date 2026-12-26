@@ -1,0 +1,3109 @@
+{
+  "id": "d4cad7c0c0178ff8",
+  "name": "Extracting fields from a query 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "base_name"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "user_message"
+            },
+            {
+              "name": "file_message"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "ledger_token"
+            },
+            {
+              "name": "user_agent"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "tool_query_execute_url"
+            },
+            {
+              "name": "telegram_api_url"
+            },
+            {
+              "name": "telegram_bot_token"
+            },
+            {
+              "name": "default_message_stop"
+            },
+            {
+              "name": "organization_name"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "session_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        7248,
+        6368
+      ],
+      "id": "9ae377b1-d4cf-4717-a871-5ccbab7207d5",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('When Executed by Another Workflow').first().json;\n\nconst session_id = inputData.session_id;\nconst user_id = inputData.user_id;\nconst technical_chat_id = inputData.technical_chat_id;\nconst visual_chat_id = inputData.visual_chat_id;\nconst base_name = inputData.base_name;\nconst organization_inn = inputData.organization_inn;\nconst user_message = inputData.user_message;\nconst raw_file_message = inputData.file_message || '';\nconst supabase_url = inputData.supabase_url;\nconst telegram_api_url = inputData.telegram_api_url;\nconst telegram_bot_token = inputData.telegram_bot_token;\nconst ledger_url = inputData.ledger_url;\nconst ledger_token = inputData.ledger_token;\nconst ledger_agent = inputData.user_agent;\nconst original_message_type = inputData.message_type;\nconst internal_message_type = 'without_notifications';\nconst tool_query_execute_url = inputData.tool_query_execute_url;\nconst ticket_id = inputData.ticket_id;\nconst ai_message_id = inputData.ai_message_id;\nconst default_message_stop = inputData.default_message_stop;\nconst organization_name = inputData.organization_name;\nconst message_id = inputData.message_id;\n\nconst file_message = raw_file_message \n  ? `Пользователь прикрепил файл/файлы: ${raw_file_message}`\n  : '';\n\nreturn {\n  session_id,\n  user_id,\n  technical_chat_id,\n  visual_chat_id,\n  base_name,\n  organization_inn,\n  organization_name,\n  user_message,\n  file_message,\n  supabase_url,\n  telegram_api_url,\n  telegram_bot_token,\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  original_message_type,\n  internal_message_type,\n  tool_query_execute_url,\n  ticket_id,\n  ai_message_id,\n  default_message_stop,\n  message_id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7456,
+        6368
+      ],
+      "id": "231dfcca-b87c-43d4-a32d-a2ef8788dd87",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $input.first().json.agentData;\n\nconst items = Array.isArray(agentData?.items) ? agentData.items : [];\n\nconst mapped = items.map(({ object_type, operation_type }) => ({\n  object_type,\n  operation_type: operation_type || 'create'\n}));\n\nconst unique = [...new Map(mapped.map(item => [`${item.object_type}|${item.operation_type}`, item])).values()];\n\nreturn unique;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10016,
+        6384
+      ],
+      "id": "81405a22-ab8f-4845-ac0a-6ed27fe41532",
+      "name": "Processing of extracted objects",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c671c2a1-6fd7-4062-8965-05685177becb",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10256,
+        6384
+      ],
+      "id": "625535ec-5079-4931-a46a-0cd245506d93",
+      "name": "Checking the availability of objects"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        10992,
+        6368
+      ],
+      "id": "9bc3855f-1253-4232-90ec-f7e8b84c675b",
+      "name": "Iterating through the extracted objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst cycleData = $(\"Incoming cycle data\").first().json;\n\nif (!inputData.success || inputData.stopped) {\n  return { success: inputData.success, stopped: inputData.stopped };\n}\n\nreturn {\n  success: true,\n  stopped: false,\n  fields: inputData.result,\n  object_type: cycleData.object_type,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11808,
+        6608
+      ],
+      "id": "a68c7caf-f61f-49e0-adba-b2ab60c39ea2",
+      "name": "Processing of extracted banking details"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\nconst processData = $('Process the extraction of objects').first().json;\n\nconst success = inputData.every((item) => (item.json || item).success);\nconst stopped = inputData.every((item) => (item.json || item).stopped);\n\nif (!success && stopped) {\n  return { success, stopped };\n}\n\nconst paragraphs = [];\nconst objectFieldTypes = {};\n\ninputData.forEach((item) => {\n  const { fields = {}, object_type } = item.json || item;\n  const entries = Object.entries(fields);\n\nconst fieldLines = entries.map(([name, { type, instruction }]) => {\n  let fieldText = `- ${name} (тип: ${type}`;\n  if (instruction) {\n    fieldText += `, инструкция: ${instruction}`;\n  }\n  fieldText += \")\";\n  return fieldText;\n});\n\n  let text = `Объект: ${object_type}.`;\n\n  if (entries.length === 0) {\n    text += \"\\nРеквизитов нет.\";\n  } else {\n    text += `\\nРеквизиты:\\n${fieldLines.join(\"\\n\")}`;\n  }\n\n  paragraphs.push(text);\n\n  const fieldTypeMap = {};\n  entries.forEach(([name, { type }]) => {\n    fieldTypeMap[name] = type;\n  });\n  objectFieldTypes[object_type] = fieldTypeMap;\n});\n\nconst resultString = [\n  processData.extracted_objects_by_string,\n  ...paragraphs\n].join(\"\\n\\n\");\n\nreturn {\n  success,\n  stopped,\n  object_types_description: resultString,\n  object_field_types: objectFieldTypes\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11584,
+        6352
+      ],
+      "id": "eaa81592-c302-41da-89f1-0a83555ad17b",
+      "name": "Converting banking details to a string"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Из запроса пользователя извлеки значения только для тех реквизитов, которые перечислены в блоке \"Список выявленных объектов и их полей\" и значение которых явно упомянуто в запросе пользователя. Не придумывай значения сам, только то, что можно реально получить по запросу, если в запросе поле упомянуто, но нет его значения - излвекать и придумывать не нужно.\n\nЗапрос пользователя (Если дата, номер или другое значение есть и в запросе, и в имени приложенного файла — бери только из текста запроса.): \"{{ $json.user_message }}\"\n{{ $json.file_message }}\n{{ $json.additional_information }}\n\nСписок выявленных объектов и их полей (в списке есть инструкции, ОБЯЗАТЕЛЬНО их выполняй, у них высший приоритет):\n{{ $json.object_types_description }}\n\nВАЖНО:\n- Внимательно и детально проанализируй ВЕСЬ запрос пользователя. Разбери каждое слово и фразу — в запросе могут быть указаны значения разных полей в различных форматах и порядке.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты — агент для извлечения данных из запроса. \nТвоя задача — по запросу пользователя и списку объектов с полями заполнить только те поля, которые есть в списке и значение которых есть в запросе пользователя.\n\nПравила:\n- КРИТИЧЕСКИ ВАЖНО: Детально и внимательно проанализируй ВЕСЬ запрос пользователя от начала до конца. Не пропускай ни одной детали. Каждое слово, число, процент, название может быть значением какого-то реквизита.\n- Не пытайся соврать и дать в ответе реквизит, в котором ты не уверен, никогда не выдумывай значения.\n- Не пытайся что-то додумать по запросу пользователя. Если значение реквизита явно не упомянуто в тексте запроса или файла — реквизит НЕ включается в ответ и инструмент поиска для него НЕ вызывается. Даже если реквизит есть в списке значимых. Твоя задача — только извлечь то, что пользователь явно указал.\n- Для примитивных типов (Строка, Число, Дата, Булево) без ссылок бери значение из формулировок пользователя или файла.\n- Для непримитивных (Справочник.*, Документ.*, Перечисление.* и т.д.) обязательно найди guid или значение (для перечислений) через инструмент поиска; в field_value подставляй только guid или значение (для перечислений).\n- - ИСКЛЮЧЕНИЕ для вычисляемых полей: если все компоненты для вычисления имеют примитивный тип (Число, Строка и т.п.) и их значения явно указаны в запросе — можешь вычислить и включить результат.\n- Если по запросу нельзя однозначно понять значение реквизита — не извлекай его.\n\nВАЖНО:\n- Для перечислений ОБЯЗАТЕЛЬНО используй инструмент поиска. Результат поиска обычно возвращается в формате \"Перечисление.{НазваниеОбъекта}.{Значение}\" — в field_value подставляй ТОЛЬКО последнюю часть (само значение).\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nПОИСК — ТОЛЬКО ОДИН ВЫЗОВ:\n\nЕсли для заполнения нескольких полей (Справочник/Документ/Перечисление) нужен инструмент поиска — объедини ВСЕ нужные поиски в ОДИН вызов инструмента одним текстовым запросом (раздели отдельные значения через \";\" внутри одного запроса).\nНИКОГДА не вызывай инструмент поиска больше одного раза за одно разрешение объекта.\nЕсли что-то не нашлось с первого раза — не пробуй искать это же значение снова другими словами. Просто не включай это поле в ответ.\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nСЛЕДОВАНИЕ ИНСТРУКЦИЯМ ИЗ ОПИСАНИЯ РЕКВИЗИТОВ:\n\nВ блоке «Список выявленных объектов и их полей» для каждого реквизита может быть указана инструкция по извлечению.\n\nОБЯЗАТЕЛЬНО следуй этим инструкциям:\n- Если в инструкции сказано извлекать реквизит даже при отсутствии явного упоминания в запросе — извлекай\n- Если в инструкции указано найти значение через другие признаки — используй инструменты поиска\n- Если в инструкции указано использовать значение по умолчанию — используй его\n- Инструкции из описания реквизитов имеют приоритет над общими правилами",
+          "maxIterations": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        12368,
+        6336
+      ],
+      "id": "1d710dbc-e5f5-4043-a073-df864c236aa0",
+      "name": "The agent for finding the request data",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        12368,
+        6768
+      ],
+      "id": "4328f833-2586-474b-934a-6023963b5304",
+      "name": "finding model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst object_types_description = inputData.object_types_description;\nconst extracted_objects_by_string = inputData.extracted_objects_by_string;\n\nconst now = new Date();\nconst fmt = new Intl.DateTimeFormat(\"en-CA\", {\n  timeZone: \"Europe/Moscow\",\n  year: \"numeric\",\n  month: \"2-digit\",\n  day: \"2-digit\",\n  hour: \"2-digit\",\n  minute: \"2-digit\",\n  second: \"2-digit\",\n  hour12: false,\n});\nconst parts = Object.fromEntries(\n  fmt.formatToParts(now).map((p) => [p.type, p.value]),\n);\nconst currentDateTime = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;\n\nconst text_current_time = `Текущая дата и время пользователя: ${currentDateTime}`;\nconst org_data_text =  `Название организации пользователя: ${prepareData.organization_name}. ИНН: ${prepareData.organization_inn}`;\n\nconst additional_information = `${text_current_time}\\n${org_data_text}`\n\nreturn {\n  object_types_description,\n  user_message: prepareData.user_message,\n  additional_information: additional_information,\n  file_message: prepareData.file_message,\n  supabaseUrl: prepareData.supabase_url,\n  session_id: prepareData.session_id,\n  message_type: prepareData.internal_message_type,\n  user_id: prepareData.user_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  ledgerUrl: prepareData.ledger_url,\n  ledgerToken: prepareData.ledger_token,\n  UserAgent: prepareData.ledger_agent,\n  organization_inn: prepareData.organization_inn,\n  tool_query_execute_url: prepareData.tool_query_execute_url,\n  default_message_stop: prepareData.default_message_stop\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12144,
+        6336
+      ],
+      "id": "63495e10-27da-4a02-99bf-35221705a8d1",
+      "name": "Prepare the data for the agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"objects\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"object_type\": {\n            \"type\": \"string\",\n            \"description\": \"Тип документа из списка\"\n          },\n          \"operation_type\": {\n            \"type\": \"string\",\n            \"enum\": [\"create\", \"create_based_on\", \"change\", \"post\", \"delete\", \"print\"],\n            \"description\": \"Тип операции над документом\"\n          },\n          \"fields\": {\n            \"type\": \"array\",\n            \"description\": \"Реквизиты шапки\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"field_name\": { \"type\": \"string\" },\n                \"field_value\": { \n                  \"type\": \"string\",\n                  \"description\": \"GUID для ссылочных полей или значение для простых типов\"\n                },\n                \"display_value\": { \n                  \"type\": \"string\",\n                  \"description\": \"Текстовое представление для ссылочных полей (контрагент, номенклатура и т.д.). Заполняется только для справочников, документов, перечислений\"\n                }\n              },\n              \"required\": [\"field_name\", \"field_value\"],\n              \"additionalProperties\": false\n            }\n          },\n          \"tabular_sections\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"section_name\": { \"type\": \"string\" },\n                \"rows\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"array\",\n                    \"items\": {\n                      \"type\": \"object\",\n                      \"properties\": {\n                        \"field_name\": { \"type\": \"string\" },\n                        \"field_value\": { \"type\": \"string\" },\n                        \"display_value\": { \n                          \"type\": \"string\",\n                          \"description\": \"Текстовое представление для ссылочных полей\"\n                        }\n                      },\n                      \"required\": [\"field_name\", \"field_value\"],\n                      \"additionalProperties\": false\n                    }\n                  }\n                }\n              },\n              \"required\": [\"section_name\", \"rows\"],\n              \"additionalProperties\": false\n            }\n          }\n        },\n        \"required\": [\"object_type\", \"fields\"],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\"objects\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        12768,
+        6640
+      ],
+      "id": "6cf14b81-e197-4e4e-a332-48b1fdee63c1",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.original_message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $json.original_message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.original_message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $json.original_message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        7664,
+        6336
+      ],
+      "id": "a65a19db-a6cb-4ba1-8391-58a66144241c",
+      "name": "Message Type Separator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Checking the stop by the user (success)').first().json;\n\nconst responseData = $('Process the agent response').first().json;\n\nlet stopped = true;\nif (inputData.success && inputData.result != null && inputData.result == false) {\n  stopped = false;\n}\n\nlet paymentOrderRemoved = false;\ntry {\n  const deleteItems = $('Delete payment order').all();\n  if (deleteItems.length > 0) {\n    paymentOrderRemoved = deleteItems[0].json.payment_order_removed ?? false;\n  }\n} catch (e) {}\n\nlet fieldExtractionText = responseData.textRepresentation || '';\n\nif (paymentOrderRemoved) {\n  fieldExtractionText +=\n    '\\n\\n⚠️ СИСТЕМНОЕ УВЕДОМЛЕНИЕ: Платёжное поручение исключено из обработки — в базе организации отключён обмен с банком. ПП НЕ создавать. Сообщить пользователю об этом.';\n}\n\nreturn {\n  success: responseData.hasAnyFields,\n  objects: responseData.objects,\n  mapper: responseData.mapper,\n  field_extraction_text: fieldExtractionText,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13808,
+        6320
+      ],
+      "id": "855e80ac-2074-41bd-bdcb-771b46ed0a80",
+      "name": "Preparing a response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('The agent for finding the request data').first().json.output;\nconst objects = agentData.objects;\n\nconst convertingData = $('Converting banking details to a string').first().json;\nconst mapper = convertingData.object_field_types;\n\nconst hasAnyFields = objects.some(obj => \n  (obj.fields && obj.fields.length > 0) || \n  (obj.tabular_sections && obj.tabular_sections.some(section => section.rows && section.rows.length > 0))\n);\n\nfunction getFieldType(object_type, fieldName) {\n  if (mapper && mapper[object_type] && mapper[object_type][fieldName]) {\n    return mapper[object_type][fieldName];\n  }\n  return 'Неизвестный тип';\n}\n\nfunction enrichFieldWithMetadataType(field, fullFieldType) {\n  if (fullFieldType && fullFieldType.includes('.')) {\n    const [baseType, metadataType] = fullFieldType.split('.');\n    if (baseType === 'Справочник' || baseType === 'Перечисление' || baseType === 'Документ') {\n      return { ...field, metadata_type: metadataType, field_type: baseType };\n    }\n  }\n  return field;\n}\n\nobjects.forEach(obj => {\n  if (obj.fields) {\n    obj.fields = obj.fields.map(field => {\n      const fieldType = getFieldType(obj.object_type, field.field_name);\n      return enrichFieldWithMetadataType(field, fieldType);\n    });\n  }\n  if (obj.tabular_sections) {\n    obj.tabular_sections.forEach(section => {\n      if (section.rows) {\n        section.rows = section.rows.map(row =>\n          row.map(field => {\n            const fullFieldName = `ТабличнаяЧасть.${section.section_name}.${field.field_name}`;\n            const fieldType = getFieldType(obj.object_type, fullFieldName);\n            return enrichFieldWithMetadataType(field, fieldType);\n          })\n        );\n      }\n    });\n  }\n});\n\nlet textRepresentation = '';\n\nif (!objects || objects.length === 0) {\n  textRepresentation = 'Объекты не были извлечены из запроса.';\n} else if (!hasAnyFields) {\n  textRepresentation = 'Объекты найдены, но реквизиты не были извлечены.';\n} else {\n  textRepresentation += 'Извлечённые из запроса объекты:\\n';\n  objects.forEach((obj, index) => {\n    textRepresentation += `  ${index + 1}. ${obj.object_type} (${obj.operation_type || 'не указана'})\\n`;\n  });\n  textRepresentation += '\\n';\n\n  objects.forEach((obj, objIndex) => {\n    if (objIndex > 0) textRepresentation += '\\n\\n';\n    \n    textRepresentation += `ОБЪЕКТ ${objIndex + 1}: ${obj.object_type} | Операция: ${obj.operation_type || 'не указана'}\\n`;\n    \n    if (obj.fields && obj.fields.length > 0) {\n      textRepresentation += '\\nРеквизиты:\\n';\n      obj.fields.forEach(field => {\n        const fieldType = getFieldType(obj.object_type, field.field_name);\n        textRepresentation += `  Название реквизита: ${field.field_name}\\n`;\n        textRepresentation += `  Тип реквизита: ${fieldType}\\n`;\n        textRepresentation += `  Значение реквизита: ${field.field_value}\\n`;\n        textRepresentation += `  Текстовое значение из базы: \"${field.display_value}\"\\n\\n`;\n      });\n    }\n    \n    if (obj.tabular_sections && obj.tabular_sections.length > 0) {\n      obj.tabular_sections.forEach(section => {\n        textRepresentation += `Табличная часть \"${section.section_name}\":\\n`;\n        \n        if (section.rows && section.rows.length > 0) {\n          section.rows.forEach((row, rowIndex) => {\n            textRepresentation += `  Строка ${rowIndex + 1}:\\n`;\n            row.forEach(field => {\n              const fullFieldName = `ТабличнаяЧасть.${section.section_name}.${field.field_name}`;\n              const fieldType = getFieldType(obj.object_type, fullFieldName);\n              textRepresentation += `    Название реквизита: ${field.field_name}\\n`;\n              textRepresentation += `    Тип реквизита: ${fieldType}\\n`;\n              textRepresentation += `    Значение реквизита: ${field.field_value}\\n`;\n              textRepresentation += `    Текстовое значение из базы: \"${field.display_value}\"\\n\\n`;\n            });\n          });\n        }\n      });\n    }\n  });\n}\n\nreturn {\n  objects,\n  mapper,\n  hasAnyFields,\n  textRepresentation,\n  operationTypes: objects.map(obj => ({ object_type: obj.object_type, operation_type: obj.operation_type }))\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13008,
+        6320
+      ],
+      "id": "a73e6f99-3b83-409a-94e8-5635bb713a3b",
+      "name": "Process the agent response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegram_api_url }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegram_bot_token }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    supabase_url: $('Prepare Data').first().json.supabase_url,\n    session_id: $('Prepare Data').first().json.session_id, \n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    stop_logic: true,\n    message_text: \"🔍 Анализирую запрос и получаю из него данные...\\n\\n🟢🟢🟢⚪⚪⚪⚪⚪⚪⚪ • 30%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7920,
+        6112
+      ],
+      "id": "7133c37d-72db-48b4-9909-32a83351688a",
+      "name": "Status update start of execution"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        8112,
+        6112
+      ],
+      "id": "f0cefdf0-b9aa-43ff-a32d-935de639267c",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst stopped = true;\n\nreturn {\n  success,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8368,
+        6096
+      ],
+      "id": "19cae2ea-c73d-4a76-9044-45167163e58f",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst success = false;\nconst reason = 'В запросе пользователя не обнаружено указанного типа объекта или произошла ошибка при его определении!';\n\nlet stopped = true;\nif (inputData.success && inputData.result != null && inputData.result == false) {\n  stopped = false;\n}\n\nreturn {\n  success,\n  reason,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10752,
+        6624
+      ],
+      "id": "e5d6e389-9b4b-466c-85b2-10fa424373c9",
+      "name": "Return a negative result"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_information_extraction_by_object_and_operation_type",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    skip_logic: true,\n    skip_null: true,\n    include_type: true,\n    object_type: $json.object_type,\n    object_operation_type: $json.operation_type\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        10544,
+        6624
+      ],
+      "id": "32344c5e-09a4-4618-af52-2babdb3ec48c",
+      "name": "Checking the stop by the user (failure)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "check_stop"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        13184,
+        6320
+      ],
+      "id": "ba5d01f5-59fd-451b-8210-3144a7fbd56c",
+      "name": "Checking the stop by the user (success)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 208,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7872,
+        6048
+      ],
+      "id": "ff2ae9ee-786d-4681-9141-358e2c285aa7",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        8640,
+        6208
+      ],
+      "id": "749078ee-c093-48f1-abf5-042313391569",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        10480,
+        6560
+      ],
+      "id": "02601f66-3bad-4c9a-96e2-55cb613be818",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 352,
+        "width": 400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        12336,
+        6544
+      ],
+      "id": "5beb53f2-7bb2-41f5-8bc3-ca4d8dd3db96",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 448,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        13136,
+        6256
+      ],
+      "id": "b4916d25-8883-4913-aaa7-e4b0203a7b71",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": {\n    \"organization_inn\": \"{{ $('Prepare Data').first().json.organization_inn }}\",\n    \"queries\": [{\n      \"query_text\": \"ВЫБРАТЬ Значение КАК ИспользоватьОбменСБанками ИЗ Константа.ИспользоватьОбменСБанками\"\n    }]\n  },\n  \"organization_inn\": \"{{ $('Prepare Data').first().json.organization_inn }}\",\n  \"user_id\": {{ $('Prepare Data').first().json.user_id }},\n  \"visual_chat_id\": {{ $('Prepare Data').first().json.visual_chat_id }},\n  \"technical_chat_id\": {{ $('Prepare Data').first().json.technical_chat_id }},\n  \"session_id\": \"{{ $('Prepare Data').first().json.session_id }}\",\n  \"ticket_id\": \"{{ $('Prepare Data').first().json.ticket_id }}\",\n  \"ledgerUrl\": \"{{ $('Prepare Data').first().json.ledger_url }}\",\n  \"ledgerToken\": \"{{ $('Prepare Data').first().json.ledger_token }}\",\n  \"UserAgent\": \"{{ $('Prepare Data').first().json.ledger_agent }}\",\n  \"message_type\": \"{{ $('Prepare Data').first().json.original_message_type }}\",\n  \"ai_message_id\": {{ $('Prepare Data').first().json.ai_message_id }},\n  \"supabase_url\": \"{{ $('Prepare Data').first().json.supabase_url }}\",\n  \"auth_data\": null,\n  \"default_message_stop\": \"⛔ Работа остановлена\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        10496,
+        5584
+      ],
+      "id": "cc4d772d-dc73-48ec-98f4-55530d8abe7a",
+      "name": "Request Direct Bank"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4ff7cce6-fe16-4042-b8d4-35dccc6f51e8",
+              "leftValue": "={{ $json.result.output }}",
+              "rightValue": "ИспользоватьОбменСБанками: true",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10656,
+        5504
+      ],
+      "id": "03675293-bcf7-4d91-b5cd-725bd4b087e2",
+      "name": "Check Direct Bank"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "235d8636-a201-4509-b8c5-5e6ecce923ef",
+              "leftValue": "={{ $json.hasPaymentOrder }}",
+              "rightValue": "=Документ.ПлатежноеПоручение",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10320,
+        5712
+      ],
+      "id": "1a223a70-fedc-4d13-bb03-703c2631e051",
+      "name": "Checking payment order"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst documentType = items.map(i => i.json.documentType);\nconst hasPaymentOrder = documentType.some(t => \n  t === 'Документ.ПлатежноеПоручение'\n);\nreturn [{ documentType, hasPaymentOrder }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10128,
+        5712
+      ],
+      "id": "71997b9e-801e-4d90-82f1-946ab9c93739",
+      "name": "Collect document types"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fc45b946-a272-46d0-83dd-1bbd173ec2f2",
+              "leftValue": "={{ $('Collect document types').first().json.documentType.length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10864,
+        5408
+      ],
+      "id": "9e415c12-387a-4329-9ea2-601681f84158",
+      "name": "Only Payment Order?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const documentType = $('Collect document types').first().json.documentType;\nreturn documentType\n  .filter(t => t !== 'Документ.ПлатежноеПоручение')\n  .map(t => ({ documentType: t, payment_order_removed: true }))\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11104,
+        5440
+      ],
+      "id": "e4671c78-8a91-4a3a-a528-a28a9bb92977",
+      "name": "Delete payment order"
+    },
+    {
+      "parameters": {
+        "jsCode": "let payment_order_stopped\nreturn {\n  success: false,\n  stopped: true,\n  payment_order_stopped: true,\n  documents: [],\n  mapper: {},\n  field_extraction_text: '⚠️ Платёжное поручение не может быть создано — в базе организации отключён обмен с банком.'\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11104,
+        5296
+      ],
+      "id": "568194e4-a848-460f-bcd8-061ff51cae36",
+      "name": "Response about stop"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 736,
+        "width": 1488
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10032,
+        5216
+      ],
+      "typeVersion": 1,
+      "id": "c1758d0d-ec87-497f-920d-6b2c7af5cf58",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "check_stop"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        13184,
+        6528
+      ],
+      "id": "5511a1d0-114c-48f7-8173-ebd75fc2062e",
+      "name": "Checking the stop by the user (failure agent)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Checking the stop by the user (failure agent)').first().json;\n\nconst success = false;\nconst reason = 'Ошибка извлечения реквизитов!';\n\nlet stopped = true;\nif (inputData.success && inputData.result != null && inputData.result == false) {\n  stopped = false;\n}\n\nreturn {\n  success,\n  reason,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13808,
+        6528
+      ],
+      "id": "67827c6a-a319-4e95-95a8-12a490b69597",
+      "name": "Preparing a response (failure)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        11520,
+        6544
+      ],
+      "id": "bbb96d74-d248-4e10-9c0b-76ab787ce9ce",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d3532f02-c987-48e9-969b-672cf1c08b34",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5df642e4-104c-4c2c-bc5b-6fbde9490617",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        11808,
+        6352
+      ],
+      "id": "9692b514-d274-447e-9ab8-e2fc47fa0119",
+      "name": "Checking the success of extracting all fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst success = false;\nconst reason = 'Cессия была остановлена пользователем или произошла ошибка при получении полей!';\n\nlet stopped = true;\nif (inputData.success && inputData.stopped == false) {\n  stopped = false;\n}\n\nreturn {\n  success,\n  reason,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12144,
+        6512
+      ],
+      "id": "aca5e1a5-a1a1-472f-9e3a-835611d4fedd",
+      "name": "Return a negative result (Collecting information about fields)"
+    },
+    {
+      "parameters": {
+        "description": "Sometimes the instructions may say that if an object is not found, then it needs to be created. This tool is designed to get fields and instructions for this object.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_information_extraction_by_object_and_operation_type",
+            "parameters": "={{\n  {\n    object_type: $fromAI('object_name', 'The name of the 1C object (For example, Справочник.Контрагенты)', 'string'),\n    object_operation_type: 'create',\n    skip_logic: true,\n    skip_null: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        12608,
+        6640
+      ],
+      "id": "b95cd509-1a76-4d28-911d-5f75c64fe5b6",
+      "name": "Getting information about extracting additional fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_information_extraction_by_object_and_operation_type",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    skip_logic: true,\n    skip_null: true,\n    include_type: true,\n    object_type: $json.object_type,\n    object_operation_type: $json.operation_type\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        11584,
+        6608
+      ],
+      "id": "48f696b0-8b2a-48c8-8f79-de0fad91cc4e",
+      "name": "Getting information about extracting fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nreturn {\n  ...inputData,\n  ...prepareData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11360,
+        6608
+      ],
+      "id": "c7e6438f-01d5-437b-900f-03c208ba28b8",
+      "name": "Incoming cycle data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nconst objectTypesData = allItems[0].json;\nconst operationTypesData = allItems[1].json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst objects = objectTypesData.result.items;\nconst operationTypes = operationTypesData.result;\n\nconst object_extractions = objects.map(item => {\n    const synonyms = item.synonyms_object?.join(', ') ?? '';\n    return `${item.title_object} (Синонимы: ${synonyms})`;\n  })\n  .join('\\n');\n\nconst operation_types_text = Object.entries(operationTypes)\n  .map(([key, val]) => `${key}:\\n${val}`)\n  .join('\\n\\n');\n\nconst output_schema = {\n  type: \"object\",\n  properties: {\n    items: {\n      type: \"array\",\n      items: {\n        type: \"object\",\n        properties: {\n          object_type: {\n            type: \"string\"\n          },\n          operation_type: {\n            type: \"string\",\n            enum: Object.keys(operationTypes)\n          },\n          value_from_request: {\n            type: \"string\",\n            description: \"The exact phrase from the user's message with the context. If something was searched in the database, include it here.\"\n          }\n        },\n        required: [\"object_type\", \"operation_type\", \"value_from_request\"],\n        additionalProperties: false\n      }\n    }\n  },\n  required: [\"items\"],\n  additionalProperties: false\n};\n\nconst organization_information = `${prepareData.organization_name}, ИНН: ${prepareData.organization_inn}`;\n\nreturn {\n  organization_information,\n  object_extractions,\n  operation_types_text,\n  output_schema,\n  user_message: prepareData.user_message,\n  file_message: prepareData.file_message,\n  supabaseUrl: prepareData.supabase_url,\n  session_id: prepareData.session_id,\n  message_type: prepareData.internal_message_type,\n  user_id: prepareData.user_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  ledgerUrl: prepareData.ledger_url,\n  ledgerToken: prepareData.ledger_token,\n  UserAgent: prepareData.ledger_agent,\n  organization_inn: prepareData.organization_inn,\n  tool_query_execute_url: prepareData.tool_query_execute_url,\n  default_message_stop: prepareData.default_message_stop\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9216,
+        6384
+      ],
+      "id": "6df64dcf-ae21-4e00-ba4b-06a148c6d733",
+      "name": "Prepare data to identify document types"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Определи тип/типы объектов и операцию с ним/ними по запросу.\n\nЗапрос: {{ $json.user_message }}\n{{ $json.file_message }}\n\nНаша организация: {{ $json.organization_information }}\n\nДоступные объекты и их синонимы: {{ $json.object_extractions }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты — классификатор намерений. Твоя единственная задача — определить объект(ы) 1С и тип операции по запросу пользователя.\n\nПравила:\n- Используй синонимы из описания каждого объекта для распознавания.\n- Читай инструкцию к объекту если она есть — она содержит критические правила включения и исключения объекта.\n- Если из инструкции следует, что объект не подходит и запрос относится к другому объекту, ты обязан проверить этот другой объект и его инструкцию, а не завершать классификацию на исключении первого объекта.\n- Для каждого выбранного объекта определи тип операции.\n- Если тип операции не определён явно — используй create по умолчанию.\n- Если в запросе есть синонимы двух и более разных объектов из списка (в одной фразе или в разных частях) — верни отдельный item для каждого подходящего объекта. Не схлопывай их в один item, даже если формулировка звучит как один документ («счёт УПД», «счёт и накладная», «поступление по счёту» и т.п.). Но если второй объект только основание («накладную по счёту», «на основании счёта») — в items только тот, который создаём; основание не включай. create_based_on — только у создаваемого документа.\n- Если ни один из доступных объектов не соответствует запросу пользователя по смыслу или синонимам — верни пустой массив items: []. Не подбирай «похожий» объект, если уверенности нет.\nСПЕЦПРАВИЛО ДЛЯ «ПРИЛОЖЕНИЕ №... ВЫПОЛНЕНО»:\n- file_message считать первичным источником строк.\n- Извлекать построчно: Номенклатура, Количество, Сумма, НДС.\n- «Характеристики» не извлекать и не передавать.\n- Не агрегировать и не схлопывать строки.\n- Результат всегда в один документ УПД.\n\nВАЖНО — чего делать нельзя:\n- Не ищи данные из запроса (контрагент, сумма, дата и т.п.) — это не твоя задача.\n- Не делай предположений за рамками классификации.\n- Не пропускай инструкции к объектам — там могут быть правила, меняющие тип операции (например create → create_based_on).\n- Ты не ищещь ничего в базе сам, если об этом не сказано в инструкциях.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        9424,
+        6384
+      ],
+      "id": "0154e08c-9219-42e4-9679-6e033887b072",
+      "name": "Object Extraction Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        9424,
+        6672
+      ],
+      "id": "5a5851bc-f07b-4467-9426-142ffc77968a",
+      "name": "Object Extraction Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={{ JSON.stringify($json.output_schema) }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        9872,
+        6832
+      ],
+      "id": "7887b54b-fb16-43f7-b033-9a7c9cd2f81c",
+      "name": "The structure of the object extraction response"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 368,
+        "width": 624,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        9376,
+        6608
+      ],
+      "id": "f492170c-6244-43b1-a09a-adf2a60b31f6",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nreturn prepareData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8368,
+        6384
+      ],
+      "id": "dae01aff-20f6-47d9-a9bc-3552e6b4d53a",
+      "name": "Universal input to execution"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        8640,
+        6464
+      ],
+      "id": "734c87df-19da-4443-8eaa-184f0d0954f2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_operation_types"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8704,
+        6528
+      ],
+      "id": "8ad370b9-35d5-41c6-a0b6-da196239dae0",
+      "name": "Get operation types"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        9008,
+        6384
+      ],
+      "id": "d7bbad3c-d839-454d-ae29-b26a489de8b8",
+      "name": "Combining data results to extract objects"
+    },
+    {
+      "parameters": {
+        "description": "=A tool for getting instructions for extracting an object. Without calling this tool, you can only make assumptions that cannot be used in the response, BE SURE to call and make sure that the assumption is correct. If it follows from the instructions that the object is not suitable and the request refers to another object, you must check this other object and its instructions, and not complete the classification by excluding the first object.\n\nImportant addition: if the retrieved instructions do not explicitly state that the object can be created based on another object, then even if the user says \"make it on the basis of\", this should be treated as ordinary creation (without the \"based on\" operation).\n\n",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_object_extraction",
+            "parameters": "={{\n  {\n    object_titles: $fromAI('object_titles', 'Comma-separated list of object names, not a synonym. For example, \"Документ.СчетНаОплатуПокупателю,Документ.АктСверкиВзаиморасчетов\"', 'string')\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        9696,
+        6832
+      ],
+      "id": "7ed3a0f0-cb47-4260-aa19-fd576968bd4f",
+      "name": "Get object extraction"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $input.first().json.output;\nconst items = agentData.items;\n\nconst result = items\n  .map(({ object_type, operation_type, value_from_request }) => `${operation_type}: ${object_type} (Фраза из запроса: ${value_from_request})`)\n  .join(', ');\n\nreturn {\n  agentData,\n  extracted_objects_by_string: result\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9776,
+        6384
+      ],
+      "id": "959305cb-c66e-4650-a802-1410858ec685",
+      "name": "Process the extraction of objects"
+    },
+    {
+      "parameters": {
+        "description": "=Finds the GUID of objects in the 1C database and returns their data.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_17848f41",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id}}",
+            "message_type": "={{ $json.message_type}}",
+            "user_id": "={{ $json.user_id }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "ledgerUrl": "={{ $json.ledgerUrl }}",
+            "ledgerToken": "={{ $json.ledgerToken }}",
+            "UserAgent": "={{ $json.UserAgent }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "tool_query_execute_url": "={{ $json.tool_query_execute_url }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "search_data": "={{\n  {\n    search_request: $fromAI(\n      'search_request',\n      'Запрос для поиска документа основания. Шаблон: Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>.',\n      'string'\n    )\n  }\n}}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        9520,
+        6832
+      ],
+      "id": "abf65411-07d0-45ff-9142-008da0f485f6",
+      "name": "Call 'The Search Agent 10.0.0' (search for grounds)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_extracted_objects"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8704,
+        6272
+      ],
+      "id": "ab49384e-eae9-496b-b73f-17ddefd0afd3",
+      "name": "Get extracted objects"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        13376,
+        6320
+      ],
+      "id": "0d07dc7b-eaf2-48d6-93d9-7f9e6ed3786a",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "category": "extracting fields"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        13584,
+        6320
+      ],
+      "id": "c5f51d89-97c6-4436-8b9c-d9bfbcd89a99",
+      "name": "save used tokens"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        13392,
+        6528
+      ],
+      "id": "4440830a-72e3-4665-b53a-3045aacd7383",
+      "name": "Token Usage (failure)"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "extracting fields (failure)",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        13584,
+        6528
+      ],
+      "id": "74a6530e-18db-4cbf-aaa7-ec327c4c2996",
+      "name": "save used tokens (failure)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "17a7291005044307",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/17a7291005044307",
+          "cachedResultName": "NeuroAccountant — Search and processing of bundles 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "objects": "={{ $json.objects }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "message_type": "={{ $('When Executed by Another Workflow').first().json.message_type }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "mapper": "={{ $json.mapper }}",
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegram_api_url }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegram_bot_token }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "objects",
+              "displayName": "objects",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mapper",
+              "displayName": "mapper",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        14032,
+        6320
+      ],
+      "id": "7dd54f15-1c7e-4fb9-9b90-cb754a77719d",
+      "name": "Call Bundle Search",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractionResult = $('Preparing a response').first().json;\nconst bundleResult = $input.first().json;\n\nconst bundleResults = (bundleResult && bundleResult.bundle_results) || [];\nconst mergedBundleText = (bundleResult && bundleResult.merged_bundle_text) || 'Похожие объекты не найдены.';\n\nconst EXCLUDED_FIELDS = new Set(['Ссылка', 'Цена', 'Сумма', 'СтавкаНДС']);\n\nfunction mergeFieldList(existingFields, bundleFields) {\n  const existingNames = new Set((existingFields || []).map(f => f.field_name));\n  const merged = [...(existingFields || [])];\n\n  (bundleFields || []).forEach(bf => {\n    if (EXCLUDED_FIELDS.has(bf.field_name)) return;\n    if (existingNames.has(bf.field_name)) return;\n    merged.push({\n      field_name: bf.field_name,\n      field_value: bf.field_value,\n      display_value: bf.display_value || bf.field_value\n    });\n  });\n\n  return merged;\n}\n\nconst objects = (extractionResult.objects || []).map((obj, index) => {\n  const matchedBundle = bundleResults[index];\n\n  if (!matchedBundle || !matchedBundle.bundle_found) {\n    return obj;\n  }\n\n  const bundleObjectData = matchedBundle.bundle_data && matchedBundle.bundle_data.bundle_data\n    ? matchedBundle.bundle_data.bundle_data.object_data\n    : null;\n\n  if (!bundleObjectData) {\n    return obj;\n  }\n\n  const enrichedFields = mergeFieldList(obj.fields, bundleObjectData.fields);\n\n  const bundleTabular = bundleObjectData.tabular_sections || [];\n\n  function findRowKeyField(row) {\n    return (row || [])[0];\n  }\n\n  const enrichedTabularSections = (obj.tabular_sections || []).map(section => {\n    const bundleSection = bundleTabular.find(bs => bs.section_name === section.section_name);\n    if (!bundleSection) return section;\n\n    const enrichedRows = (section.rows || []).map(row => {\n      const rowKeyField = findRowKeyField(row);\n      if (!rowKeyField) return row;\n\n      const matchingBundleRow = (bundleSection.rows || []).find(bRow => {\n        const bundleKeyField = findRowKeyField(bRow);\n        return bundleKeyField\n          && bundleKeyField.field_name === rowKeyField.field_name\n          && bundleKeyField.field_value === rowKeyField.field_value;\n      });\n\n      if (!matchingBundleRow) return row;\n      return mergeFieldList(row, matchingBundleRow);\n    });\n\n    return {\n      ...section,\n      rows: enrichedRows\n    };\n  });\n\n  return {\n    ...obj,\n    fields: enrichedFields,\n    tabular_sections: enrichedTabularSections\n  };\n});\n\nreturn {\n  ...extractionResult,\n  objects,\n  bundle_text: mergedBundleText,\n  bundle_results: bundleResults\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14256,
+        6320
+      ],
+      "id": "27ac04b9-ab8f-4e1f-8a6c-490d644fae0d",
+      "name": "Merge Bundle Data With Response"
+    },
+    {
+      "parameters": {
+        "description": "=A tool for searching data in a database.\n\nIT IS IMPORTANT TO OPTIMIZE THE WORK:\n- One call covers all searches. Put everything you need to find into a single text query, including chains like “first X, then what depends on X”. Do not issue separate search calls for parts of the task — parallelism and related lookups are handled inside that one query.\n- If some value was not found the first time, you do not need to try to look for it again.\n\nIMPORTANT:\n- Before calling the tool, look at the instructions, there may be very important information, it is a priority.\n- If an error is returned during the search, the result data cannot be taken into account, you should try to access the tool again, if the error continues, then stop.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_17848f41",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id}}",
+            "message_type": "={{ $json.message_type}}",
+            "user_id": "={{ $json.user_id }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "ledgerUrl": "={{ $json.ledgerUrl }}",
+            "ledgerToken": "={{ $json.ledgerToken }}",
+            "UserAgent": "={{ $json.UserAgent }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "tool_query_execute_url": "={{ $json.tool_query_execute_url }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "search_data": "={{\n  {\n    search_request: $fromAI(\n      'search_request',\n      'Текстовый запрос на поиск в 1С (один запрос на всё: перечисли в одной строке все поиски через «;», без нескольких вызовов search — параллельность уже внутри.). Пиши в формате: \"Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>\". Где <ТипМетаданных1С> строго в формате \"Справочник.Контрагенты\", \"Документ.ПоступлениеТоваровУслуг\" и т.д. Важно: поле \"Ссылка\" добавляется автоматически, его указывать не нужно. Пример: \"Найди контрагента кафе сказка (Описание значения: наименование контрагент, тип: Справочник.Контрагенты), в ответе дай также ИНН\".',\n      'string'\n    )\n  }\n}}",
+            "message_id": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        12464,
+        6640
+      ],
+      "id": "47ca65b9-7a04-4c4c-b863-2f168ef723cd",
+      "name": "Call 'The Search Manager 12.0.0'"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Message Type Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of objects": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the stop by the user (failure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterating through the extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Converting banking details to a string",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Incoming cycle data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of extracted banking details": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converting banking details to a string": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of extracting all fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The agent for finding the request data": {
+      "main": [
+        [
+          {
+            "node": "Process the agent response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the stop by the user (failure agent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "finding model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The agent for finding the request data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data for the agent": {
+      "main": [
+        [
+          {
+            "node": "The agent for finding the request data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "The agent for finding the request data",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Type Separator": {
+      "main": [
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Universal input to execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Universal input to execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing a response": {
+      "main": [
+        [
+          {
+            "node": "Call Bundle Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the agent response": {
+      "main": [
+        [
+          {
+            "node": "Checking the stop by the user (success)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update start of execution": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Universal input to execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user (failure)": {
+      "main": [
+        [
+          {
+            "node": "Return a negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user (success)": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Direct Bank": {
+      "main": [
+        [
+          {
+            "node": "Check Direct Bank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Direct Bank": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Only Payment Order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking payment order": {
+      "main": [
+        [
+          {
+            "node": "Request Direct Bank",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect document types": {
+      "main": [
+        [
+          {
+            "node": "Checking payment order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Payment Order?": {
+      "main": [
+        [
+          {
+            "node": "Response about stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete payment order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete payment order": {
+      "main": [
+        [
+          {
+            "node": "Iterating through the extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user (failure agent)": {
+      "main": [
+        [
+          {
+            "node": "Token Usage (failure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of extracting all fields": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data for the agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return a negative result (Collecting information about fields)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting information about extracting additional fields": {
+      "ai_tool": [
+        [
+          {
+            "node": "The agent for finding the request data",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting information about extracting fields": {
+      "main": [
+        [
+          {
+            "node": "Processing of extracted banking details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming cycle data": {
+      "main": [
+        [
+          {
+            "node": "Getting information about extracting fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data to identify document types": {
+      "main": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object Extraction Agent": {
+      "main": [
+        [
+          {
+            "node": "Process the extraction of objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object Extraction Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The structure of the object extraction response": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Universal input to execution": {
+      "main": [
+        [
+          {
+            "node": "Get extracted objects",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get operation types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get operation types": {
+      "main": [
+        [
+          {
+            "node": "Combining data results to extract objects",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combining data results to extract objects": {
+      "main": [
+        [
+          {
+            "node": "Prepare data to identify document types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get object extraction": {
+      "ai_tool": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the extraction of objects": {
+      "main": [
+        [
+          {
+            "node": "Processing of extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'The Search Agent 10.0.0' (search for grounds)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Object Extraction Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Combining data results to extract objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Preparing a response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage (failure)": {
+      "main": [
+        [
+          {
+            "node": "save used tokens (failure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens (failure)": {
+      "main": [
+        [
+          {
+            "node": "Preparing a response (failure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Bundle Search": {
+      "main": [
+        [
+          {
+            "node": "Merge Bundle Data With Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'The Search Manager 12.0.0'": {
+      "ai_tool": [
+        [
+          {
+            "node": "The agent for finding the request data",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "19ccd1ded097753a",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

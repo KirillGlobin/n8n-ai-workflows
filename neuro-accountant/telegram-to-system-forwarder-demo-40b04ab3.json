@@ -1,0 +1,134 @@
+{
+  "id": "40b04ab3ff785aa1",
+  "name": "Telegram to System Forwarder DEMO",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const update = $json.body || {};\n\nconst msg = update.message || update.edited_message || update.channel_post || update.edited_channel_post;\n\nif (msg && msg.from && msg.from.is_bot) {\n  return null;\n}\n\nconst eventType = update.message\n  ? 'message'\n  : update.edited_message\n  ? 'edited_message'\n  : update.channel_post\n  ? 'channel_post'\n  : update.edited_channel_post\n  ? 'edited_channel_post'\n  : update.callback_query\n  ? 'callback_query'\n  : update.inline_query\n  ? 'inline_query'\n  : 'other';\n\nreturn {\n  ...update,\n  eventType,\n  n8n: true,\n};"
+      },
+      "id": "66cf9506-5023-4fbd-912b-c53480fda9a3",
+      "name": "Prepare Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://demo.invalid/ledger-bots/hs/chatbots/receive/telegram/9c53b4ee-397c-11f1-9825-00155db2c138",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "7231a36b-9f8d-4672-b979-4f0c3d8cabe6",
+      "name": "Forward to System",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "id": "b98e39ec-9ea2-4761-b8e4-cfdc4e14fdd4",
+      "name": "Telegram Bot Update",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -80,
+        -288
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-966ad8a6a39f",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -48,
+        0
+      ],
+      "id": "148ad540-9697-47ff-8553-0c790cf241c8",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Prepare Payload').first().json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        0
+      ],
+      "id": "60ac26bf-73a9-4c84-9135-5f854adb8817",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Prepare Payload": {
+      "main": [
+        [
+          {
+            "node": "Forward to System",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Bot Update": {
+      "main": [
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward to System": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "staticData": null
+}

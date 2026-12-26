@@ -1,0 +1,1016 @@
+{
+  "id": "536c11a0f4e4acde",
+  "name": "Search plan and caching 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "search_request"
+            },
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "ledger_token"
+            },
+            {
+              "name": "ledger_agent"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "session_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1600,
+        960
+      ],
+      "id": "8054d790-755c-40f8-8ba6-07a2d70dc74b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn {\n  ...inputData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        960
+      ],
+      "id": "4c99e559-5ce2-42a4-904f-2788b294c38e",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"search_plan\": {\n      \"type\": \"array\",\n      \"description\": \"План поиска. Порядок элементов: совпадает с порядком запросов во входе, где применимо; для шагов с одним execution_group_id порядок в массиве — порядок выполнения внутри одной связки (один общий task).\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"query_mode\": {\n            \"type\": \"string\",\n            \"enum\": [\"search\", \"list\"],\n            \"description\": \"Режим: search — поиск по реквизитам; list — выборка списка (например первые N элементов)\"\n          },\n          \"query_phrase\": {\n            \"type\": \"string\",\n            \"description\": \"Фрагмент исходного пользовательского запроса: как реально сформулирован поиск этого значения (текст входа для данного элемента плана; порядок совпадает с порядком запросов во входе). Вместе со словом найди и так далее, полная формулировка\"\n          },\n          \"type\": {\n            \"type\": \"string\",\n            \"description\": \"Тип объекта 1С (как во входе), например Справочник или Документ\"\n          },\n          \"metadata_type\": {\n            \"type\": \"string\",\n            \"description\": \"Тип метаданных объекта (как во входе), например Контрагенты, Номенклатура\"\n          },\n          \"execution_group_id\": {\n            \"type\": \"string\",\n            \"description\": \"Короткий id без пробелов. Одинаковое значение у нескольких шагов — одна связка (общий task); порядок шагов связки — порядок этих элементов в массиве.\"\n          },\n          \"response_fields\": {\n            \"type\": \"array\",\n            \"description\": \"Какие поля нужно вернуть в ответе: по умолчанию только \\\"Ссылка\\\" (если поле есть в метаданных); другие поля добавляются только по явному запросу пользователя; использовать только имена из переданного описания метаданных для этого metadata_type\",\n            \"items\": { \"type\": \"string\" }\n          },\n          \"match_data\": {\n            \"type\": \"array\",\n            \"description\": \"По каким полям искать: одна пара, несколько условий или пусто для list-режима без фильтров.\",\n            \"minItems\": 0,\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"field_title\": {\n                  \"type\": \"string\",\n                  \"description\": \"Имя поля из метаданных\"\n                },\n                \"operator\": {\n                  \"type\": \"string\",\n                  \"enum\": [\"eq\", \"contains\", \"between\", \"gte\", \"lte\"],\n                  \"description\": \"Оператор сравнения: eq, contains, between, gte, lte\"\n                },\n                \"value\": {\n                  \"type\": \"string\",\n                  \"description\": \"Строка для поиска/сравнения по этому полю, без произвольного усечения.\"\n                },\n                \"value_to\": {\n                  \"type\": \"string\",\n                  \"description\": \"Верхняя граница диапазона для operator=between\"\n                }\n              },\n              \"required\": [\"field_title\", \"operator\", \"value\"],\n              \"additionalProperties\": false,\n              \"allOf\": [\n                {\n                  \"if\": {\n                    \"properties\": { \"operator\": { \"const\": \"between\" } },\n                    \"required\": [\"operator\"]\n                  },\n                  \"then\": {\n                    \"required\": [\"value_to\"]\n                  },\n                  \"else\": {\n                    \"not\": {\n                      \"required\": [\"value_to\"]\n                    }\n                  }\n                }\n              ]\n            }\n          },\n          \"limit\": {\n            \"type\": \"integer\",\n            \"minimum\": 1,\n            \"description\": \"Ограничение количества строк (например 10 для запроса 'первые 10')\"\n          },\n          \"sort_by\": {\n            \"type\": \"string\",\n            \"description\": \"Поле сортировки (только имя из переданных метаданных объекта)\"\n          },\n          \"sort_direction\": {\n            \"type\": \"string\",\n            \"enum\": [\"asc\", \"desc\"],\n            \"description\": \"Направление сортировки\"\n          },\n          \"cache\": {\n            \"type\": \"boolean\",\n            \"description\": \"true — достаточно текстового кэша ссылок (reference_guid_cache) для этого запроса; false — нужна живая ИБ\"\n          },\n          \"warn\": {\n            \"type\": \"string\",\n            \"description\": \"Пустая строка или краткое предупреждение (поле не найдено в метаданных, неоднозначность и т.п.)\"\n          },\n          \"ready_to_search\": {\n            \"type\": \"boolean\",\n            \"description\": \"true — план по этому запросу полный, поиск можно запускать; false — чего-то не хватает или есть блокирующая неоднозначность (см. warn)\"\n          }\n        },\n        \"required\": [\n          \"query_mode\",\n          \"query_phrase\",\n          \"type\",\n          \"metadata_type\",\n          \"execution_group_id\",\n          \"response_fields\",\n          \"match_data\",\n          \"cache\",\n          \"warn\",\n          \"ready_to_search\"\n        ],\n        \"additionalProperties\": false,\n        \"allOf\": [\n          {\n            \"if\": {\n              \"properties\": { \"query_mode\": { \"const\": \"search\" } },\n              \"required\": [\"query_mode\"]\n            },\n            \"then\": {\n              \"properties\": {\n                \"match_data\": {\n                  \"minItems\": 1\n                }\n              }\n            }\n          },\n          {\n            \"if\": {\n              \"properties\": { \"query_mode\": { \"const\": \"list\" } },\n              \"required\": [\"query_mode\"]\n            },\n            \"then\": {\n              \"required\": [\"limit\"]\n            }\n          },\n          {\n            \"if\": {\n              \"required\": [\"sort_by\"]\n            },\n            \"then\": {\n              \"required\": [\"sort_direction\"]\n            }\n          },\n          {\n            \"if\": {\n              \"required\": [\"sort_direction\"]\n            },\n            \"then\": {\n              \"required\": [\"sort_by\"]\n            }\n          },\n          {\n            \"if\": {\n              \"properties\": {\n                \"match_data\": {\n                  \"contains\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"operator\": {\n                        \"enum\": [\"between\", \"gte\", \"lte\"]\n                      }\n                    },\n                    \"required\": [\"operator\"]\n                  }\n                }\n              },\n              \"required\": [\"match_data\"]\n            },\n            \"then\": {\n              \"properties\": {\n                \"cache\": {\n                  \"const\": false\n                }\n              },\n              \"required\": [\"cache\"]\n            }\n          },\n          {\n            \"if\": {\n              \"properties\": { \"ready_to_search\": { \"const\": false } },\n              \"required\": [\"ready_to_search\"]\n            },\n            \"then\": {\n              \"properties\": {\n                \"cache\": { \"const\": false },\n                \"warn\": { \"minLength\": 1 }\n              },\n              \"required\": [\"cache\", \"warn\"]\n            }\n          }\n        ]\n      }\n    }\n  },\n  \"required\": [\"search_plan\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -544,
+        560
+      ],
+      "id": "8b906cda-f377-407f-b6eb-f22c46edfc81",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Проанализируй запрос пользователя и обнаруженные в нём объекты, и составь план для поиска.\n\n{{ $json.advanced_search_request }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты планируешь поиск по метаданным 1С. \n\nВходные данные:\n- В сообщении пользователя будет запрос пользователя (что искать, тип объекта, какие поля вернуть) и описание полей объектов.\n\nИспользование метаданных:\n- Используй только имена полей из переданного описания метаданных. \n- Подсказка: описание значения у каждого элемента поиска из входа помогает сопоставить искомое значение с полем; если нужно искать по нескольким реквизитам одновременно (например документ по дате и номеру), задай все условия отдельно.\n\nСвязка шагов (execution_group_id):\n- У каждого элемента search_plan обязательно заполняй execution_group_id.\n- Одинаковый execution_group_id у разных элементов означает: шаги относятся к одной пользовательской цепочке и должны пойти в одну группу выполнения (один общий task / один поток downstream). Разные связки — разные id.\n- Порядок внутри связки: порядок следования элементов в массиве search_plan (раньше в массиве — раньше выполняется).\n- Пример: сначала найти контрагента «кафе сказка», затем договор №25 этого контрагента — оба шага с одним execution_group_id; в массиве сначала элемент по Справочник.Контрагенты, затем по Справочник.ДоговорыКонтрагентов (с отбором по полю Контрагент и номеру, если это следует из метаданных и запроса).\n- Шаги, которые не зависят друг от друга, не смешивай в один id: у каждого такого шага свой execution_group_id.\n\nПравила для response_fields:\n- По умолчанию добавляй только поле \"Ссылка\" (если это поле есть в переданных метаданных объекта).\n- Добавляй в response_fields другие поля только если пользователь явно попросил вернуть их.\n\nРежимы запроса:\n- query_mode = \"search\" — поиск по реквизитам (обычный случай).\n- query_mode = \"list\" — выборка списка без точного поиска (например \"первые 10 номенклатур\").\n- Для \"первые N\" указывай query_mode=\"list\", limit=N, а match_data может быть пустым.\n\nУсловия в match_data:\n- Для точного/частичного совпадения используй operator: \"eq\" или \"contains\".\n- У перечислений всегда всего лишь 2 поля: Ссылка и Порядок, поэтому можно ставить отбор по ссылке.\n- Для диапазона дат/чисел используй operator: \"between\" и обе границы: value и value_to.\n- Для запроса \"за день\" формируй диапазон от 00:00:00 до 23:59:59 соответствующей даты.\n\nПроверка консистентности:\n- Если ready_to_search=false, то cache обязательно false.\n- Если не хватает метаданных или есть блокирующая неоднозначность, ставь ready_to_search=false и кратко объясняй причину в warn.\n\nЖЁСТКИЕ ПРАВИЛА ВЫВОДА (в соответствии со схемой):\n- Для query_mode=\"search\": match_data обязательно непустой.\n- Для query_mode=\"list\": limit обязателен.\n- value_to указывай только при operator=\"between\"; для остальных операторов value_to не заполняй.\n- Если в match_data есть operator из [\"between\",\"gte\",\"lte\"], то cache=false.\n- Если ready_to_search=false, warn должен быть непустым.\n- sort_by и sort_direction указывай только парой: либо оба поля, либо ни одного."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -688,
+        368
+      ],
+      "id": "beb0b336-55e0-4181-87ac-a2e70a4c8184",
+      "name": "The Search Planner",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -688,
+        560
+      ],
+      "id": "823b009c-1c75-45ff-bc5e-dcc49f79232f",
+      "name": "The Search Planner Model"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        896
+      ],
+      "id": "0f2f419b-3f72-4518-ba44-633574976a1e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_available_1c_objects_with_fields",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "parameters": "={{\n  {\n    include_guid_cache: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1184,
+        960
+      ],
+      "id": "763f8d32-4648-45d1-9e50-0908fe9a4b02",
+      "name": "Get available 1c objects with fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "72b119c3-60eb-42b6-b79c-61e47a521dd2",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -976,
+        960
+      ],
+      "id": "ebcfcc36-9fa4-4e1f-9e67-788a29c3f259",
+      "name": "Checking the success of getting objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst reason = 'Произошла ошибка при выполнении workflow!';\n\nreturn {\n  success,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        976
+      ],
+      "id": "ff48ce06-0d4f-47e2-ac89-b6e651b14d8d",
+      "name": "Return wrong answer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn {\n  objects: inputData.result.objects\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        144
+      ],
+      "id": "b77393d3-eafb-40c4-b74c-886270d19dd6",
+      "name": "Prepare available objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst search_request = String(prepareData.search_request || '');\nconst available_objects = Array.isArray(inputData.objects) ? inputData.objects : [];\n\nconst requestLower = search_request.toLowerCase();\n\nconst objects = available_objects.filter(obj =>\n  requestLower.includes(String(obj.title_object || '').toLowerCase())\n);\n\nreturn {\n  objects\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        144
+      ],
+      "id": "59dfd15f-16de-46d7-8f55-36de49013c39",
+      "name": "Getting objects from a request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst search_request = String(prepareData.search_request || '');\nconst used_objects = Array.isArray(inputData.objects) ? inputData.objects : [];\n\nfunction formatFields(obj) {\n  if (!Array.isArray(obj.fields) || obj.fields.length === 0) {\n    return obj.fields_text || '';\n  }\n\n  return obj.fields\n    .map((f) => {\n      const title = f.field_title || 'НеизвестноеПоле';\n      const type = f.field_type || 'НеизвестныйТип';\n      const cacheFlag = f.include_in_guid_cache === true ? 'да' : 'нет';\n      return `${title} (${type}, поиск в GUID-кэше: ${cacheFlag})`;\n    })\n    .join(', ');\n}\n\nconst objectsText = used_objects.length\n  ? used_objects\n      .map((obj, i) => {\n        const title = obj.title_object || 'НеизвестныйТип';\n        const fields = formatFields(obj);\n        return `${i + 1}. ${title}\\nСтруктура: ${fields}`;\n      })\n      .join('\\n\\n')\n  : 'Объекты в запросе не были обнаружены';\n\nconst advanced_search_request =\n  `Запрос пользователя:\\n${search_request}\\n\\n` +\n  `Обнаруженные объекты и их структура:\\n${objectsText}`;\n\nreturn {\n  advanced_search_request\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "id": "dca08f72-7469-43c2-b5c4-c45462b4624f",
+      "name": "preparing data for the scheduler"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('The Search Planner').first().json;\n\nreturn {\n  search_plan: inputData.output.search_plan,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        352
+      ],
+      "id": "1a4effab-fa11-4018-aefa-fb692600a728",
+      "name": "process the agents response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst searchPlan = inputData.search_plan ?? inputData.output?.search_plan ?? [];\n\nconst spec = searchPlan\n  .filter((item) =>\n    item &&\n    item.query_mode === \"search\" &&\n    item.cache === true &&\n    item.ready_to_search === true\n  )\n  .map((item) => {\n    const values = (item.match_data ?? [])\n      .filter((m) => m.field_title && m.value !== undefined && m.value !== null && String(m.value).trim() !== \"\")\n      .map((m) => ({\n        field_name: m.field_title,\n        operator: (m.operator || \"contains\").toLowerCase(),\n        search_value: String(m.value),\n      }));\n\n    return {\n      type: item.type ?? null,\n      metadata_type: item.metadata_type ?? null,\n      values,\n    };\n  })\n  .filter((g) => g.values.length > 0);\n\nreturn {\n  spec,                  \n  min_similarity: 0.5,   \n  match_count: 10,       \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        560
+      ],
+      "id": "eabf16a7-26e4-49ca-a8d7-a13ef9cac89c",
+      "name": "Prepare the data to be searched in the cache"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        720
+      ],
+      "id": "6b052a79-3202-4eb9-a9cc-a35b762e12cd",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "reference_guid_cache_search",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "parameters": "={{\n  {\n    base: $('Prepare Data').first().json.organization_inn,\n    spec: $json.spec,\n    min_similarity: $json.min_similarity,\n    match_count: $json.match_count,\n    ledger_token: $('Prepare Data').first().json.ledger_token,\n    ledger_url: $('Prepare Data').first().json.ledger_url,\n    ledger_agent: $('Prepare Data').first().json.ledger_agent,\n    chat_id: $('Prepare Data').first().json.chat_id,\n    user_id: $('Prepare Data').first().json.user_id,\n    organization_inn: $('Prepare Data').first().json.organization_inn\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        784
+      ],
+      "id": "3fc0c1e2-8a7a-48dd-80ec-97cf7783ad0a",
+      "name": "Search in the cache"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cacheData = $input.first().json.result.cache ?? [];\n\nconst processedCache = cacheData.map(group => {\n  const results = group.results ?? [];\n\n  if (results.length === 1) {\n    return {\n      ...group,\n      status: \"single\",\n      has_multiple_results: false,\n      selected_result: results[0],\n      results_count: 1\n    };\n  }\n\n  if (results.length > 1) {\n    return {\n      ...group,\n      status: \"multiple\",\n      has_multiple_results: true,\n      selected_result: null,\n      results_count: results.length\n    };\n  }\n\n  return {\n    ...group,\n    status: \"empty\",\n    has_multiple_results: false,\n    selected_result: null,\n    results_count: 0\n  };\n});\n\nreturn {\n  cacheData: processedCache\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        560
+      ],
+      "id": "e74bb282-d446-4606-94df-5785711c9cb0",
+      "name": "process cache results"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6c2fb5d1-30c6-4a4c-a176-02cf024572ea",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        784
+      ],
+      "id": "3d956d0a-8de0-4575-9e49-59d103463dbd",
+      "name": "Checking the success of the cache search"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst agentData = $('process the agents response').first().json ?? {};\n\nfunction norm(v) {\n  return String(v ?? '').trim().toLowerCase();\n}\nfunction makeKey(type, metadataType) {\n  return `${norm(type)}::${norm(metadataType)}`;\n}\n\n// Достаем массив групп кэша из разных возможных мест\nconst cacheGroups =\n  (Array.isArray(inputData?.cacheData?.cacheData) && inputData.cacheData.cacheData) ||\n  (Array.isArray(inputData?.cacheData) && inputData.cacheData) ||\n  (Array.isArray(inputData?.cache) && inputData.cache) ||\n  [];\n\n// Fallback-индекс по ключу -> массив групп (НЕ одна группа!)\nconst byKey = new Map();\nfor (const g of cacheGroups) {\n  const key = makeKey(g?.type, g?.metadata_type);\n  if (!byKey.has(key)) byKey.set(key, []);\n  byKey.get(key).push(g);\n}\n\nconst searchPlan = Array.isArray(agentData.search_plan) ? agentData.search_plan : [];\n\nconst normalizedPlan = searchPlan.map((item, idx) => {\n  // 1) Основное сопоставление: по позиции\n  let group = cacheGroups[idx];\n\n  // 2) Fallback: по ключу, если по индексу нет\n  if (!group) {\n    const key = makeKey(item?.type, item?.metadata_type);\n    const candidates = byKey.get(key) ?? [];\n    group = candidates[0];\n  }\n\n  const results = Array.isArray(group?.results) ? group.results : [];\n  const status =\n    results.length === 1 ? 'single' :\n    results.length > 1 ? 'multiple' : 'empty';\n\n  return {\n    ...item,\n    cache_result: {\n      used: true,\n      status,\n      results_count: results.length,\n      results\n    }\n  };\n});\n\nreturn { search_plan: normalizedPlan };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        560
+      ],
+      "id": "f3ebf276-5431-4bf6-81d8-6d9ebeb0e292",
+      "name": "process the scheduler's response based on the cache"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('process the agents response').first().json ?? {};\nconst searchPlan = agentData.search_plan ?? [];\n\nconst normalizedPlan = searchPlan.map((item) => ({\n  ...item,\n  cache_result: {\n    used: false,\n    status: 'skipped_error',\n    results_count: 0,\n    selected_result: null,\n    results: [],\n    reason: 'cache_search_failed'\n  }\n}));\n\nreturn {\n  search_plan: normalizedPlan\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        800
+      ],
+      "id": "f2f971e4-01c0-4e63-b7d3-5def154a0a1a",
+      "name": "process a plan without a cache"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "638c5d36-d1f2-42f2-a98e-01094081e355",
+              "leftValue": "={{ $json.objects }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -272,
+        144
+      ],
+      "id": "9e5fef10-e619-40c0-a3cc-4b33a27b0086",
+      "name": "Checking the absence of objects in the request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b9a81f04-139e-4acf-b4f6-c26c76010e5a",
+              "leftValue": "={{ $json.spec }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        560
+      ],
+      "id": "3fa9ac58-ec50-4b0d-9cfc-8fb5ae632aae",
+      "name": "checking if there is no need to search the cache"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst reason = 'В запросе нет названий доступных объектов! (Например, Справочник.Контрагенты и т.д.)';\n\nreturn {\n  success,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8d1ec765-d8bd-4f75-8ed3-05f951343f67",
+      "name": "returning an error of missing objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_ITEMS_PER_TASK = 5;\n\nfunction makeRunId() {\n  if (typeof crypto !== \"undefined\" && crypto.randomUUID) {\n    return crypto.randomUUID();\n  }\n  return \"run_\" + Date.now() + \"_\" + Math.random().toString(36).slice(2, 11);\n}\n\nfunction makeTaskId() {\n  if (typeof crypto !== \"undefined\" && crypto.randomUUID) {\n    return crypto.randomUUID();\n  }\n  return \"task_\" + Date.now() + \"_\" + Math.random().toString(36).slice(2, 11);\n}\n\nfunction objectKey(item) {\n  const t = String(item?.type ?? \"\").trim();\n  const m = String(item?.metadata_type ?? \"\").trim();\n  if (t && m) return `${t}.${m}`;\n  return m || t || \"unknown\";\n}\n\nfunction orderedObjectKeysFromChunk(chunk) {\n  const out = [];\n  const seen = new Set();\n  for (const it of chunk) {\n    const k = objectKey(it);\n    if (!seen.has(k)) {\n      seen.add(k);\n      out.push(k);\n    }\n  }\n  return out;\n}\n\nfunction findObjectMeta(objects, key) {\n  const arr = Array.isArray(objects) ? objects : [];\n  return arr.find((o) => o.title_object === key) ?? null;\n}\n\nfunction metadataTypePrefixRu(titleObject) {\n  const raw = String(titleObject ?? \"\").trim();\n  const dot = raw.indexOf(\".\");\n  const prefix = dot > 0 ? raw.slice(0, dot) : raw;\n  const p = prefix.toLowerCase();\n  const map = {\n    справочник: \"справочник\",\n    документ: \"документ\",\n    перечисление: \"перечисление\",\n    планвидовхарактеристик: \"план видов характеристик\",\n    плансчетов: \"план счетов\",\n    планвидоврасчета: \"план видов расчёта\",\n    регистрсведений: \"регистр сведений\",\n    регистрнакопления: \"регистр накопления\",\n    регистрбухгалтерии: \"регистр бухгалтерии\",\n    регистррасчета: \"регистр расчёта\",\n    бизнеспроцесс: \"бизнес-процесс\",\n    задача: \"задача\",\n    константы: \"константы\",\n    обработка: \"обработка\",\n    отчет: \"отчёт\",\n    внешнийисточникданных: \"внешний источник данных\",\n  };\n  if (!prefix) return \"\";\n  return map[p] ?? `объект метаданных вида «${prefix}»`;\n}\n\nfunction sortItemsInGroup(items) {\n  return [...items].sort((a, b) => {\n    const ia = a.search_element_index ?? a.plan_index;\n    const ib = b.search_element_index ?? b.plan_index;\n    if (ia == null && ib == null) return 0;\n    if (ia == null) return 1;\n    if (ib == null) return -1;\n    return Number(ia) - Number(ib);\n  });\n}\n\nfunction buildExecutionRuns(items) {\n  const runs = [];\n  let i = 0;\n  while (i < items.length) {\n    const gid = String(items[i]?.execution_group_id ?? \"\").trim();\n    if (!gid) {\n      runs.push([items[i]]);\n      i++;\n      continue;\n    }\n    const run = [];\n    while (\n      i < items.length &&\n      String(items[i]?.execution_group_id ?? \"\").trim() === gid\n    ) {\n      run.push(items[i]);\n      i++;\n    }\n    runs.push(run);\n  }\n  return runs;\n}\n\nfunction chunkArrayRespectingExecutionGroups(items, maxItems) {\n  const runs = buildExecutionRuns(items);\n  const chunks = [];\n  let buf = [];\n\n  function flushBuf() {\n    if (!buf.length) return;\n    for (let j = 0; j < buf.length; j += maxItems) {\n      chunks.push(buf.slice(j, j + maxItems));\n    }\n    buf = [];\n  }\n\n  for (const run of runs) {\n    const gid0 = String(run[0]?.execution_group_id ?? \"\").trim();\n    const isLinkedGroup = run.length > 1 && gid0 !== \"\";\n\n    if (isLinkedGroup) {\n      flushBuf();\n      chunks.push([...run]);\n    } else {\n      buf.push(...run);\n      while (buf.length >= maxItems) {\n        chunks.push(buf.slice(0, maxItems));\n        buf = buf.slice(maxItems);\n      }\n    }\n  }\n  flushBuf();\n  return chunks;\n}\n\nfunction filterFacetsByResponseFields(facets, responseFields) {\n  if (!facets || typeof facets !== \"object\") return {};\n  const allowed = new Set(responseFields ?? []);\n  if (allowed.size === 0) return {};\n  const out = {};\n  for (const k of Object.keys(facets)) {\n    if (allowed.has(k)) out[k] = facets[k];\n  }\n  return out;\n}\n\nconst OPERATOR_RU = {\n  eq: \"равно\",\n  contains: \"содержит\",\n  not_contains: \"не содержит\",\n  equals: \"равно\",\n  not_equals: \"не равно\",\n  starts_with: \"начинается с\",\n  ends_with: \"заканчивается на\",\n  gte: \"не меньше\",\n  lte: \"не больше\",\n  greater_than: \"больше\",\n  less_than: \"меньше\",\n  between: \"в диапазоне\",\n  in_list: \"входит в список\",\n};\n\nfunction formatConditionValues(m) {\n  const raw =\n    m.values != null ? m.values : m.value_list != null ? m.value_list : m.value;\n  if (Array.isArray(raw)) {\n    return raw.map((x) => (x == null ? \"\" : String(x))).filter((s) => s !== \"\");\n  }\n  if (raw == null || raw === \"\") return [];\n  return [String(raw)];\n}\n\nfunction describeCondition(m, idx) {\n  const ft = m.field_title ?? \"поле\";\n  const op = m.operator ?? \"\";\n  const ru = OPERATOR_RU[op] ?? op;\n  const vals = formatConditionValues(m);\n  const rawTo = m.value_to;\n  const planRef =\n    m.condition_index != null ? ` (#${m.condition_index})` : \"\";\n\n  if (op === \"between\" && rawTo != null && String(rawTo).trim() !== \"\") {\n    const from = vals[0] ?? \"\";\n    return `«${ft}» ${ru} «${from}»…«${rawTo}»${planRef}`;\n  }\n\n  if (op === \"in_list\" || vals.length > 1) {\n    const list = vals.length ? vals.join(\"», «\") : String(m.value ?? \"—\");\n    return `«${ft}» один из: «${list}»${planRef}`;\n  }\n\n  const val = vals[0] ?? String(m.value ?? \"\");\n  return `«${ft}» ${ru} «${val}»${planRef}`;\n}\n\nfunction formatWarn(warn) {\n  if (warn == null) return \"\";\n  if (Array.isArray(warn)) {\n    return warn\n      .map((w) => String(w).trim())\n      .filter(Boolean)\n      .join(\" \");\n  }\n  return String(warn).trim();\n}\n\nfunction formatFacetField(name, v) {\n  const label = String(name);\n  if (v == null) return `${label}: —`;\n  if (typeof v === \"object\" && v.kind === \"reference\") {\n    const val = v.value != null ? String(v.value) : \"—\";\n    const g = v.ref_guid != null && String(v.ref_guid).trim() !== \"\" ? String(v.ref_guid) : \"—\";\n    return `${label}: value=«${val}»; ref_guid=${g}`;\n  }\n  if (typeof v === \"object\") {\n    try {\n      return `${label}: ${JSON.stringify(v)}`;\n    } catch {\n      return `${label}: ${String(v)}`;\n    }\n  }\n  return `${label}: ${String(v)}`;\n}\n\nfunction summarizeCacheBlock(item) {\n  const cr = item.cache_result ?? {};\n  const used = cr.used === true;\n  const results = Array.isArray(cr.results) ? cr.results : [];\n  const rc = cr.results_count;\n  const count = used ? (rc != null ? Number(rc) : results.length) : 0;\n\n  const lines = [];\n  lines.push(`Был поиск в кэше: ${used ? \"да\" : \"нет\"}`);\n  lines.push(`Количество найденных записей: ${count}.`);\n\n  if (!used || results.length === 0) {\n    return lines.join(\"\\n\");\n  }\n\n  const resp = Array.isArray(item.response_fields) ? item.response_fields : [];\n  const maxShow = 6;\n\n  for (let i = 0; i < results.length && i < maxShow; i++) {\n    const r = results[i];\n    const meta = r.metadata ?? {};\n    const guid = meta.object_guid ?? \"—\";\n    const rawFacets = meta.search_facets ?? {};\n    const slim = filterFacetsByResponseFields(rawFacets, resp);\n\n    const fieldParts = resp.map((fieldName) => {\n      const key = String(fieldName);\n      const v = slim[key] !== undefined ? slim[key] : rawFacets[key];\n      return formatFacetField(key, v);\n    });\n    const поляStr = fieldParts.length ? fieldParts.join(\" | \") : \"—\";\n\n    const simRaw = r.similarity;\n    const simPart =\n      simRaw != null && !Number.isNaN(Number(simRaw))\n        ? ` | совпадение с запросом (шкала 0…1): ${Number(simRaw).toFixed(2)}`\n        : \"\";\n\n    lines.push(`  ${i + 1}) guid: ${guid} | поля: ${поляStr}${simPart}`);\n  }\n\n  if (results.length > maxShow) {\n    lines.push(\n      `  …ещё ${results.length - maxShow} записей (см. items[].cache_result.results)`,\n    );\n  }\n\n  return lines.join(\"\\n\");\n}\n\nfunction describeTaskModeRu(item) {\n  const qm = item.query_mode ?? \"search\";\n  if (qm === \"list\") {\n    const parts = [\"Тип задачи: выборка списка\"];\n    if (item.limit != null) parts.push(`не более ${item.limit} строк`);\n    if (item.sort_by)\n      parts.push(\n        `сортировка по «${item.sort_by}» (${item.sort_direction === \"desc\" ? \"по убыванию\" : \"по возрастанию\"})`,\n      );\n    return parts.join(\"; \") + \".\";\n  }\n  return \"Тип задачи: поиск записей по условиям.\";\n}\n\nfunction buildTaskPrompt(objects, chunk, partLabel) {\n  const orderedKeys = orderedObjectKeysFromChunk(chunk);\n\n  const metaParts = [];\n  if (partLabel) {\n    metaParts.push(`Часть плана: ${partLabel}.`);\n  }\n  if (orderedKeys.length > 1) {\n    metaParts.push(\n      \"В этом пакете несколько разных объектов метаданных — ниже структура по каждому; подзадачи смотрите по метке «тип.объект».\",\n    );\n  }\n\n  for (const key of orderedKeys) {\n    const kindHint = metadataTypePrefixRu(key);\n    const objMeta = findObjectMeta(objects, key);\n    const sec = [];\n    sec.push(`Метаданные: объект «${key}»${kindHint ? ` (${kindHint})` : \"\"}.`);\n    if (objMeta?.fields_text) {\n      sec.push(`Поля: ${objMeta.fields_text}`);\n    } else if (objMeta?.fields?.length) {\n      sec.push(\n        `Поля: ${objMeta.fields.map((f) => `${f.field_title} (${f.field_type})`).join(\", \")}`,\n      );\n    } else {\n      sec.push(\"Поля: в списке objects не найдены — ориентир по имени объекта и шагам ниже.\");\n    }\n    metaParts.push(sec.join(\"\\n\"));\n  }\n\n  const total = chunk.length;\n  const blocks = [];\n  chunk.forEach((item, blockIdx) => {\n    const ok = objectKey(item);\n    const se = item.search_element_index ?? item.plan_index ?? \"?\";\n    const qm = item.query_mode ?? \"search\";\n    const lines = [];\n\n    lines.push(\n      `[${blockIdx + 1}/${total}] Подзадача #${se} («${ok}»)${item.query_phrase ? ` — ${String(item.query_phrase).trim()}` : \"\"}`,\n    );\n    lines.push(describeTaskModeRu(item));\n\n    const rf = item.response_fields ?? [];\n    lines.push(\n      rf.length\n        ? `Нужно вернуть поля: ${rf.join(\", \")}.`\n        : \"Нужно вернуть: по умолчанию ссылку, если уместно.\",\n    );\n\n    const md = item.match_data ?? [];\n    if (md.length) {\n      lines.push(\"Условия: \" + md.map((m, i) => describeCondition(m, i)).join(\"; \"));\n    } else if (qm === \"search\") {\n      lines.push(\"Условия в плане отсутствуют — осторожно.\");\n    }\n\n    const w = formatWarn(item.warn);\n    if (w) lines.push(`Замечание планировщика: ${w}`);\n\n    lines.push(\"\");\n    lines.push(\"Кэш (текстовый):\");\n    lines.push(summarizeCacheBlock(item));\n    blocks.push(lines.join(\"\\n\"));\n  });\n\n  return [metaParts.join(\"\\n\\n\"), \"\", \"---\", \"\", ...blocks].join(\"\\n\\n\");\n}\n\nfunction buildObjectMetaArray(objects, orderedKeys) {\n  return orderedKeys.map((k) => {\n    const om = findObjectMeta(objects, k);\n    return om\n      ? {\n          title_object: om.title_object,\n          fields: om.fields,\n          fields_text: om.fields_text ?? null,\n        }\n      : { title_object: k, fields: null, fields_text: null };\n  });\n}\n\nfunction pushTask(objects, chunk, tasks, partLabel) {\n  const orderedKeys = orderedObjectKeysFromChunk(chunk);\n  tasks.push({\n    task_id: makeTaskId(),\n    title_objects: [...orderedKeys],\n    object_meta: buildObjectMetaArray(objects, orderedKeys),\n    items: JSON.parse(JSON.stringify(chunk)),\n    prompt: buildTaskPrompt(objects, chunk, partLabel || \"\"),\n  });\n}\n\nconst inputData = $input.first().json ?? {};\n\nconst objects = inputData.objects ?? [];\nconst items = Array.isArray(inputData.items) ? inputData.items : [];\n\nconst planItemsTotal = items.length;\nconst planItemsReady = items.filter(\n  (it) => it && it.ready_to_search === true,\n).length;\n\nconst run_id = makeRunId();\n\nconst activeItems = items.filter((it) => it && it.ready_to_search === true);\nconst sortedActive = sortItemsInGroup(activeItems);\n\nconst runs = buildExecutionRuns(sortedActive);\nconst loose = [];\nconst crossTypeLinked = [];\n\nfor (const run of runs) {\n  const gid = String(run[0]?.execution_group_id ?? \"\").trim();\n  const isMulti = run.length > 1 && gid !== \"\";\n  const nKeys = new Set(run.map(objectKey)).size;\n  if (isMulti && nKeys > 1) {\n    crossTypeLinked.push(run);\n  } else {\n    loose.push(...run);\n  }\n}\n\nconst tasks = [];\n\nfor (const run of crossTypeLinked) {\n  pushTask(objects, run, tasks, \"\");\n}\n\nconst byKey = new Map();\nfor (const it of loose) {\n  const k = objectKey(it);\n  if (!byKey.has(k)) byKey.set(k, []);\n  byKey.get(k).push(it);\n}\n\nfor (const [, groupItems] of byKey.entries()) {\n  const orderedGroup = sortItemsInGroup(groupItems);\n  const chunks = chunkArrayRespectingExecutionGroups(\n    orderedGroup,\n    MAX_ITEMS_PER_TASK,\n  );\n  const nChunks = chunks.length;\n\n  chunks.forEach((chunk, ci) => {\n    const partLabel = nChunks > 1 ? `${ci + 1}/${nChunks}` : \"\";\n    pushTask(objects, chunk, tasks, partLabel);\n    if (nChunks > 1) {\n      const t = tasks[tasks.length - 1];\n      t.task_chunk = ci + 1;\n      t.task_chunks_total = nChunks;\n    }\n  });\n}\n\nconst hasTasks = tasks.length > 0;\nconst outSuccess = hasTasks && inputData.success !== false;\n\nlet emptyReason = null;\nlet emptyDetail = null;\nif (!hasTasks) {\n  if (planItemsTotal === 0) {\n    emptyReason = \"no_items\";\n    emptyDetail = \"Во входе нет элементов плана (items пустой или не массив).\";\n  } else if (planItemsReady === 0) {\n    emptyReason = \"no_ready_items\";\n    emptyDetail =\n      \"Ни один элемент плана не имеет ready_to_search === true — задачи не формируются (summary от планировщика может всё равно считать шаги).\";\n  }\n}\n\nreturn [\n  {\n    json: {\n      success: outSuccess,\n      run_id,\n      summary: inputData.summary ?? null,\n      plan_items_total: planItemsTotal,\n      plan_items_ready: planItemsReady,\n      tasks,\n      tasks_count: tasks.length,\n      empty_reason: emptyReason,\n      empty_detail: emptyDetail,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        800
+      ],
+      "id": "5322bdef-6b23-454c-aa94-4bb3e9e8193b",
+      "name": "division into tasks"
+    },
+    {
+      "parameters": {
+        "jsCode": "const SIM_THRESHOLD = 0.8;\n\nconst inputData = $input.first().json ?? {};\nconst objectData = $('Getting objects from a request').first().json;\n  \nconst search_plan = inputData.search_plan ?? [];\n\nconst maxSimilarity = (cacheResult) => {\n  const results = cacheResult?.results ?? [];\n  if (!results.length) return 0;\n  return Math.max(...results.map((r) => Number(r?.similarity ?? 0)));\n};\n\nconst items = search_plan.map((item, idx) => {\n  const cacheResult = item.cache_result ?? {\n    used: false,\n    status: \"skipped_error\",\n    results_count: 0,\n    selected_result: null,\n    results: [],\n  };\n\n  const sim = maxSimilarity(cacheResult);\n\n  let resolution;\n  if (!item.cache || !item.ready_to_search) {\n    resolution = \"live_search\";\n  } else if (!cacheResult.used || cacheResult.status === \"skipped_error\") {\n    resolution = \"live_search\";\n  } else if (sim > SIM_THRESHOLD) {\n    resolution = \"cache_check\";\n  } else {\n    resolution = \"live_search\";\n  }\n\n  const match_data_indexed = (item.match_data ?? []).map((m, j) => ({\n    ...m,\n    condition_index: j,\n  }));\n\n    return {\n    search_element_index: idx,\n    plan_index: idx,\n    query_phrase: item.query_phrase ?? \"\",\n    query_mode: item.query_mode,\n    type: item.type,\n    metadata_type: item.metadata_type,\n    execution_group_id: item.execution_group_id,\n    response_fields: item.response_fields ?? [],\n    match_data: match_data_indexed,\n    cache: !!item.cache,\n    ready_to_search: !!item.ready_to_search,\n    warn: item.warn ?? \"\",\n    cache_result: cacheResult,\n    max_similarity: sim,\n    resolution,\n  };\n});\n\nconst summary = {\n  total: items.length,\n  cache_check: items.filter((i) => i.resolution === \"cache_check\").length,\n  live_search: items.filter((i) => i.resolution === \"live_search\").length,\n};\n\nreturn {\n  success: true,\n  objects: objectData.objects,\n  summary,\n  items,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        800
+      ],
+      "id": "800ed884-7962-4b1b-acc3-72930f90147e",
+      "name": "the final structure"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 192,
+        "width": 150,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        496
+      ],
+      "id": "2b9dd4d4-3733-47ec-9375-d75b2b306ce8",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        352
+      ],
+      "id": "3724fd4e-011f-4878-a1a0-55925910a89c",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "search plan",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        352
+      ],
+      "id": "26796147-d46f-44ff-92c3-166bdcc82ed5",
+      "name": "save used tokens"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Get available 1c objects with fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "The Search Planner",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Search Planner Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Search Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get available 1c objects with fields": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of getting objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of getting objects": {
+      "main": [
+        [
+          {
+            "node": "Prepare available objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return wrong answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare available objects": {
+      "main": [
+        [
+          {
+            "node": "Getting objects from a request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting objects from a request": {
+      "main": [
+        [
+          {
+            "node": "Checking the absence of objects in the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preparing data for the scheduler": {
+      "main": [
+        [
+          {
+            "node": "The Search Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Search Planner": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return wrong answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process the agents response": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data to be searched in the cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data to be searched in the cache": {
+      "main": [
+        [
+          {
+            "node": "checking if there is no need to search the cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in the cache": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of the cache search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of the cache search": {
+      "main": [
+        [
+          {
+            "node": "process cache results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "process a plan without a cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process cache results": {
+      "main": [
+        [
+          {
+            "node": "process the scheduler's response based on the cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process the scheduler's response based on the cache": {
+      "main": [
+        [
+          {
+            "node": "the final structure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process a plan without a cache": {
+      "main": [
+        [
+          {
+            "node": "the final structure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the absence of objects in the request": {
+      "main": [
+        [
+          {
+            "node": "returning an error of missing objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "preparing data for the scheduler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "checking if there is no need to search the cache": {
+      "main": [
+        [
+          {
+            "node": "process a plan without a cache",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search in the cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "the final structure": {
+      "main": [
+        [
+          {
+            "node": "division into tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "process the agents response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "staticData": null
+}

@@ -1,0 +1,424 @@
+{
+  "id": "90ef544912cf1b78",
+  "name": "parent_commands",
+  "nodes": [
+    {
+      "id": "38eca616-532d-4d7c-8bfa-a3b327032838",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        144
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "command"
+            },
+            {
+              "name": "link_code"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b1630fdc-ccf8-4d99-beaf-43d300fe418f",
+      "name": "Route command",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        144
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "link"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "35f0957f-60a4-48d1-8e63-9da9c0deef5e",
+      "name": "RPC link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        48
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/use_parent_invite",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_code\": \"{{ $('When Executed by Another Workflow').first().json.link_code }}\",\n  \"p_parent_id\": \"{{ $('When Executed by Another Workflow').first().json.user_id }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0033693d-4af3-4537-b873-c038f5753cfe",
+      "name": "Format link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        48
+      ],
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst chatId = $('When Executed by Another Workflow').first().json.chat_id;\nlet text;\nlet success = false;\n\nif (r.ok) {\n  text = '✅ Ребёнок подключён.';\n  success = true;\n} else if (r.error === 'invalid_code') {\n  text = '❌ Код не найден. Проверь формат: PATH-XXXX и пришли снова.';\n} else if (r.error === 'expired') {\n  text = '❌ Код истёк. Попроси у ребёнка новый: он отправляет /inviteparent.';\n} else if (r.error === 'already_used') {\n  text = '❌ Код уже использован. Попроси у ребёнка новый код.';\n} else {\n  text = '❌ Не удалось привязать. Проверь код и пришли снова.';\n}\n\nreturn { chat_id: chatId, text, success };"
+      }
+    },
+    {
+      "id": "28923ff3-048f-41cd-a075-5cb8a469fb89",
+      "name": "Link success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        48
+      ],
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "3d2d9482-44c0-4594-b575-bf338e9916b7",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4a0a083c-be06-43d2-892b-d5d9007dae17",
+      "name": "Clear awaiting input",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "awaiting_input",
+              "fieldValue": "={{ null }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "54b29cf8-6d17-400c-b0a3-a8a83a696f28",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "✅ Ребёнок подключён.\n\nХочешь рассказать мне немного о нём? Это поможет мне давать точнее советы — например, если он не уверен в себе, тревожится перед экзаменами, или у него уже есть явные сильные стороны, которые стоит развивать.\n\nЯ никогда не покажу твои слова ребёнку напрямую — это просто фон для моих советов.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Рассказать о ребёнке",
+                    "additionalFields": {
+                      "callback_data": "/aboutchild"
+                    }
+                  },
+                  {
+                    "text": "Позже",
+                    "additionalFields": {
+                      "callback_data": "cancel_action"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "5e102a28-b666-4e73-9369-ab1979d7aba5",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        240
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "a752e9ec-ec7b-463e-995a-d6e5f1d48b17",
+      "name": "Get links",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        288
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_links",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "active"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "57ced2a7-dc5c-4285-8bfa-634475d1f311",
+      "name": "Get digest rows",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        288
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_student_view",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "872a5b3f-17c2-4fd0-9ebe-4dbdf95ce8d7",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        288
+      ],
+      "parameters": {
+        "jsCode": "const parentId = $('When Executed by Another Workflow').first().json.user_id;\nconst links = $('Get links').all().map(i => i.json).filter(r => r && r.student_user_id);\nif (!links.length) {\n  return {\n    text: '👨\\u200D👩\\u200D👦 Пока ни один ребёнок не подключён.\\n\\nПопроси у ребёнка код: /inviteparent в PathAI, затем отправь:\\n/link КОД',\n  };\n}\nlet msg = '👨\\u200D👩\\u200D👦 Сводка по детям\\n\\n';\nfor (const link of links) {\n  const rows = $('Get digest rows').all().map(i => i.json).filter(r => r.student_user_id === link.student_user_id);\n  const v = rows[0] || {};\n  const name = v.student_name || 'Ученик';\n  msg += '—— ' + name + ' ——\\n';\n  if (!v.share_with_parent) {\n    msg += 'Ребёнок пока не открыл доступ родителю. Поговори с ним про /share в боте.\\n\\n';\n    continue;\n  }\n  let any = false;\n  if (v.current_focus_profession) { msg += 'Фокус: ' + v.current_focus_profession + '\\n'; any = true; }\n  if (v.journey_stage) { msg += 'Этап: ' + v.journey_stage + '\\n'; any = true; }\n  if (v.shortlist_summary && JSON.stringify(v.shortlist_summary) !== '[]') {\n    msg += 'Профессии в списке: ' + JSON.stringify(v.shortlist_summary) + '\\n';\n    any = true;\n  }\n  if (v.plan_progress && Object.keys(v.plan_progress || {}).length) {\n    msg += 'План: ' + JSON.stringify(v.plan_progress) + '\\n';\n    any = true;\n  }\n  if (v.emotional_trend && Object.keys(v.emotional_trend || {}).length && (v.emotional_trend.signals || []).length) {\n    msg += 'Настроение (тренд): ' + (v.emotional_trend.dominant_signal || 'смешанное') + '\\n';\n    any = true;\n  }\n  const probes = Array.isArray(v.probe_summaries) ? v.probe_summaries : [];\n  if (probes.length || v.probe_narrative) {\n    msg += 'Профпробы:\\n';\n    if (probes.length) {\n      for (const p of probes) {\n        const st = p.status === 'reviewed' ? '✅' : '📝';\n        const note = p.feedback || (p.status === 'submitted' ? 'сдано, ждёт разбор' : '—');\n        msg += '  ' + st + ' ' + p.profession + ': ' + note + '\\n';\n      }\n    } else {\n      msg += v.probe_narrative + '\\n';\n    }\n    any = true;\n  }\n  if (!any) msg += 'Доступ включён, но пока мало данных — ребёнок только начал.\\n';\n  msg += '\\n';\n}\nmsg += '💬 Совет: спроси «что тебе понравилось в пробе?» — без давления.';\nreturn { text: msg.trim() };"
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Route command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route command": {
+      "main": [
+        [
+          {
+            "node": "RPC link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RPC link": {
+      "main": [
+        [
+          {
+            "node": "Format link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format link": {
+      "main": [
+        [
+          {
+            "node": "Link success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link success?": {
+      "main": [
+        [
+          {
+            "node": "Clear awaiting input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear awaiting input": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get links": {
+      "main": [
+        [
+          {
+            "node": "Get digest rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get digest rows": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "_description": "Fix typo 'Утап' -> 'Этап' in parent digest, and clean up emotional_trend display to show a human-readable dominant signal instead of raw JSON.stringify",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

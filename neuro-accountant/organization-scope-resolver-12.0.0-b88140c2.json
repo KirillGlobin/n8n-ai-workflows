@@ -1,0 +1,1250 @@
+{
+  "id": "b88140c283ba0b9d",
+  "name": "Organization Scope Resolver 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "11ad71f4-e4a6-4ad5-9c3c-abfcc046cc6b",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "id": "51fb6e58-3094-49cf-9282-7c0a75812911",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": 2,
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": 2,
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": 2,
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": 2,
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5ea18b73-0f15-45af-8b06-5de8b483a889",
+      "name": "Message Type Separator",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        672,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    stop_logic: true,\n    message_text: \"🏢 Разделение запроса на фрагменты и определение организаций...\\n\\n🟢🟢⚪⚪⚪⚪⚪⚪⚪⚪ • 15%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "5f1b2af5-4d5e-442e-aa52-24e7512de84d",
+      "name": "Status update start of execution",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9dca23f0-96fe-4eae-ad2d-deb1dc1b6c46",
+      "name": "Checking for work stoppage",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: true,\n  error: ``\n};"
+      },
+      "id": "903dccd0-3584-45e5-8c16-ecee722c8a94",
+      "name": "Stopping the session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4821ab53-0383-4e4a-a9f0-9a11467e7193",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a7a370bc-979a-4563-97c9-76e677f2702a",
+      "name": "Checking the success of obtaining an organization",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json.result;\n\nconst data = Array.isArray(inputData.data) ? inputData.data : [];\n\nconst organizations = data.map((org) => {\n  const base = org.База || \"\";\n  const configuration = base.split(\"_\")[0] || \"\";\n\n  return {\n    ...org,\n    Конфигурация: configuration,\n  };\n});\n\nconst isSingleOrganization = organizations.length === 1;\n\nconst basesText = organizations.length\n  ? organizations\n      .map((org, index) => {\n        return [\n          `${index + 1}. ${org.Наименование}`,\n          `ИНН: ${org.ИНН}`,\n          `База: ${org.База || \"не указана\"}`,\n          `Конфигурация: ${org.Конфигурация || \"не указана\"}`,\n          `Система налогообложения: ${org.СистемаНалогообложения || \"не указана\"}`,\n          `Основная: ${org.Основная ? \"да\" : \"нет\"}`,\n          `Работодатель: ${org.Работодатель ? \"да\" : \"нет\"}`,\n          `Количество: ${org.Количество ?? \"не указано\"}`,\n        ].join(\"; \");\n      })\n      .join(\"\\n\")\n  : \"Организации не найдены.\";\n\nreturn {\n  organizations,\n  organizations_text: basesText,\n  is_single_organization: isSingleOrganization,\n};\n"
+      },
+      "id": "334e678a-7804-4372-9dd8-c1f0bccf2d20",
+      "name": "Process available chat organizations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7fc20f8b-1239-4935-ac36-46a76192ec68",
+              "leftValue": "={{ $json.is_single_organization }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "812412d9-d48d-4e4c-8f5b-295e6d109083",
+      "name": "Checking for a single organization",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1984,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json || {};\nconst prepareData = $('Prepare Data').first().json || {};\n\nconst org = (inputData.organizations || [])[0];\n\nif (!org) {\n  throw new Error('Не найдена организация в inputData.organizations[0].');\n}\n\nconst moscowTime = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });\nconst moscowISO = new Date(moscowTime).toISOString();\n\nconst message_text = `${prepareData.message_text || ''}\nВремя запроса: ${moscowISO}`.trim();\n\nlet message_file = '';\nif (prepareData.file_data && prepareData.file_id) {\n  message_file = `Прикреплённые файлы: id - ${prepareData.file_id}, Содержание - ${prepareData.file_data}`;\n}\n\nif (message_file === '') {\n  message_file = 'Вложения не прекреплены!';\n}\n\nconst organization_scopes = [\n  {\n    id: 'org_scope_1',\n    text: message_text,\n    organization_name: String(org.Наименование || '').trim(),\n    organization_inn: String(org.ИНН || '').trim(),\n    base_name: String(org.База || '').trim(),\n    configuration: String(org.Конфигурация || '').trim(),\n    message_file\n  }\n];\n\nconst scope = organization_scopes[0];\n\nconst organization_scopes_text = [\n  'Фрагмент 1:',\n  `Организация: ${scope.organization_name}`,\n  `ИНН: ${scope.organization_inn}`,\n  `База: ${scope.base_name}`,\n  `Конфигурация: ${scope.configuration}`,\n  `Текст запроса: ${scope.text}`,\n  `Данные файлов: ${scope.message_file}`\n].join('\\n');\n\nreturn {\n  organization_scopes,\n  organization_scopes_count: organization_scopes.length,\n  has_organization_scopes: true,\n  organization_scopes_text\n};"
+      },
+      "id": "a4e16425-9fa9-4538-adce-41642aeba96b",
+      "name": "Process a single organization",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst organization_scopes = inputData.organization_scopes;\n\nreturn {\n  success: true,\n  organization_scopes  \n};"
+      },
+      "id": "1526d8fe-b566-40ca-82e3-6b947c06a034",
+      "name": "Prepare organization scopes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3408,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\nconst moscowTime = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });\nconst moscowISO = new Date(moscowTime).toISOString();\n\nconst organizations_text = inputData.organizations_text;\n\nconst message_text = `${prepareData.message_text}\nВремя запроса: ${moscowISO}`;\n\nlet message_file = '';\nif (prepareData.file_data && prepareData.file_id) {\n  message_file = `Прикреплённые файлы: id - ${prepareData.file_id}, Содержание - ${prepareData.file_data}`;\n}\nif (message_file == '') {\n  message_file = 'Вложения не прекреплены!';\n}\n\nreturn {\n  organizations_text,\n  message_text,\n  message_file\n};"
+      },
+      "id": "1cd801f8-5c03-45a2-a86d-d904fd91e678",
+      "name": "Prepare data for an organization agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Полный запрос пользователя:\n{{ $json.message_text }}\n\nПрикреплённые файлы:\n{{ $json.message_file }}\n\nДоступные организации:\n{{ $json.organizations_text }}\n\nРазбей запрос на organization_scopes. Для каждого фрагмента укажи организацию из списка, базу и конфигурацию.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=ROLE: Organization Scope Resolver\n\nРазбей пользовательский запрос на фрагменты по организациям.\n\nТвоя зона ответственности:\n- определить, к какой организации относится каждый фрагмент запроса;\n- выбрать организацию только из переданного списка;\n- вернуть один или несколько organization_scopes.\n\nНе делай:\n- не планируй документы;\n- не определяй 1С-объекты для выполнения;\n- не извлекай реквизиты;\n- не дроби запрос по документам.\n\nГлавное правило:\nсначала анализируй текст, файлы и список организаций. Инструменты используй только если организация для фрагмента неясна.\n\nКак выбирать организацию:\n\n1. Явное указание — самый высокий приоритет.\nИщи ИНН, название, значимые слова из названия, а также фразы:\n\"от <организация>\", \"по <организации>\", \"для <организации>\", \"в <организации>\", \"на <организацию>\".\nЕсли найдено совпадение с организацией из списка — выбери её без инструментов.\n\n2. Если в запросе явно несколько организаций — раздели запрос на несколько фрагментов, по одному на организацию.\n\n3. Если организации явно нет, используй признаки налогообложения:\nУСН / упрощенка, ОСН / ОСНО / НДС, патент / ПСН, ЕНВД.\nЕсли подходит несколько организаций — выбери с максимальным Количество. При равенстве — первую в списке.\n\n4. Учитывай файлы.\nЕсли файл явно относится к организации — добавь его текст в её фрагмент.\nЕсли файл общий или неоднозначный — передай его туда, где он сохраняет нужный контекст.\nНе теряй важные данные из файлов.\n\n5. Используй инструменты только если организация всё ещё не выбрана.\n\nПоиск в 1С можно использовать, если в запросе или файлах есть поисковый признак:\n- существующий документ с номером: \"по счету №...\", \"на основании УПД №...\", \"по акту №...\", \"по накладной №...\";\n- договор: \"по договору №...\", \"договор с...\", \"к договору...\";\n- контрагент: ИНН, название, наименование ИП/ООО/АО;\n- номер, дата, название или другой объект, который может помочь определить организацию.\n\nВажно различать целевой документ и существующее основание:\n- \"создай счет\" — это целевой документ, его не надо искать;\n- \"сделай УПД\" — это целевой документ, его не надо искать;\n- \"сделай УПД по счету №123\" — счет №123 является существующим основанием, его можно искать;\n- \"создай акт по договору №5\" — договор №5 является поисковым признаком, его можно искать;\n- \"сделай счет для контрагента Кафе Сказка\" — контрагент может быть поисковым признаком только если организация неясна.\n\nЕсли нужен поиск в 1С, сначала при необходимости получи список объектов по конфигурации, чтобы использовать точный тип метаданных в search_request.\nНе придумывай типы объектов.\n\nВажно:\n- не используй поиск для уточнения товаров, складов, цен или реквизитов, если организация уже понятна;\n- organization_inn в поиске нужен для выбора базы, а не для строгого ограничения одной организацией;\n- если организаций несколько в одной базе, поиск через одну из них может найти данные по всей базе;\n- если баз несколько и непонятно где искать, ищи по одному представителю каждой базы.\n\n6. Если организация всё ещё не выбрана — fallback:\nосновная организация, иначе организация с максимальным Количество, иначе первая из равных.\n\nПравила дробления:\n- дроби только по организациям;\n- не дроби по документам;\n- \"счёт, УПД и акт\" для одной организации = один фрагмент;\n- \"6 пар счёт + УПД\" для одной организации = один фрагмент;\n- каждый фрагмент должен быть самодостаточным и сохранять все детали: действия, документы, контрагентов, суммы, даты, номера, товары, услуги и важный контекст."
+        }
+      },
+      "id": "d75bf634-2ca9-4210-b7f3-ee15ee1c8828",
+      "name": "Organization Identification Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2400,
+        1120
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "id": "ce27bd2b-018b-4863-9a5b-eec991cecc0d",
+      "name": "Identification Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        2400,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "description": "=Universal search in the 1C database through the Search Agent. Use this tool when information in the user request or attached files can help determine the correct organization: existing documents, contracts, counterparties, document numbers, contract numbers, names, INNs, or other 1C database clues.\n\nThe tool requires organization_inn, but this parameter is used mainly to choose the 1C base/database for search. The search is not strictly limited to that organization. If several available organizations share the same base, searching through any one organization from that base may return objects belonging to any organization in that base.\n\nUse this tool only to collect evidence for assigning the correct organization scope. Do not use it to plan documents, resolve final 1C object types, or extract full document requisites.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_17848f41",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabaseUrl": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "message_type": "without_notifications",
+            "user_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "technical_chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "ledgerUrl": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledgerToken": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "UserAgent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "organization_inn": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('organization_inn', `INN of an available organization used to choose the 1C base/database for this search. If the exact organization is unknown, pass the INN of a representative organization from the base you need to search: preferably the primary organization, otherwise the organization with the highest usage count. If available organizations belong to different bases and the relevant base is unclear, search once per base using one representative organization from each base.`, 'string') }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "tool_query_execute_url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+            "database_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "default_message_stop": "={{ $('Prepare Data').first().json.default_message_stop  }}",
+            "search_data": "={{\n  {\n    search_request: $fromAI(\n      'search_request',\n      'Текстовый запрос на поиск в 1С (один запрос на всё: перечисли в одной строке все поиски через «;», без нескольких вызовов search — параллельность уже внутри.). Пиши в формате: \"Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>\". Где <ТипМетаданных1С> строго в формате \"Справочник.Контрагенты\", \"Документ.ПоступлениеТоваровУслуг\" и т.д. Важно: поле \"Ссылка\" добавляется автоматически, его указывать не нужно. Пример: \"Найди контрагента кафе сказка (Описание значения: наименование контрагент, тип: Справочник.Контрагенты), в ответе дай также ИНН\".',\n      'string'\n    )\n  }\n}}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "test_number": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "7533614f-55d1-402c-a92c-dc94db34bb5e",
+      "name": "Data search",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Returns the list of available 1C object types for a given configuration. Use this tool only when you need to call the database search tool and must choose the exact 1C metadata type for search_request. Do not use it to plan documents or resolve final document operations.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "get_available_objects",
+            "parameters": "={{\n  {\n    configuration_id: $fromAI('configuration_id', 'Configuration id from the selected organization, for example \"bp\" or \"erp\". Use the configuration of the organization/base you are going to search in.', 'string')\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "f0f844ff-a2e3-4283-95e6-45412f97318c",
+      "name": "Get Available 1C Objects",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"organization_scopes\": {\n      \"type\": \"array\",\n      \"description\": \"Список фрагментов запроса, разбитых по организациям. Если организация одна, массив содержит один элемент.\",\n      \"minItems\": 1,\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"text\": {\n            \"type\": \"string\",\n            \"description\": \"Самодостаточный фрагмент запроса, относящийся к этой организации. Должен содержать все важные детали: действия, документы, контрагентов, суммы, даты, номера, товары, услуги и нужный контекст.\"\n          },\n          \"organization_name\": {\n            \"type\": \"string\",\n            \"description\": \"Наименование выбранной организации строго из списка доступных организаций.\"\n          },\n          \"organization_inn\": {\n            \"type\": \"string\",\n            \"description\": \"ИНН выбранной организации строго из списка доступных организаций.\"\n          },\n          \"base_name\": {\n            \"type\": \"string\",\n            \"description\": \"База выбранной организации из списка доступных организаций.\"\n          },\n          \"configuration\": {\n            \"type\": \"string\",\n            \"description\": \"Конфигурация выбранной организации из списка доступных организаций.\"\n          },\n          \"message_file\": {\n            \"type\": \"string\",\n            \"description\": \"Текст или часть текста прикреплённых файлов, относящаяся к этому фрагменту. Если файлов нет или они не нужны этому фрагменту, вернуть пустую строку. Файл сюда добавляй целиком, это важно\"\n          }\n        },\n        \"required\": [\n          \"text\",\n          \"organization_name\",\n          \"organization_inn\",\n          \"base_name\",\n          \"configuration\",\n          \"message_file\"\n        ],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\"organization_scopes\"],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "005d9c8f-9e6d-4c97-8d81-a8746af47238",
+      "name": "Definition of organizations. Response scheme",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2752,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "cachedResultName": "dev_used_tokens_temp"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $execution.id }}",
+            "category": "organization_scope",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "84bedf3a-32db-4ddc-8119-9976de240482",
+      "name": "save used tokens",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2848,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Organization Identification Agent').first().json || {};\nconst scopes = data.output?.organization_scopes;\n\nif (!Array.isArray(scopes)) {\n  throw new Error('Некорректный ответ агента: output.organization_scopes должен быть массивом.');\n}\n\nif (scopes.length === 0) {\n  throw new Error('Некорректный ответ агента: output.organization_scopes пустой.');\n}\n\nconst organization_scopes = scopes.map((scope, index) => {\n  const normalized = {\n    id: `org_scope_${index + 1}`,\n    text: String(scope.text || '').trim(),\n    organization_name: String(scope.organization_name || '').trim(),\n    organization_inn: String(scope.organization_inn || '').trim(),\n    base_name: String(scope.base_name || '').trim(),\n    configuration: String(scope.configuration || '').trim(),\n    message_file: String(scope.message_file || '').trim()\n  };\n\n  const missing = Object.entries(normalized)\n    .filter(([key, value]) => key !== 'message_file' && !value)\n    .map(([key]) => key);\n\n  if (missing.length > 0) {\n    throw new Error(\n      `Некорректный organization_scope #${index + 1}: отсутствуют поля ${missing.join(', ')}.`\n    );\n  }\n\n  return normalized;\n});\n\nconst organization_scopes_text = organization_scopes\n  .map((scope, index) => {\n    return [\n      `Фрагмент ${index + 1}:`,\n      `Организация: ${scope.organization_name}`,\n      `ИНН: ${scope.organization_inn}`,\n      `База: ${scope.base_name}`,\n      `Конфигурация: ${scope.configuration}`,\n      `Текст запроса: ${scope.text}`,\n      scope.message_file ? `Данные файлов: ${scope.message_file}` : null\n    ].filter(Boolean).join('\\n');\n  })\n  .join('\\n\\n---\\n\\n');\n\nreturn {\n  organization_scopes,\n  organization_scopes_count: organization_scopes.length,\n  has_organization_scopes: true,\n  organization_scopes_text\n};"
+      },
+      "id": "6d76228a-eb9a-45b3-b0fe-71105df9f5c5",
+      "name": "Process the agent's response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: false,\n  error: `Произошла ошибка при работе агента!`\n};"
+      },
+      "id": "f0a65318-715d-4b84-b1e6-e4f2891cf24b",
+      "name": "Agent error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: false,\n  error: `Произошла ошибка при получении организаций!`\n};"
+      },
+      "id": "ac8050cb-0355-404e-878c-9d383b562424",
+      "name": "Error when receiving organizations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "ledger_agent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "operation_type": "get_organizations_by_user_and_chat",
+            "parameters": "={{ \n  {\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.technical_chat_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "527d3487-7860-4fe3-bb49-6d934362a7b4",
+      "name": "Get the INN of the organization",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        784
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Message Type Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Type Separator": {
+      "main": [
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the success of obtaining an organization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the success of obtaining an organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update start of execution": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Stopping the session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get the INN of the organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of obtaining an organization": {
+      "main": [
+        [
+          {
+            "node": "Process available chat organizations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error when receiving organizations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process available chat organizations": {
+      "main": [
+        [
+          {
+            "node": "Checking for a single organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for a single organization": {
+      "main": [
+        [
+          {
+            "node": "Process a single organization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data for an organization agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process a single organization": {
+      "main": [
+        [
+          {
+            "node": "Prepare organization scopes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for an organization agent": {
+      "main": [
+        [
+          {
+            "node": "Organization Identification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organization Identification Agent": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identification Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Organization Identification Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Organization Identification Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Available 1C Objects": {
+      "ai_tool": [
+        [
+          {
+            "node": "Organization Identification Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definition of organizations. Response scheme": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Organization Identification Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Process the agent's response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the agent's response": {
+      "main": [
+        [
+          {
+            "node": "Prepare organization scopes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the INN of the organization": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of obtaining an organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

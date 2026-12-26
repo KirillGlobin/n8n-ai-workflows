@@ -1,0 +1,1384 @@
+{
+  "id": "c46cf2ef186edbe2",
+  "name": "Identity & Role Flow",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action"
+            },
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "telegram_id",
+              "type": "number"
+            },
+            {
+              "name": "first_name"
+            },
+            {
+              "name": "role"
+            },
+            {
+              "name": "language"
+            },
+            {
+              "name": "answer"
+            }
+          ]
+        }
+      },
+      "id": "bb5da6b2-a4bb-4df8-874b-270a90253a81",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "create_user",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create_user"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "show_role_selection",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_role_selection"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "confirm_role_change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_role_change"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "reset_user",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reset_user"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "set_role",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "set_role"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "confirm_restart",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_restart"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "reset_onboarding",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reset_onboarding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.action }}",
+                    "rightValue": "cancel_action",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancel_action"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ff0074ca-b824-4cab-a807-7ab5f673bc85",
+      "name": "Route action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "users",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "telegram_id",
+              "fieldValue": "={{ $('When Executed by Another Workflow').first().json.telegram_id }}"
+            },
+            {
+              "fieldId": "language_code",
+              "fieldValue": "={{ $('When Executed by Another Workflow').first().json.language }}"
+            }
+          ]
+        }
+      },
+      "id": "e1555ab0-624c-4d46-8ab2-981f2bd8b3fa",
+      "name": "Create a user",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chat_id = $('When Executed by Another Workflow').first().json.chat_id;\nconst first_name = $('When Executed by Another Workflow').first().json.first_name;\nreturn { chat_id, text: 'Привет, ' + first_name + '! 👋\\n\\nЯ PathAI — личный навигатор по профессиям для школьников.\\n\\nВот что я умею:\\n• Исследовать профессии с учётом твоих интересов и сильных сторон\\n• Строить персональный роадмап к выбранной профессии\\n• Показать куда ты можешь поступить по баллам ЕГЭ — и куда попадёшь если подтянуться\\n• Давать задания чтобы почувствовать профессию изнутри\\n• Помогать когда сложно выбрать, давят родители или просто не знаешь с чего начать\\n\\nНо для того, чтобы я мог быть максимально полезным для тебя, давай познакомимся! Давай начнём с короткого разговора — 14 вопросов.' };"
+      },
+      "id": "47471595-5398-4761-9849-886f35cc886c",
+      "name": "Prapare Telegram Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "=Привет, {{ $('When Executed by Another Workflow').first().json.first_name }}! 👋  Я PathAI — помощник по профориентации.  Кто ты?",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎓 Я ученик",
+                    "additionalFields": {
+                      "callback_data": "role:student"
+                    }
+                  },
+                  {
+                    "text": "👩‍🏫 Я учитель",
+                    "additionalFields": {
+                      "callback_data": "role:teacher"
+                    }
+                  },
+                  {
+                    "text": "👨‍👩‍👧 Я родитель",
+                    "additionalFields": {
+                      "callback_data": "role:parent"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1a91d85d-3702-4792-b663-4bf771bedbb9",
+      "name": "Sent Role",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return { chat_id: $('When Executed by Another Workflow').first().json.chat_id, text: 'Сменить роль? Текущий профиль ученика (ответы онбординга, план, профпробы) не удаляется, но тебе нужно будет выбрать роль и, если ты снова выберешь ученика — пройти онбординг заново.' };"
+      },
+      "id": "de1fdb30-6364-41b2-9e62-631e0bbcd54d",
+      "name": "ask role change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Да, сменить роль",
+                    "additionalFields": {
+                      "callback_data": "confirm_role_change:yes"
+                    }
+                  },
+                  {
+                    "text": "Нет, оставить",
+                    "additionalFields": {
+                      "callback_data": "confirm_role_change:no"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "09edcb92-a86d-4d98-a454-f044edd33154",
+      "name": "Send ask role change",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.telegram_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarded",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "role",
+              "fieldValue": "={{ null }}"
+            }
+          ]
+        }
+      },
+      "id": "1b95279a-2d74-4d06-8bf3-b4cfa0b273f6",
+      "name": "Reset user (role change)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "=Привет, {{ $('When Executed by Another Workflow').first().json.first_name }}! 👋  Я PathAI — помощник по профориентации.  Кто ты?",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎓 Я ученик",
+                    "additionalFields": {
+                      "callback_data": "role:student"
+                    }
+                  },
+                  {
+                    "text": "👩‍🏫 Я учитель",
+                    "additionalFields": {
+                      "callback_data": "role:teacher"
+                    }
+                  },
+                  {
+                    "text": "👨‍👩‍👧 Я родитель",
+                    "additionalFields": {
+                      "callback_data": "role:parent"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e4e1a957-f7b8-42b8-9ccc-8542bfb658dc",
+      "name": "Sent Role (after change)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.telegram_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "role",
+              "fieldValue": "={{ $('When Executed by Another Workflow').first().json.role }}"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $('When Executed by Another Workflow').first().json.first_name }}"
+            }
+          ]
+        }
+      },
+      "id": "ef76584b-fe93-493e-a93e-f9ab0bcec571",
+      "name": "Set role",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/setMyCommands",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ scope: { type: 'chat', chat_id: $('When Executed by Another Workflow').first().json.chat_id }, commands: ($('When Executed by Another Workflow').first().json.role === 'parent' ? [ { command: 'start', description: 'Главное меню' }, { command: 'link', description: 'Привязать ребёнка' }, { command: 'aboutchild', description: 'Рассказать о ребёнке' }, { command: 'child', description: 'Сводка по ребёнку' }, { command: 'help', description: 'Справка' }, { command: 'changerole', description: 'Сменить роль' } ] : ($('When Executed by Another Workflow').first().json.role === 'teacher' ? [ { command: 'start', description: 'Главное меню' }, { command: 'createclass', description: 'Создать класс' }, { command: 'class', description: 'Статистика класса' }, { command: 'aboutclass', description: 'Рассказать про класс' }, { command: 'aboutstudent', description: 'Заметка про ученика' }, { command: 'help', description: 'Справка' }, { command: 'changerole', description: 'Сменить роль' } ] : [ { command: 'start', description: 'Начать / главное меню' }, { command: 'plan', description: 'Мой карьерный план' }, { command: 'saved', description: 'Сохранённые профессии' }, { command: 'share', description: 'Кто что видит: родитель и учитель' }, { command: 'university', description: 'Анализ поступления по ЕГЕ' }, { command: 'probe', description: 'Попробовать профессию' }, { command: 'help', description: 'Гид по возможностям' }, { command: 'restart', description: 'Пройти онбординг' }, { command: 'changerole', description: 'Сменить роль' }, { command: 'inviteparent', description: 'Код для родителя' }, { command: 'joinclass', description: 'Вступить в класс' } ]) ) }) }}",
+        "options": {}
+      },
+      "id": "3bb15d6e-28cf-4953-9a1a-fc0b32d03c93",
+      "name": "Set role commands",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        672
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.role }}",
+                    "rightValue": "student",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "student"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.role }}",
+                    "rightValue": "parent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "parent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.role }}",
+                    "rightValue": "teacher",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "teacher"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "66625db5-6db4-458f-a7c3-c3addf0bb2e8",
+      "name": "Role branch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "0"
+            },
+            {
+              "fieldId": "emotional_state"
+            },
+            {
+              "fieldId": "favorite_subjects",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "strong_skills",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "free_time",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "ideal_workplace"
+            },
+            {
+              "fieldId": "group_role"
+            },
+            {
+              "fieldId": "work_values",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "money_vs_meaning"
+            },
+            {
+              "fieldId": "task_horizon"
+            },
+            {
+              "fieldId": "family_influence"
+            },
+            {
+              "fieldId": "family_pressure"
+            },
+            {
+              "fieldId": "known_professions"
+            },
+            {
+              "fieldId": "main_request"
+            },
+            {
+              "fieldId": "awaiting_text"
+            },
+            {
+              "fieldId": "onboarding_answers",
+              "fieldValue": "={{ {} }}"
+            }
+          ]
+        }
+      },
+      "id": "e1813acc-b723-46b6-a747-f633f12ec3db",
+      "name": "Reset student before onboarding",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        480
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "3bd145ee0d33639b",
+          "cachedResultName": "The Apprentice — Student onboarding"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('When Executed by Another Workflow').first().json.student_id }}",
+            "answer": "={{ $('When Executed by Another Workflow').first().json.answer ?? null }}",
+            "telegram_id": "={{ $('When Executed by Another Workflow').first().json.telegram_id }}",
+            "chat_id": "={{ $('When Executed by Another Workflow').first().json.chat_id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "38736e52-19c5-4f58-b701-ddf1ff92567e",
+      "name": "Call Onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_links",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "active"
+            }
+          ]
+        }
+      },
+      "id": "74e47bc8-7a52-4a7d-ac3a-2f03f37e0b3e",
+      "name": "Check parent link",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        672
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Check parent link').all().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "2bfcca8c-be16-41a6-979d-0ace238e8cb1",
+      "name": "Parent has link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "👨‍👩‍👧 Готово! Аккаунт ребёнка уже привязан. Вы можете выбрать команду или просто напишите мне что-нибудь — я помогу!",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Сводка по ребенку",
+                    "additionalFields": {
+                      "callback_data": "/child"
+                    }
+                  },
+                  {
+                    "text": "Добавить информацию о ребенке",
+                    "additionalFields": {
+                      "callback_data": "/aboutchild"
+                    }
+                  },
+                  {
+                    "text": "Справка",
+                    "additionalFields": {
+                      "callback_data": "/help"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3abdcead-8b73-45b4-a0b4-2d76001a5937",
+      "name": "Send parent welcome back",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "awaiting_input",
+              "fieldValue": "parent_link_code"
+            }
+          ]
+        }
+      },
+      "id": "d63d3ad8-5892-4c05-8650-e4aec0badeaa",
+      "name": "Set awaiting parent code",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "👨‍👩‍👧 Чтобы я мог помогать с обучением и профориентацией вашего ребёнка, нужно привязать его аккаунт.  Попросите у ребёнка код — он получает его в боте через команду /inviteparent (или в /share).  Как получите — просто пришлите его мне сюда.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4d35aaaa-9e88-466e-be6b-cbde5feb862b",
+      "name": "Send ask parent code",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "👩‍🏫 Команды для учителя:\n\n/createclass 11А — создать класс и получить код\n/class — пульс класса (анонимная статистика)\n/aboutclass — рассказать про общую динамику класса\n/aboutstudent — заметка про конкретного ученика\n/help — справка",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1c46a848-aa2a-40ef-ae0f-666bfff3f72f",
+      "name": "Send teacher help (identity)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return { chat_id: $('When Executed by Another Workflow').first().json.chat_id, text: 'Перепройти онбординг? Твой текущий профиль и план будут обновлены.\\n\\nЭто займёт 3-4 минуты.' };"
+      },
+      "id": "8ea7930c-bde1-4284-a614-503a4a2828ed",
+      "name": "ask restart",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Да, обновить профиль",
+                    "additionalFields": {
+                      "callback_data": "confirm_restart:yes"
+                    }
+                  },
+                  {
+                    "text": "Нет, оставить, как есть",
+                    "additionalFields": {
+                      "callback_data": "confirm_restart:no"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d71d8e67-c236-44e5-a253-28f511163abc",
+      "name": "Send ask restart",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "0"
+            },
+            {
+              "fieldId": "emotional_state"
+            },
+            {
+              "fieldId": "favorite_subjects",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "strong_skills",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "free_time",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "ideal_workplace"
+            },
+            {
+              "fieldId": "group_role"
+            },
+            {
+              "fieldId": "work_values",
+              "fieldValue": "{}"
+            },
+            {
+              "fieldId": "money_vs_meaning"
+            },
+            {
+              "fieldId": "task_horizon"
+            },
+            {
+              "fieldId": "family_influence"
+            },
+            {
+              "fieldId": "family_pressure"
+            },
+            {
+              "fieldId": "known_professions"
+            },
+            {
+              "fieldId": "main_request"
+            },
+            {
+              "fieldId": "awaiting_text"
+            },
+            {
+              "fieldId": "onboarding_answers",
+              "fieldValue": "={{ {} }}"
+            }
+          ]
+        }
+      },
+      "id": "d719c7e0-14a6-445b-8c56-a4494ca8859f",
+      "name": "Reset student",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1056
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.telegram_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarded",
+              "fieldValue": "false"
+            }
+          ]
+        }
+      },
+      "id": "088dfe11-3aa2-408b-8d8d-1540551faace",
+      "name": "Reset user",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1056
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "Профиль сброшен ✅\n\nТы можешь начать онбординг когда будешь готов.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🚀 Начать онбординг",
+                    "additionalFields": {
+                      "callback_data": "start_onboarding"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Позже",
+                    "additionalFields": {
+                      "callback_data": "cancel_action"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "65d8f20c-a7e0-44ff-9fe4-f516527e8d67",
+      "name": "Send ask new onboarding",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "Хорошо, ничего не изменилось 👍",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6588f17c-4b21-436c-afcb-db0c9bfa7eeb",
+      "name": "Send cancel",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        1248
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Route action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route action": {
+      "main": [
+        [
+          {
+            "node": "Create a user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sent Role",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ask role change",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reset user (role change)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set role",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ask restart",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reset student",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a user": {
+      "main": [
+        [
+          {
+            "node": "Prapare Telegram Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prapare Telegram Data": {
+      "main": [
+        [
+          {
+            "node": "Sent Role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ask role change": {
+      "main": [
+        [
+          {
+            "node": "Send ask role change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset user (role change)": {
+      "main": [
+        [
+          {
+            "node": "Sent Role (after change)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set role": {
+      "main": [
+        [
+          {
+            "node": "Set role commands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set role commands": {
+      "main": [
+        [
+          {
+            "node": "Role branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Role branch": {
+      "main": [
+        [
+          {
+            "node": "Reset student before onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check parent link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send teacher help (identity)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset student before onboarding": {
+      "main": [
+        [
+          {
+            "node": "Call Onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check parent link": {
+      "main": [
+        [
+          {
+            "node": "Parent has link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parent has link?": {
+      "main": [
+        [
+          {
+            "node": "Send parent welcome back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set awaiting parent code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set awaiting parent code": {
+      "main": [
+        [
+          {
+            "node": "Send ask parent code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ask restart": {
+      "main": [
+        [
+          {
+            "node": "Send ask restart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset student": {
+      "main": [
+        [
+          {
+            "node": "Reset user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset user": {
+      "main": [
+        [
+          {
+            "node": "Send ask new onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Fix trigger wiring, add local 8-way action router, rewire expressions to new trigger, add missing teacher-help node and parent-link false branch",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

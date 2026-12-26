@@ -1,0 +1,1258 @@
+{
+  "id": "6e717f1414eebb92",
+  "name": "probe agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "profession"
+            },
+            {
+              "name": "probe_id"
+            },
+            {
+              "name": "submitted_text"
+            },
+            {
+              "name": "compiled_context"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "probe-trigger",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $input.first().json;\nreturn {\n  student_id: t.student_id,\n  action: (t.action || 'status').toLowerCase(),\n  profession: t.profession || '',\n  probe_id: t.probe_id || '',\n  submitted_text: t.submitted_text || '',\n  compiled_context: t.compiled_context || t.complited_context || '',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "probe-prepare",
+      "name": "Prepare"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare').first().json.action }}",
+                    "rightValue": "assign",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "assign"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare').first().json.action }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "review"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare').first().json.action }}",
+                    "rightValue": "coach",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "coach"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "probe-switch",
+      "name": "Route action"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -208
+      ],
+      "id": "probe-check-active",
+      "name": "Check active probe",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst existing = $('Check active probe').first().json;\nif (existing && existing.id) {\n  return {\n    skip_llm: true,\n    ok: true,\n    user_message: `У тебя уже есть активная проба по «${existing.profession}». Сделай задание и пришли результат сюда текстом.\\n\\n${existing.task_text}`,\n    probe_id: existing.id,\n    status: 'assigned',\n  };\n}\nif (!prep.profession) {\n  return { skip_llm: true, ok: false, user_message: 'Напиши, по какой профессии хочешь пробу — например: «дай пробу по аналитике данных».' };\n}\nreturn { skip_llm: false, ...prep };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -208
+      ],
+      "id": "probe-assign-precheck",
+      "name": "Assign precheck"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.skip_llm }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1104,
+        -208
+      ],
+      "id": "probe-skip-llm",
+      "name": "Skip LLM?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Профессия: {{ $('Assign precheck').first().json.profession }}\n\nСоставь ОДНУ профессиональную пробу на 30-60 минут (не список, не 2-3 задания — одно цельное задание с одним результатом).\n\nОтветь СТРОГО JSON без markdown:\n{\"task_text\": \"полный текст ОДНОГО задания с 🎯 в начале\", \"duration_minutes\": 45}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Ты профориентолог. Одно задание = один измеримый результат за 30-60 мин. Без нумерованных списков из нескольких задач. Конкретно, выполнимо дома.\n\nПрофиль ученика:\n{{ $('Assign precheck').first().json.compiled_context }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1328,
+        -288
+      ],
+      "id": "probe-assign-llm",
+      "name": "Generate task"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        -80
+      ],
+      "id": "probe-assign-model",
+      "name": "Anthropic assign"
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalizeProbeText(s) {\n  return String(s || '').replace(/\\\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\nconst prep = $('Assign precheck').first().json;\nlet raw = $input.first().json.text || '';\nraw = raw.replace(/```json|```/g, '').trim();\nlet task_text = raw;\nlet duration = 45;\ntry {\n  const p = JSON.parse(raw.match(/\\{[\\s\\S]*\\}/)?.[0] || raw);\n  task_text = p.task_text || task_text;\n  duration = p.duration_minutes || 45;\n} catch (e) {}\nif (/\\n\\s*[2-9][\\.\\)]\\s/m.test(task_text) || /^\\s*1[\\.\\)]\\s/m.test(task_text)) {\n  const lines = task_text.split(/\\n+/);\n  const start = lines.findIndex(l => /^\\s*1[\\.\\)]\\s/.test(l));\n  const end = lines.findIndex((l, i) => i > start && /^\\s*[2-9][\\.\\)]\\s/.test(l));\n  const slice = lines.slice(start >= 0 ? start : 0, end >= 0 ? end : lines.length);\n  task_text = slice.join('\\n').replace(/^\\s*1[\\.\\)]\\s*/, '').trim();\n}\ntask_text = normalizeProbeText(task_text); task_text = task_text.replace(/\\n{3,}/g, '\\n\\n').trim();\nif (!task_text.includes('🎯')) task_text = '🎯 Профессиональная проба: ' + prep.profession + '\\n\\n' + task_text;\nreturn {\n  student_id: prep.student_id,\n  profession: prep.profession,\n  task_text: task_text + '\\n\\n⏱ Время: ~' + duration + ' мин\\n📎 Пришли результат сюда одним сообщением\\n💬 Застрял — напиши что непонятно, подскажу по шагам',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -288
+      ],
+      "id": "probe-parse-task",
+      "name": "Parse task"
+    },
+    {
+      "parameters": {
+        "tableId": "probes",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $json.student_id }}"
+            },
+            {
+              "fieldId": "profession",
+              "fieldValue": "={{ $json.profession }}"
+            },
+            {
+              "fieldId": "task_text",
+              "fieldValue": "={{ $json.task_text }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -288
+      ],
+      "id": "probe-insert",
+      "name": "Insert probe"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse task').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "stage",
+              "fieldValue": "probe"
+            },
+            {
+              "fieldId": "current_focus_profession",
+              "fieldValue": "={{ $('Parse task').first().json.profession }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        -288
+      ],
+      "id": "probe-journey-assign",
+      "name": "Update journey",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const task = $('Parse task').first().json;\nconst row = $('Insert probe').first().json;\nreturn {\n  ok: true,\n  probe_id: row.id,\n  status: 'assigned',\n  user_message: task.task_text,\n  journey_stage_update: 'probe',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        -288
+      ],
+      "id": "probe-return-assign",
+      "name": "Return assign"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nreturn { ok: true, user_message: prep.user_message, probe_id: prep.probe_id, status: prep.status };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        -96
+      ],
+      "id": "probe-return-early",
+      "name": "Return early"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        128
+      ],
+      "id": "probe-get-for-review",
+      "name": "Get probe for review",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst probe = $('Get probe for review').first().json;\nconst text = prep.submitted_text || prep.profession || '';\nif (!probe || !probe.id) {\n  return { ok: false, user_message: 'Сейчас нет активной пробы. Напиши «дай пробу по [профессия]».' };\n}\nif (!text || text.length < 30) {\n  return { ok: false, user_message: 'Пришли результат пробы одним сообщением (хотя бы 2-3 предложения: что сделал, что понял).' };\n}\nreturn { ok: true, probe, submitted_text: text, compiled_context: prep.compiled_context };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        128
+      ],
+      "id": "probe-review-precheck",
+      "name": "Review precheck"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1104,
+        128
+      ],
+      "id": "probe-review-ok",
+      "name": "Review ok?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Профессия: {{ $json.probe.profession }}\n\nЗадание было:\n{{ $json.probe.task_text }}\n\nОтвет ученика:\n{{ $json.submitted_text }}\n\nДай разбор. JSON без markdown:\n{\"feedback\": \"3-4 предложения\", \"skills_detected\": [\"навык1\", \"навык2\"], \"recommendation\": \"explore_deeper|compare|add_to_plan|not_a_fit\", \"user_message\": \"сообщение ученику тепло, 4-5 предложений + один вопрос\"}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Ты профориентолог. Честный, тёплый разбор. Профиль:\n{{ $json.compiled_context }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1328,
+        48
+      ],
+      "id": "probe-review-llm",
+      "name": "Review LLM"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1392,
+        256
+      ],
+      "id": "probe-review-model",
+      "name": "Anthropic review"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pre = $('Review precheck').first().json;\nlet raw = $input.first().json.text || '';\nraw = raw.replace(/```json|```/g, '').trim();\nlet parsed = { user_message: raw, feedback: raw, skills_detected: [], recommendation: 'explore_deeper' };\ntry {\n  parsed = { ...parsed, ...JSON.parse(raw.match(/\\{[\\s\\S]*\\}/)?.[0] || raw) };\n} catch (e) {}\nreturn {\n  probe_id: pre.probe.id,\n  student_id: pre.probe.student_id,\n  submitted_text: pre.submitted_text,\n  feedback_text: parsed.feedback,\n  skills_detected: JSON.stringify(parsed.skills_detected || []),\n  user_message: parsed.user_message,\n  recommendation: parsed.recommendation || 'explore_deeper',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        48
+      ],
+      "id": "probe-parse-review",
+      "name": "Parse review"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "probes",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.probe_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "submitted_text",
+              "fieldValue": "={{ $json.submitted_text }}"
+            },
+            {
+              "fieldId": "feedback_text",
+              "fieldValue": "={{ $json.feedback_text }}"
+            },
+            {
+              "fieldId": "skills_detected",
+              "fieldValue": "={{ $json.skills_detected }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "reviewed"
+            },
+            {
+              "fieldId": "submitted_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "reviewed_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        48
+      ],
+      "id": "probe-update-reviewed",
+      "name": "Update probe reviewed"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse review').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "stage",
+              "fieldValue": "plan"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        48
+      ],
+      "id": "probe-journey-plan",
+      "name": "Journey to plan",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/refresh_student_aggregates",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_student_id\": \"{{ $('Parse review').first().json.student_id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2096,
+        48
+      ],
+      "id": "probe-refresh-aggregates",
+      "name": "Refresh probe aggregates",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Parse review').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        48
+      ],
+      "id": "probe-get-fresh-ctx",
+      "name": "Get fresh context",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Parse review').first().json;\nconst probe = $('Get probe for review').first().json;\nconst ctx = $('Get fresh context').first().json || {};\nconst prep = $('Prepare').first().json;\nconst profession = (probe.profession || prep.profession || '').trim();\nreturn {\n  student_id: p.student_id,\n  action: 'list',\n  profession,\n  compiled_context: ctx.compiled_context || prep.compiled_context || '',\n  shortlist: '[]',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        48
+      ],
+      "id": "probe-prepare-plan",
+      "name": "Prepare plan call"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "4575980b297097f7",
+          "cachedResultName": "The Apprentice — progress_coach",
+          "cachedResultUrl": "/workflow/4575980b297097f7"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare plan call').first().json.student_id }}",
+            "action": "={{ $('Prepare plan call').first().json.action }}",
+            "profession": "={{ $('Prepare plan call').first().json.profession }}",
+            "compiled_context": "={{ $('Prepare plan call').first().json.compiled_context }}",
+            "shortlist": "={{ $('Prepare plan call').first().json.shortlist }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        48
+      ],
+      "id": "probe-call-progress",
+      "name": "Call progress agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Parse review').first().json;\nconst planItems = $input.all().map(i => i.json).filter(Boolean);\nconst planRes = planItems.find(r => r && r.user_message) || planItems[planItems.length - 1] || {};\nlet msg = (p.user_message || '').trim();\nconst planMsg = (planRes.user_message || '').trim();\nif (planMsg) {\n  msg += '\\n\\n' + planMsg;\n} else if (planRes.needs_generate) {\n  msg += '\\n\\n📋 Напиши /plan — соберу персональный роадмап на основе пробы.';\n}\nreturn {\n  ok: true,\n  probe_id: p.probe_id,\n  status: 'reviewed',\n  user_message: msg,\n  skills_detected: JSON.parse(p.skills_detected || '[]'),\n  recommendation: p.recommendation,\n  journey_stage_update: 'plan',\n  plan_generated: !!planMsg,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        48
+      ],
+      "id": "probe-return-review",
+      "name": "Return review"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        240
+      ],
+      "id": "probe-return-review-err",
+      "name": "Return review error"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        320
+      ],
+      "id": "probe-status-get",
+      "name": "Get status",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Get status').first().json;\nif (!p || !p.id) {\n  return { ok: true, user_message: 'Активной пробы нет. Хочешь попробовать профессию? Напиши «дай пробу по …»' };\n}\nreturn {\n  ok: true,\n  probe_id: p.id,\n  status: 'assigned',\n  user_message: `Активная проба: ${p.profession}\\n\\n${p.task_text}`,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        320
+      ],
+      "id": "probe-return-status",
+      "name": "Return status"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        480
+      ],
+      "id": "probe-get-for-coach",
+      "name": "Get probe for coach",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst probe = $('Get probe for coach').first().json;\nconst question = (prep.submitted_text || '').trim();\nif (!probe || !probe.id) {\n  return { ok: false, user_message: 'Сейчас нет активной пробы. Напиши «дай пробу по [профессия]».' };\n}\nif (!question || question.length < 5) {\n  return { ok: false, user_message: 'Напиши, на каком шаге застрял или что непонятно в задании — подскажу без спойлеров.' };\n}\nreturn { ok: true, probe, question, compiled_context: prep.compiled_context };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        480
+      ],
+      "id": "probe-coach-precheck",
+      "name": "Coach precheck"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1104,
+        480
+      ],
+      "id": "probe-coach-ok",
+      "name": "Coach ok?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Профессия: {{ $json.probe.profession }}\n\nЗадание:\n{{ $json.probe.task_text }}\n\nВопрос ученика:\n{{ $json.question }}\n\nДай подсказку: 2-4 предложения, один следующий микро-шаг. Не выдавай готовое решение целиком. Не назначай новое задание.\n\nОтветь СТРОГО JSON без markdown:\n{\"user_message\": \"текст подсказки ученику\"}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Ты наставник по профпробе. Тёплый тон, конкретика. Профиль:\n{{ $json.compiled_context }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1328,
+        400
+      ],
+      "id": "probe-coach-llm",
+      "name": "Coach LLM"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        608
+      ],
+      "id": "probe-coach-model",
+      "name": "Anthropic coach"
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.text || '';\nraw = raw.replace(/```json|```/g, '').trim();\nlet user_message = raw;\ntry {\n  const p = JSON.parse(raw.match(/\\{[\\s\\S]*\\}/)?.[0] || raw);\n  user_message = p.user_message || user_message;\n} catch (e) {}\nconst probe = $('Coach precheck').first().json.probe;\nreturn {\n  ok: true,\n  probe_id: probe.id,\n  status: 'assigned',\n  user_message: user_message.trim() || 'Попробуй сделать самый маленький первый шаг из задания и опиши что получилось.',\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        400
+      ],
+      "id": "probe-return-coach",
+      "name": "Return coach"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        736
+      ],
+      "id": "probe-return-coach-err",
+      "name": "Return coach error"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Route action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route action": {
+      "main": [
+        [
+          {
+            "node": "Check active probe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get probe for review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get probe for coach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check active probe": {
+      "main": [
+        [
+          {
+            "node": "Assign precheck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign precheck": {
+      "main": [
+        [
+          {
+            "node": "Skip LLM?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip LLM?": {
+      "main": [
+        [
+          {
+            "node": "Return early",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate task": {
+      "main": [
+        [
+          {
+            "node": "Parse task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse task": {
+      "main": [
+        [
+          {
+            "node": "Insert probe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert probe": {
+      "main": [
+        [
+          {
+            "node": "Update journey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update journey": {
+      "main": [
+        [
+          {
+            "node": "Return assign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get probe for review": {
+      "main": [
+        [
+          {
+            "node": "Review precheck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review precheck": {
+      "main": [
+        [
+          {
+            "node": "Review ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review ok?": {
+      "main": [
+        [
+          {
+            "node": "Review LLM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return review error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse review": {
+      "main": [
+        [
+          {
+            "node": "Update probe reviewed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update probe reviewed": {
+      "main": [
+        [
+          {
+            "node": "Journey to plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Journey to plan": {
+      "main": [
+        [
+          {
+            "node": "Refresh probe aggregates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh probe aggregates": {
+      "main": [
+        [
+          {
+            "node": "Get fresh context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get fresh context": {
+      "main": [
+        [
+          {
+            "node": "Prepare plan call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare plan call": {
+      "main": [
+        [
+          {
+            "node": "Call progress agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call progress agent": {
+      "main": [
+        [
+          {
+            "node": "Return review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get status": {
+      "main": [
+        [
+          {
+            "node": "Return status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get probe for coach": {
+      "main": [
+        [
+          {
+            "node": "Coach precheck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Coach precheck": {
+      "main": [
+        [
+          {
+            "node": "Coach ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Coach ok?": {
+      "main": [
+        [
+          {
+            "node": "Coach LLM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return coach error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Coach LLM": {
+      "main": [
+        [
+          {
+            "node": "Return coach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic coach": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Coach LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic review": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Review LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic assign": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate task",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

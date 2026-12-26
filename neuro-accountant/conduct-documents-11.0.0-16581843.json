@@ -1,0 +1,1023 @@
+{
+  "id": "165818434c158ffa",
+  "name": "Conduct documents 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "object_array",
+              "type": "array"
+            },
+            {
+              "name": "message_text"
+            },
+            {
+              "name": "message_file"
+            },
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "organization_name"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "ledger_token"
+            },
+            {
+              "name": "ledger_agent"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "session_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1104,
+        80
+      ],
+      "id": "6685eb24-7fa1-4de3-8141-ea5059e8a426",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        80
+      ],
+      "id": "e767e79a-fa85-49c9-97fb-87c2da1fea34",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $input.first().json;\nconst object_array = prepareData.object_array;\n\nconst filtered_array = object_array.filter((item) => {\n  const startsWithDocument = item.object_title?.startsWith(\"Документ.\");\n\n  const objectData = item.object_data?.[0];\n\n  const isNotConducted = objectData?.Проведен?.value === false;\n  const isNotDeleted = objectData?.ПометкаУдаления?.value === false;\n\n  return startsWithDocument && isNotConducted && isNotDeleted;\n});\n\nreturn {\n  object_array: filtered_array,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        80
+      ],
+      "id": "7e6d96c6-4094-49b2-b564-c53ca5935a99",
+      "name": "Prepare the documents for execution without deletions",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0aa463ad-c925-47c8-bd18-ebe146d46a3e",
+              "leftValue": "={{ $json.object_array }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -464,
+        80
+      ],
+      "id": "e904868c-888f-45f2-969d-292d98b84b61",
+      "name": "Checking the availability of documents for the event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst success = true;\nconst object_array = prepareData.object_array;\nconst summary = 'Не обнаружено документов к проведению (Критерии: объекты типа \"Документ.*\", не проведённые (Проведен = false), не помеченные на удаление (ПометкаУдаления = false)).';\n\nreturn {\n  success,\n  object_array,\n  summary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        336
+      ],
+      "id": "282a39f5-9c71-4de0-af3d-ff0dbb9f7f59",
+      "name": "Return there are no documents to be carried out"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst object_array = inputData.object_array;\n\nconst result_array = [];\nobject_array.forEach(obj => {\n  result_array.push({\n    object_name: obj.object_title,\n    operation_type: \"create\"\n  });\n  result_array.push({\n    object_name: obj.object_title,\n    operation_type: \"post\"\n  });\n});\n\nreturn {\n  result_array\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        64
+      ],
+      "id": "1e50068e-b973-421d-ae2a-e4c6f506959c",
+      "name": "Prepare data for extracting descriptions"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "operation_type": "=get_required_fields",
+            "parameters": "={{\n  {\n    multiple_receipt: true,\n    objects_array: $json.result_array\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        64
+      ],
+      "id": "11d49db4-9a15-4b71-8140-9c2f85e6c017",
+      "name": "Obtaining the required banking details for the event"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "78481107-abbd-4015-bc1e-0606c9ea0c08",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "842fcea4-34ab-4d5b-a63f-89c23db67536",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d1b65155-703d-4cb2-81de-8083b465f396",
+              "leftValue": "={{ $json.result.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        64
+      ],
+      "id": "b6110c0b-66ef-4095-942e-34f782030fe9",
+      "name": "Checking the success of receiving descriptions"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst success = false;\nconst object_array = prepareData.object_array;\nconst summary = 'Обнаружены документы к проведению (Критерии: объекты типа \"Документ.*\", не проведённые (Проведен = false), не помеченные на удаление (ПометкаУдаления = false)), но возникла ошибка!';\n\nreturn {\n  success,\n  object_array,\n  summary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        336
+      ],
+      "id": "3894f98d-2f7b-47b4-997e-632ad7322904",
+      "name": "Result return execution error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const descriptionsObjects = $input.first().json;\nconst documentsConducting = $('Prepare the documents for execution without deletions').first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst fieldsStructureMap = {};\ndescriptionsObjects.result.data.forEach(item => {\n  const key = `${item.object_name}_${item.operation_type}`;\n  fieldsStructureMap[key] = item.fields_structure;\n});\n\nfunction hasPresentation(val) {\n  return val !== null && val !== undefined && val !== '';\n}\n\nfunction formatValue(val) {\n  if (val === null || val === undefined) return null;\n  if (typeof val === 'object') return '[заполнено]';\n  return val;\n}\n\nfunction getDisplay(fieldData) {\n  if (fieldData === null || fieldData === undefined) return null;\n  if (hasPresentation(fieldData.presentation)) return fieldData.presentation;\n  if (fieldData.uuid) return `[заполнено: ${fieldData.uuid}]`;\n  return formatValue(fieldData.value);\n}\n\nfunction formatObjectData(objectData) {\n  let result = '';\n  \n  for (const [fieldName, fieldData] of Object.entries(objectData)) {\n    if (fieldData === null || fieldData === undefined) continue;\n    \n    if (Array.isArray(fieldData)) {\n      if (fieldData.length > 0) {\n        result += `\\n${fieldName} (${fieldData.length} строк):\\n`;\n        fieldData.forEach((row, rowIndex) => {\n          result += `  Строка ${rowIndex + 1}:\\n`;\n          for (const [rowField, rowValue] of Object.entries(row)) {\n            if (rowValue === null || rowValue === undefined) continue;\n            const typeInfo = rowValue.type ? ` (Тип: ${rowValue.type})` : '';\n            const display = getDisplay(rowValue);\n            if (display !== null) {\n              result += `    ${rowField}: ${display}${typeInfo}\\n`;\n            }\n          }\n        });\n      }\n    } else {\n      const typeInfo = fieldData.type ? ` (Тип: ${fieldData.type})` : '';\n      const display = getDisplay(fieldData);\n      if (display !== null) {\n        result += `${fieldName}: ${display}${typeInfo}\\n`;\n      }\n    }\n  }\n  \n  return result;\n}\n\nlet user_prompt = `ИСХОДНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ: \"${prepareData.message_text}\"\\n\\n`;\nuser_prompt += `Проверь, можно ли провести документы.\\n\\n`;\n\n// Используем documentsConducting.object_array (массив документов)\ndocumentsConducting.object_array.forEach((obj, index) => {\n  const createKey = `${obj.object_title}_create`;\n  const postKey = `${obj.object_title}_post`;\n  \n  // object_data[0] - первый (и единственный) объект данных документа\n  const formattedData = formatObjectData(obj.object_data[0]);\n  \n  user_prompt += `=== ДОКУМЕНТ ${index + 1} ===\\n`;\n  user_prompt += `Тип: ${obj.object_title}\\n`;\n  user_prompt += `GUID: ${obj.object_guid}\\n\\n`;\n  user_prompt += `ДАННЫЕ ДОКУМЕНТА:\\n${formattedData}\\n`;\n  user_prompt += `ТРЕБОВАНИЯ ДЛЯ СОЗДАНИЯ (create):\\n${fieldsStructureMap[createKey] || 'Нет данных'}\\n\\n`;\n  user_prompt += `ТРЕБОВАНИЯ ДЛЯ ПРОВЕДЕНИЯ (post):\\n${fieldsStructureMap[postKey] || 'Нет данных'}\\n\\n`;\n});\n\nuser_prompt += `Твоя задача: для каждого документа проверить, заполнены ли все обязательные поля для проведения. Верни результат в формате JSON.`;\n\nreturn {\n  user_prompt\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        48
+      ],
+      "id": "109a690a-0b76-422b-a756-2cdb12b76a9f",
+      "name": "Prepare the data for the conduct detection agent",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_prompt }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты - агент проверки документов 1С перед проведением. Твоя задача - определить, можно ли провести каждый документ.\n\nПРАВИЛА ПРОВЕРКИ:\n\n1. Для каждого документа проверь:\n   - Заполнены ли все обязательные поля из ТРЕБОВАНИЙ ДЛЯ СОЗДАНИЯ\n   - Заполнены ли все обязательные поля из ТРЕБОВАНИЙ ДЛЯ ПРОВЕДЕНИЯ\n   - Нет ли пустых (null) значений в обязательных полях\n\n2. ПО УМОЛЧАНИЮ can_post = true\n   - Если пользователь ничего не сказал про проведение - можно проводить\n   - Если все обязательные поля заполнены - можно проводить\n\n3. can_post = false ТОЛЬКО если:\n   - Пользователь ЯВНО сказал НЕ проводить (\"не проводи\", \"без проведения\", \"черновик\" и т.д.)\n   - ИЛИ отсутствуют обязательные поля\n   - ИЛИ обязательные поля содержат null или пустые значения\n   - ИЛИ отсутствуют обязательные табличные части\n   - ИЛИ табличные части пустые (0 строк), когда требуется минимум 1 строка\n\nВАЖНО:\n- Проверяй КАЖДЫЙ документ отдельно\n- По умолчанию всегда can_post = true (если поля заполнены)\n- Для каждого документа укажи его GUID и решение (can_post: true/false)\n- Если документ нельзя провести, укажи причину в поле reason\n- Ответ СТРОГО в формате JSON без markdown"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        736,
+        48
+      ],
+      "id": "920a9ac5-c10e-46a7-93f0-501cd35a3ccb",
+      "name": "Agent for checking transactions",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        736,
+        352
+      ],
+      "id": "6fd29ed3-fc26-48eb-8653-b42bef49e11f",
+      "name": "Verification model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"results\": {\n      \"type\": \"array\",\n      \"description\": \"Результаты проверки для каждого документа\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"object_guid\": {\n            \"type\": \"string\",\n            \"description\": \"GUID документа\"\n          },\n          \"can_post\": {\n            \"type\": \"boolean\",\n            \"description\": \"Можно ли провести документ (true/false)\"\n          },\n          \"reason\": {\n            \"type\": \"string\",\n            \"description\": \"Причина, почему нельзя провести (если can_post = false). Если can_post = true, оставить пустым\"\n          }\n        },\n        \"required\": [\"object_guid\", \"can_post\", \"reason\"]\n      }\n    }\n  },\n  \"required\": [\"results\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        480
+      ],
+      "id": "505f96bf-9ed9-4878-9e1e-1a7bdb2a58a0",
+      "name": "Verification Output Parser"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 192,
+        "width": 160,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        704,
+        272
+      ],
+      "id": "f3d64893-ca03-4bdc-b8cb-bf876009bddd",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Agent for checking transactions').first().json;\nconst postData = $('Prepare the documents for execution without deletions').first().json;\n\nconst resultsMap = new Map();\n\n// Пробуем разные варианты пути к массиву results\nlet resultsArray;\n\nif (inputData?.output?.results) {\n  resultsArray = inputData.output.results;\n} else if (inputData?.result?.data?.result_execution_queue) {\n  // Если данные приходят в структуре как в execute data\n  resultsArray = inputData.result.data.result_execution_queue;\n} else if (inputData?.data?.result_execution_queue) {\n  resultsArray = inputData.data.result_execution_queue;\n} else if (Array.isArray(inputData)) {\n  resultsArray = inputData;\n} else {\n  resultsArray = [];\n}\n\nresultsArray.forEach(result => {\n  // Пробуем разные варианты идентификатора объекта\n  const guid = result.object_guid || result.data?.object_reference || result.object_reference;\n  \n  if (guid) {\n    resultsMap.set(guid, {\n      can_post: result.can_post !== undefined ? result.can_post : result.success,\n      reason: result.reason || result.message || ''\n    });\n  }\n});\n\nconst updatedObjectArray = postData.object_array.map(obj => {\n  const result = resultsMap.get(obj.object_guid);\n  \n  if (result) {\n    return {\n      ...obj,\n      can_post: result.can_post,\n      reason: result.reason || (result.can_post ? '' : 'Причина не указана')\n    };\n  } else {\n    return {\n      ...obj,\n      can_post: false,\n      reason: 'Документ не найден в результатах проверки'\n    };\n  }\n});\n\nreturn {\n  object_array: updatedObjectArray\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        48
+      ],
+      "id": "e3dda55e-d352-4644-a40c-2d42fdd6086e",
+      "name": "Process the response from the object hosting agent",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst filteredArray = inputData.object_array.filter(obj => obj.can_post === true);\n\nreturn filteredArray.map(obj => ({ json: obj }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        48
+      ],
+      "id": "51da0a25-3bcb-40b2-ae0c-3727c9d9e5cf",
+      "name": "Prepare data for the cycle",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dc469ee4-6e0f-43da-86df-c20f120c4c7a",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1856,
+        48
+      ],
+      "id": "2dea3a65-6e08-4e3a-9c47-1c5d636b1c2a",
+      "name": "Checking the availability of documents for the event1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $(\n  \"Process the response from the object hosting agent\",\n).first().json;\nconst prepareData = $(\"Prepare Data\").first().json;\n\nconst agentDataMap = new Map();\nagentData.object_array.forEach((agentObj) => {\n  agentDataMap.set(agentObj.object_guid, agentObj);\n});\n\nconst updatedObjectArray = prepareData.object_array.map((prepareObj) => {\n  const agentObj = agentDataMap.get(prepareObj.object_guid);\n\n  if (agentObj) {\n    return agentObj;\n  } else {\n    return prepareObj;\n  }\n});\n\nconst documentsToPost = updatedObjectArray.filter(\n  (obj) => obj.can_post === true,\n);\nconst documentsNotToPost = updatedObjectArray.filter(\n  (obj) => obj.can_post === false,\n);\n\nlet summary = \"\";\n\nif (documentsToPost.length === 0) {\n  summary = \"Нет объектов к проведению. \";\n\n  if (documentsNotToPost.length > 0) {\n    summary += \"Следующие документы не могут быть проведены:\\n\";\n    documentsNotToPost.forEach((doc) => {\n      const reason = doc.reason || \"Причина не указана\";\n      summary += `- ${doc.object_title} (GUID: ${doc.object_guid}): ${reason}\\n`;\n    });\n  }\n} else {\n  summary = `Найдено ${documentsToPost.length} документ(ов) к проведению. `;\n\n  if (documentsNotToPost.length > 0) {\n    summary += `Следующие документы не могут быть проведены:\\n`;\n    documentsNotToPost.forEach((doc) => {\n      const reason = doc.reason || \"Причина не указана\";\n      summary += `- ${doc.object_title} (GUID: ${doc.object_guid}): ${reason}\\n`;\n    });\n  }\n}\n\nreturn {\n  success: true,\n  object_array: updatedObjectArray,\n  summary: summary\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        304
+      ],
+      "id": "8ac611a5-0dfb-4ee4-bd9f-820311c79c21",
+      "name": "Return there are no documents to be carried out (agent bench)"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2128,
+        32
+      ],
+      "id": "ceab4e32-713c-46f6-9316-380f372990d7",
+      "name": "The cycle of carrying out documents"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        224
+      ],
+      "id": "5be4117f-6d61-4829-8f13-7e623d08204d",
+      "name": "The input data of the event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all().map(i => i.json);\n\nconst postItems = $('Prepare data for the cycle')\n  .all()\n  .map(i => JSON.parse(JSON.stringify(i.json)));\n\nconst byGuid = new Map(inputData.map(item => [item.object_guid, item]));\n\nconst documents = postItems.map(postData => {\n  const foundItem = byGuid.get(postData.object_guid);\n\n  if (foundItem) {\n    const wasPosted = foundItem.was_posted === true;\n\n    if (wasPosted && postData.object_data?.[0]?.Проведен) {\n      postData.object_data[0].Проведен.value = true;\n    }\n\n    postData.was_posted = wasPosted;\n\n    if (foundItem.message) {\n      postData.message = foundItem.message;\n    }\n  } else {\n    postData.was_posted = false;\n  }\n\n  return postData;\n});\n\nreturn {\n  documents\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        16
+      ],
+      "id": "3b6c5450-738c-446b-9ecb-64699c0f7ebc",
+      "name": "Collect the conducted data"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        160
+      ],
+      "id": "8b36fc6e-e0b6-41b0-a633-ef4ce9895caa",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ce5ba2dbc3cbd46f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ce5ba2dbc3cbd46f",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $('Prepare Data').first().json.ledger_url }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledger_token }}",
+            "ledger_agent": "={{ $('Prepare Data').first().json.ledger_agent }}",
+            "operation_type": "conduct_document",
+            "parameters": "={{\n  {\n    object_title: $json.object_title,\n    object_type: $json.object_type,\n    object_guid: $json.object_guid,\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.chat_id,\n    organization_inn: $('Prepare Data').first().json.organization_inn,\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2624,
+        224
+      ],
+      "id": "23bf9952-fe60-48c5-93f2-28acdb7088be",
+      "name": "Conduct document"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cycleData = $('The input data of the event').first().json;\nconst inputData = $input.first().json;\n\nconst was_posted = inputData.success && inputData.result.success;\nconst message = was_posted ? 'Документ успешно проведен!' : inputData.result.message.message;\n\nreturn {\n  ...cycleData,\n  was_posted,\n  message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        224
+      ],
+      "id": "acd7dac2-ade3-4089-9bf5-4f8ebd3bbde1",
+      "name": "Process the document execution"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst postData = $(\"Process the response from the object hosting agent\").first().json;\nconst prepareData = $(\"Prepare Data\").first().json;\n\nfunction toArray(value) {\n  if (Array.isArray(value)) return value;\n  if (value == null) return [];\n  return [value];\n}\n\nconst inputDocuments = [\n  ...toArray(inputData.documents),\n  ...toArray(inputData.object_array),\n];\n\nconst inputDataMap = new Map();\ninputDocuments.forEach((doc) => {\n  if (doc && doc.object_guid) {\n    inputDataMap.set(doc.object_guid, doc);\n  }\n});\n\nconst postDataMap = new Map();\ntoArray(postData.object_array).forEach((item) => {\n  if (item && item.object_guid) {\n    postDataMap.set(item.object_guid, item);\n  }\n});\n\nconst sourceArray = toArray(prepareData.object_array);\n\nconst updatedObjectArray = sourceArray.map((item) => {\n  const inputItem = inputDataMap.get(item.object_guid);\n\n  if (!inputItem) return item;\n\n  return {\n    ...item,\n    ...inputItem,\n  };\n});\n\nlet summary = \"=== РЕЗУЛЬТАТ ПРОВЕДЕНИЯ ДОКУМЕНТОВ ===\\n\\n\";\nconst canPostAndSuccess = [];\nconst canPostAndFailed = [];\nconst cannotPost = [];\n\nupdatedObjectArray.forEach((item) => {\n  const postItem = postDataMap.get(item.object_guid);\n  const canPost = postItem ? postItem.can_post : false;\n  const reason = postItem ? postItem.reason : \"\";\n  const wasPosted = item.was_posted === true;\n  const errorMessage = item.message || \"\";\n\n  if (canPost) {\n    if (wasPosted) {\n      canPostAndSuccess.push({\n        title: item.object_title,\n        guid: item.object_guid,\n      });\n    } else {\n      canPostAndFailed.push({\n        title: item.object_title,\n        guid: item.object_guid,\n        error: errorMessage || \"Неизвестная ошибка\",\n      });\n    }\n  } else {\n    cannotPost.push({\n      title: item.object_title,\n      guid: item.object_guid,\n      reason: reason || \"Не указана\",\n    });\n  }\n});\n\nif (canPostAndSuccess.length > 0) {\n  summary += `✅ УСПЕШНО ПРОВЕДЕНЫ (${canPostAndSuccess.length}):\\n`;\n  canPostAndSuccess.forEach((doc) => {\n    summary += `  - ${doc.title} (${doc.guid})\\n`;\n  });\n  summary += \"\\n\";\n}\n\nif (canPostAndFailed.length > 0) {\n  summary += `❌ НЕ ПРОВЕДЕНЫ, ХОТЯ МОГЛИ (${canPostAndFailed.length}):\\n`;\n  canPostAndFailed.forEach((doc) => {\n    summary += `  - ${doc.title} (${doc.guid}): ${doc.error}\\n`;\n  });\n  summary += \"\\n\";\n}\n\nif (cannotPost.length > 0) {\n  summary += `⚠️ НЕ МОГЛИ БЫТЬ ПРОВЕДЕНЫ (${cannotPost.length}):\\n`;\n  cannotPost.forEach((doc) => {\n    summary += `  - ${doc.title} (${doc.guid}): ${doc.reason}\\n`;\n  });\n  summary += \"\\n\";\n}\n\nif (updatedObjectArray.length === 0) {\n  summary += \"Нет документов для обработки.\\n\";\n}\n\nsummary += \"=== ИТОГО ===\\n\";\nsummary += `Всего документов: ${updatedObjectArray.length}\\n`;\nsummary += `Успешно проведено: ${canPostAndSuccess.length}\\n`;\nsummary += `Не проведено (были готовы): ${canPostAndFailed.length}\\n`;\nsummary += `Не готовы к проведению: ${cannotPost.length}`;\n\nreturn {\n  success: true,\n  object_array: updatedObjectArray,\n  summary,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        16
+      ],
+      "id": "55d7f036-42ab-4d75-8e8b-55a25538b87f",
+      "name": "Forming a response"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        48
+      ],
+      "id": "e1effdda-bbe9-44f1-a896-8c09accbf09a",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_512aad37",
+          "mode": "list",
+          "cachedResultName": "used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_512aad37"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "message_id": "={{ $('When Executed by Another Workflow').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "conduct_documents",
+            "session_id": "={{ $('When Executed by Another Workflow').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        48
+      ],
+      "id": "d7820f77-5731-4d5f-b2f7-d3f9ecb7cd55",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        -32
+      ],
+      "id": "1e49d3ab-61a9-422a-a84d-1580380815aa",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare the documents for execution without deletions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the documents for execution without deletions": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of documents for the event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of documents for the event": {
+      "main": [
+        [
+          {
+            "node": "Prepare data for extracting descriptions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return there are no documents to be carried out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for extracting descriptions": {
+      "main": [
+        [
+          {
+            "node": "Obtaining the required banking details for the event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtaining the required banking details for the event": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of receiving descriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of receiving descriptions": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data for the conduct detection agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result return execution error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent for checking transactions",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agent for checking transactions",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data for the conduct detection agent": {
+      "main": [
+        [
+          {
+            "node": "Agent for checking transactions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent for checking transactions": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the response from the object hosting agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare data for the cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for the cycle": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of documents for the event1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of documents for the event1": {
+      "main": [
+        [
+          {
+            "node": "The cycle of carrying out documents",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return there are no documents to be carried out (agent bench)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The cycle of carrying out documents": {
+      "main": [
+        [
+          {
+            "node": "Collect the conducted data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The input data of the event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The input data of the event": {
+      "main": [
+        [
+          {
+            "node": "Conduct document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conduct document": {
+      "main": [
+        [
+          {
+            "node": "Process the document execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the document execution": {
+      "main": [
+        [
+          {
+            "node": "The cycle of carrying out documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect the conducted data": {
+      "main": [
+        [
+          {
+            "node": "Forming a response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Process the response from the object hosting agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "staticData": null
+}

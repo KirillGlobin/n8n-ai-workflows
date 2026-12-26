@@ -1,0 +1,96 @@
+{
+  "id": "19ccd1ded097753a",
+  "name": "Error Handler 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        16
+      ],
+      "id": "99f033fa-3432-405a-9564-3364a7f3b991",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.monitoring_chat_id }}",
+        "text": "=🔴 Ошибка при выполнении workflow\n\nТекст ошибки: {{ $json.execution.error.message }}\nНазвание workflow: {{ $json.workflow.name }}\n\n[Ссылка на выполнение]({{ $json.execution.url }})",
+        "additionalFields": {
+          "appendAttribution": false,
+          "message_thread_id": "={{ $json.message_thread_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        16
+      ],
+      "id": "4d306dc4-1c11-4249-bfee-f3b6c6480449",
+      "name": "Notification of the absence of a trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst monitoring_chat_id = -1000000000000;\nconst message_thread_id = 21;\n\nreturn {\n  ...inputData,\n  monitoring_chat_id,\n  message_thread_id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        16
+      ],
+      "id": "c6043d52-4358-47d3-8d5f-0397d29c1c6f",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 192,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f6ce763e-f620-4f6c-a878-a36e32d0f533",
+      "name": "Sticky Note5"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Notification of the absence of a trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

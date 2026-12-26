@@ -1,0 +1,3600 @@
+{
+  "id": "3bd145ee0d33639b",
+  "name": "Student onboarding",
+  "nodes": [
+    {
+      "id": "6b8fa99c-f52e-472d-9757-54cf78af7c0b",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "telegram_id",
+              "type": "number"
+            },
+            {
+              "name": "answer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f515750f-39d8-4612-a1f5-71f1a6c0220b",
+      "name": "get student",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "98eaafff-cd0e-4974-852e-5055e6c8b29a",
+      "name": "Check student",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "57db2bb3-f708-48fe-b704-602cd2202465",
+              "leftValue": "={{ $json.user_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "24374e21-abf1-4996-8b9d-1577c6591e0e",
+      "name": "onboarding router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const trigger = $('When Executed by Another Workflow').first().json;\n\nlet student = {};\ntry { student = $('get student').first().json || {}; } catch(e) {}\n\nconst answer = trigger.answer ?? null;\nlet step, is_text_input = false, text_input = null;\n\nif (student.awaiting_text && answer && !answer.startsWith('ob:') && !answer.startsWith('role:')) {\n  is_text_input = true;\n  text_input = answer;\n  if (student.awaiting_text === 'known_professions') {\n    step = 'kp';\n  } else {\n    step = student.onboarding_step || 0;\n  }\n}\nelse if (student.onboarding_step === 0 && answer && !answer.startsWith('ob:') && answer !== null) {\n  is_text_input = true;\n  text_input = answer;\n  step = 1;\n}\nelse if (answer === 'ob:13:yes') {\n  step = 'wt';\n}\nelse if (answer && answer.startsWith('ob:')) {\n  step = parseInt(answer.split(':')[1]) + 1;\n}\nelse {\n  step = student.onboarding_step || 0;\n}\n\nreturn {\n  step,\n  answer,\n  is_text_input,\n  text_input,\n  awaiting_field: student.awaiting_text || null,\n  chat_id: trigger.chat_id,\n  student_id: trigger.student_id,\n  telegram_id: trigger.telegram_id,\n};"
+      }
+    },
+    {
+      "id": "9ee51552-97e1-47e5-a7b7-cf167d0554cf",
+      "name": "create student",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        144
+      ],
+      "parameters": {
+        "tableId": "students",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "user_id",
+              "fieldValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3095db87-aaf4-4293-83ad-78b45fe62abd",
+      "name": "is save professions text",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "116a4e29-cf14-47e5-84bf-04a021fc23f2",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "kp",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "9b234d1a-d5f2-44de-827e-95361020c5b5",
+      "name": "prepare save professions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = $('onboarding router').first().json;\nreturn {\n  student_id: r.student_id,\n  chat_id: r.chat_id,\n  known_professions: (r.text_input || '').trim(),\n};"
+      }
+    },
+    {
+      "id": "f12d788e-9819-41ce-be90-39761051006d",
+      "name": "save known professions",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "known_professions",
+              "fieldValue": "={{ $json.known_professions }}"
+            },
+            {
+              "fieldId": "awaiting_text"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "14"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b7666166-3996-4444-8d4c-f880c05b9f33",
+      "name": "handle step 14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 14, text: 'Последний вопрос\\n\\nЧто бы ты хотел(а) понять или получить от меня в первую очередь?\\n\\nВыбери 1-2 варианта и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "1f1a662f-7a28-4e3c-9029-c2a903d16c91",
+      "name": "send step 14",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Лучше узнать свои сильные стороны",
+                    "additionalFields": {
+                      "callback_data": "ob:14:strengths"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Увидеть профессии которые мне подходят",
+                    "additionalFields": {
+                      "callback_data": "ob:14:find_professions"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Разобраться что для меня важно в работе",
+                    "additionalFields": {
+                      "callback_data": "ob:14:values"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Узнать о современных востребованных профессиях",
+                    "additionalFields": {
+                      "callback_data": "ob:14:modern"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Исследовать возможности без конкретной цели",
+                    "additionalFields": {
+                      "callback_data": "ob:14:explore"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Помощь с выбором предметов или вуза",
+                    "additionalFields": {
+                      "callback_data": "ob:14:university"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:14:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "99dc4889-38c8-406e-8b62-d7e21aff1918",
+      "name": "is wait text",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fd35dfe1-a9bc-4795-91b9-60b5327f862d",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "wt",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "041431c6-fa94-4eba-a1d8-d27b83840e0c",
+      "name": "save await",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        192
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "awaiting_text",
+              "fieldValue": "known_professions"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4cc1977f-c18c-4fcf-9276-44a9b566aa37",
+      "name": "prapare ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        192
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, text: 'Отлично! Напиши названия профессий которые тебя интересуют - можно несколько, через запятую.\\n\\nНапример: архитектор, UX-дизайнер, программист' };"
+      }
+    },
+    {
+      "id": "732ad04a-9af4-4a57-9828-b1f6b4f7f4de",
+      "name": "Send ask",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "8f59b31d-74eb-4b3a-9b5c-40ee830dd859",
+      "name": "Step switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        944
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "8348b9f6-d762-4380-b6dd-19c78a623491"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_0"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bbb227ce-b2ff-42c6-88b9-946bc64a77fa",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_1"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5bbff1ba-c001-4f70-b5da-4c6bc94fc3ff",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 2,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_2"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "efe4de4c-5679-47f8-ac7d-31bc1f05ab09",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 3,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_3"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bb75547d-7424-44c6-9b27-1ac89f3a9389",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 4,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_4"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f49cc1ea-573f-4a9d-8a5a-e2ce9cfd09d5",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 5,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_5"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cb35f3f4-df99-40c1-90ae-1fc58aed53d4",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 6,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_6"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "56799d4f-44a7-4d21-80a9-aaf946cdb4af",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 7,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_7"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "78e66a20-fecc-45e0-89bc-8941ad28acef",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 8,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_8"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c97daf03-30ce-46dc-a93e-7b2b2a08d737",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 9,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_9"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "920f93e6-708b-4f12-874c-fea0c05dd503",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 10,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_10"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6eebd0c4-f09d-4373-a738-fd3446f0e81a",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 11,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_11"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ae52e626-854c-4836-874d-f158f2cae4c3",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 12,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_12"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5fadccaa-87b6-48dd-a587-ad32fd8af567",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 13,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_13"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6acf22d0-abef-4ad6-8f84-6439cd8cf235",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 14,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_14"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "new_rule_15",
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": 15,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "step_15"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "6c873516-40b0-4874-9463-7004d69300d7",
+      "name": "handle step 0",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        384
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 0, text: 'Прежде чем начать - пара вопросов. Займет 3-4 минуты.\\n\\nЯ спрошу про твои интересы, ценности и то как ты думаешь о будущем. Чем честнее ответишь - тем точнее смогу помочь.\\n\\nВсе что расскажешь - только твое. Ты сам решаешь что увидят родители и учитель.\\n\\nДавай начнем. Как мне к тебе обращаться? (напиши имя или ник)' };"
+      }
+    },
+    {
+      "id": "829f2d77-e941-41da-9058-fdeb97ea632c",
+      "name": "send step 0",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        384
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "2000d1f4-f6dd-4738-ab1d-d95ad4248d97",
+      "name": "save step 1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5d539bf9-f11e-499b-9f97-75379f900af3",
+      "name": "handle step 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        576
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 1, text: 'Когда ты думаешь о выборе профессии, какие мысли или чувства чаще приходят?' };"
+      }
+    },
+    {
+      "id": "51fb6523-95a2-4bae-9f2d-7a041d80499b",
+      "name": "send step 1",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        576
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💡 Интерес, любопытство, воодушевление",
+                    "additionalFields": {
+                      "callback_data": "ob:1:curiosity"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "😟 Легкая тревога или растерянность",
+                    "additionalFields": {
+                      "callback_data": "ob:1:anxiety"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "😌 Спокойствие - еще есть время",
+                    "additionalFields": {
+                      "callback_data": "ob:1:calm"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "😤 Давление, страх ошибиться",
+                    "additionalFields": {
+                      "callback_data": "ob:1:pressure"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🤷 Пока не думал(а) об этом всерьез",
+                    "additionalFields": {
+                      "callback_data": "ob:1:none"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "c6c738df-7dcc-427c-ab39-bd5f48e7978f",
+      "name": "save step 2",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        768
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "emotional_state",
+              "fieldValue": "={{ $json.answer ? $json.answer.split(':')[2] : null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "93a4d5a3-f925-4fd6-9cbb-349b16832b80",
+      "name": "handle step 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        768
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 2, text: 'В каком ты классе?' };"
+      }
+    },
+    {
+      "id": "a9038315-e8a8-405d-9ab8-5e3f89334b6d",
+      "name": "send step 2",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        768
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "8 класс",
+                    "additionalFields": {
+                      "callback_data": "ob:2:8"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "9 класс",
+                    "additionalFields": {
+                      "callback_data": "ob:2:9"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "10 класс",
+                    "additionalFields": {
+                      "callback_data": "ob:2:10"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "11 класс",
+                    "additionalFields": {
+                      "callback_data": "ob:2:11"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Студент колледжа или выпускник",
+                    "additionalFields": {
+                      "callback_data": "ob:2:other"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "9c169bf3-a448-4fcb-b156-189304c681d6",
+      "name": "get answer",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        960
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1d810f6f-9175-4491-896c-bdaa25022080",
+      "name": "save step 3",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        960
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "grade",
+              "fieldValue": "={{ $json.answer ? $json.answer.split(':')[2] : null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "708b1fac-1668-415e-adf5-873ea6515c72",
+      "name": "handle step 3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        960
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 3, text: 'Какие школьные предметы тебе нравятся и даются легче всего?\\n\\nВыбери несколько и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "fe64f937-70a8-4c07-ab4d-3d0356f09c23",
+      "name": "send step 3",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        960
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Русский язык и литература",
+                    "additionalFields": {
+                      "callback_data": "ob:3:russian"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Математика, информатика",
+                    "additionalFields": {
+                      "callback_data": "ob:3:math_cs"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Иностранные языки",
+                    "additionalFields": {
+                      "callback_data": "ob:3:languages"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Естественные науки (физика, химия, биология)",
+                    "additionalFields": {
+                      "callback_data": "ob:3:science"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ История, обществознание, право",
+                    "additionalFields": {
+                      "callback_data": "ob:3:social"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Творческие дисциплины (музыка, ИЗО)",
+                    "additionalFields": {
+                      "callback_data": "ob:3:arts"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Технология, труд, инженерия",
+                    "additionalFields": {
+                      "callback_data": "ob:3:tech"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Физкультура, спорт",
+                    "additionalFields": {
+                      "callback_data": "ob:3:sport"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Трудно выделить что-то одно",
+                    "additionalFields": {
+                      "callback_data": "ob:3:unsure"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:3:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "e20bd820-6c2e-4364-b8d4-bdf3515cf1bc",
+      "name": "get answer 4",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1152
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7ddc4a15-21bc-4ca4-b218-06cb4ef7efa7",
+      "name": "save step 4",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        1152
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "favorite_subjects",
+              "fieldValue": "={{ (() => { try { const a = $('get answer').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return p['step_3'] || []; } catch(e) { return []; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "974fdd8a-e327-40ad-946f-fd4a9bb636d2",
+      "name": "handle step 4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1152
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 4, text: 'В чем ты чувствуешь свою силу? Что у тебя получается хорошо?\\n\\nВыбери от 1 до 3 вариантов и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "90f6c882-ffb9-43bb-8899-5b3f33dbbbb5",
+      "name": "send step 4",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        1152
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Общаться, находить общий язык",
+                    "additionalFields": {
+                      "callback_data": "ob:4:communication"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Придумывать новое, генерировать идеи",
+                    "additionalFields": {
+                      "callback_data": "ob:4:creative"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Организовывать людей и процессы",
+                    "additionalFields": {
+                      "callback_data": "ob:4:organizing"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Считать, анализировать, работать с данными",
+                    "additionalFields": {
+                      "callback_data": "ob:4:analytics"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Работать руками: мастерить, чинить",
+                    "additionalFields": {
+                      "callback_data": "ob:4:hands"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Слушать и поддерживать, заботиться",
+                    "additionalFields": {
+                      "callback_data": "ob:4:caring"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Выступать перед аудиторией",
+                    "additionalFields": {
+                      "callback_data": "ob:4:performing"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Творчески выражать мысли (писать, рисовать)",
+                    "additionalFields": {
+                      "callback_data": "ob:4:expression"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Упорство в спорте, движении",
+                    "additionalFields": {
+                      "callback_data": "ob:4:sport"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:4:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "f30c7dc9-204b-4a41-a855-6294e9943bc7",
+      "name": "get answer 5",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1344
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "cd3cb3a7-2699-4e00-a13f-9e90a05abad5",
+      "name": "save step 5",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        1344
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "strong_skills",
+              "fieldValue": "={{ (() => { try { const a = $('get answer 4').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return p['step_4'] || []; } catch(e) { return []; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1085bea9-92e5-4835-b432-b84ae5b0ceea",
+      "name": "handle step 5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1344
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 5, text: 'Чем ты любишь заниматься в свободное время, когда нет обязательств?\\n\\nМожно выбрать несколько и нажать Готово.' };"
+      }
+    },
+    {
+      "id": "9d923a56-d35e-4c43-bd2b-ceee197139da",
+      "name": "send step 5",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        1344
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Читать, узнавать новое",
+                    "additionalFields": {
+                      "callback_data": "ob:5:learning"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Создавать: рисовать, программировать",
+                    "additionalFields": {
+                      "callback_data": "ob:5:creating"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Играть (компьютерные, настольные игры)",
+                    "additionalFields": {
+                      "callback_data": "ob:5:gaming"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Общаться с друзьями",
+                    "additionalFields": {
+                      "callback_data": "ob:5:socializing"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Гулять, быть на природе, спорт",
+                    "additionalFields": {
+                      "callback_data": "ob:5:outdoor"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Смотреть кино, слушать музыку",
+                    "additionalFields": {
+                      "callback_data": "ob:5:media"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Помогать другим, волонтерить",
+                    "additionalFields": {
+                      "callback_data": "ob:5:volunteering"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:5:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "6341c69b-11fb-47e6-ab03-67aef9db6da2",
+      "name": "save step 6",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1536
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "free_time",
+              "fieldValue": "={{ (() => { try { const a = $('get answer 5').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return p['step_5'] || []; } catch(e) { return []; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a26d332e-3cc4-4f8d-a1b8-441a8897142e",
+      "name": "handle step 6",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        1536
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 6, text: 'Представь свой идеальный рабочий день через 10 лет. Где ты и что тебя окружает?' };"
+      }
+    },
+    {
+      "id": "78f0f9a9-bbac-45db-9be2-5cbdff8de476",
+      "name": "send step 6",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        1536
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🏢 Офис, лаборатория, пространство с техникой",
+                    "additionalFields": {
+                      "callback_data": "ob:6:office"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎨 Творческая мастерская, студия",
+                    "additionalFields": {
+                      "callback_data": "ob:6:studio"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🌿 На природе, в движении, в экспедициях",
+                    "additionalFields": {
+                      "callback_data": "ob:6:nature"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🏥 С людьми: аудитория, больница, соццентр",
+                    "additionalFields": {
+                      "callback_data": "ob:6:people"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💻 Удаленно из любой точки мира",
+                    "additionalFields": {
+                      "callback_data": "ob:6:remote"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎭 На сцене, в кадре, перед аудиторией",
+                    "additionalFields": {
+                      "callback_data": "ob:6:stage"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔧 Мастерская, производство, инструменты",
+                    "additionalFields": {
+                      "callback_data": "ob:6:workshop"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "👥 Главное - команда и единомышленники",
+                    "additionalFields": {
+                      "callback_data": "ob:6:team"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "852f6a1f-7308-431d-8da6-76cd2074257c",
+      "name": "save step 7",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1728
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ideal_workplace",
+              "fieldValue": "={{ $('onboarding router').first().json.answer?.split(':')[2] || null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "7"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c983025e-2d80-472e-8da4-49ddd621c74e",
+      "name": "handle step 7",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        1728
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 7, text: 'Когда ты работаешь в команде над общим делом, какая роль тебе ближе?\\n\\nВыбери от 1 до 3 вариантов и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "0077a6e3-e973-4e73-97af-6f48b689445e",
+      "name": "send step 7",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        1728
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Организатор: распределяю задачи",
+                    "additionalFields": {
+                      "callback_data": "ob:7:organizer"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Генератор идей: придумываю нестандартное",
+                    "additionalFields": {
+                      "callback_data": "ob:7:ideas"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Надежный исполнитель: довожу до результата",
+                    "additionalFields": {
+                      "callback_data": "ob:7:executor"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Миротворец: слежу за атмосферой",
+                    "additionalFields": {
+                      "callback_data": "ob:7:peacemaker"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Вдохновитель: поддерживаю и заряжаю",
+                    "additionalFields": {
+                      "callback_data": "ob:7:inspirer"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Независимый эксперт: делаю свое отдельно",
+                    "additionalFields": {
+                      "callback_data": "ob:7:expert"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Предпочитаю работать один(а)",
+                    "additionalFields": {
+                      "callback_data": "ob:7:solo"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:7:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "3e70d725-3e61-4e4f-b653-c8d1d2ef30e6",
+      "name": "get answer 8",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1920
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c9b9b867-af5c-44f6-a044-dd61efbbdc1d",
+      "name": "save step 8",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        1920
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "group_role",
+              "fieldValue": "={{ (() => { try { const a = $('get answer 8').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return (p['step_7'] || []).join(', '); } catch(e) { return null; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "8"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b604b9f-4aeb-4de6-ab39-953386194ab2",
+      "name": "handle step 8",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1920
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 8, text: 'Что для тебя важнее всего в будущей работе?\\n\\nВыбери от 1 до 3 вариантов и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "5215f9de-8f90-44ea-b600-7b4a20755565",
+      "name": "send step 8",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        1920
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Высокая зарплата и стабильность",
+                    "additionalFields": {
+                      "callback_data": "ob:8:money"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Интересные задачи которые не надоедают",
+                    "additionalFields": {
+                      "callback_data": "ob:8:interesting"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Помогать людям, вносить вклад",
+                    "additionalFields": {
+                      "callback_data": "ob:8:help"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Творчество, самовыражение, свобода",
+                    "additionalFields": {
+                      "callback_data": "ob:8:creative"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Карьерный рост, признание, влияние",
+                    "additionalFields": {
+                      "callback_data": "ob:8:career"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Свободный график, независимость",
+                    "additionalFields": {
+                      "callback_data": "ob:8:freedom"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Теплый, дружный коллектив",
+                    "additionalFields": {
+                      "callback_data": "ob:8:team"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Баланс работы и личной жизни",
+                    "additionalFields": {
+                      "callback_data": "ob:8:balance"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:8:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "ec8c4c28-0ee5-48c7-a8ec-2c56e65c620f",
+      "name": "save step 9",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        2112
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "work_values",
+              "fieldValue": "={{ (() => { try { const a = $('get answer 8').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return p['step_8'] || []; } catch(e) { return []; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "9"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7ae0fa4a-a0f2-4564-af0d-e21ea489063f",
+      "name": "handle step 9",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2112
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 9, text: 'Если все же представить выбор между деньгами и смыслом - что отзовется сильнее?' };"
+      }
+    },
+    {
+      "id": "6e5f6c6f-849d-4b32-b6f6-47423b10c89e",
+      "name": "send step 9",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        2112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💰 Скорее высокий доход",
+                    "additionalFields": {
+                      "callback_data": "ob:9:money_first"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❤️ Скорее смысл и любимое дело",
+                    "additionalFields": {
+                      "callback_data": "ob:9:meaning_first"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "⚖️ Ищу золотую середину",
+                    "additionalFields": {
+                      "callback_data": "ob:9:balance"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "9f0418d9-98b8-426b-aaf3-b46648ee0fba",
+      "name": "save step 10",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        2304
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "money_vs_meaning",
+              "fieldValue": "={{ $('onboarding router').first().json.answer?.split(':')[2] || null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e1f9c25f-ecb8-4c67-b0a2-6f94e567b8a1",
+      "name": "handle step 10",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2304
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 10, text: 'Какие задачи вызывают наибольший интерес?\\n\\nВыбери от 1 до 3 вариантов и нажми Готово.' };"
+      }
+    },
+    {
+      "id": "3ef96e25-decf-4ce3-a488-f837e26f6aa1",
+      "name": "send step 10",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        2304
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Исследовать, анализировать, искать закономерности",
+                    "additionalFields": {
+                      "callback_data": "ob:10:research"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Создавать - от идеи до готового продукта",
+                    "additionalFields": {
+                      "callback_data": "ob:10:create"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Помогать, обучать, лечить, консультировать",
+                    "additionalFields": {
+                      "callback_data": "ob:10:help"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Управлять, координировать, улучшать",
+                    "additionalFields": {
+                      "callback_data": "ob:10:manage"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Работать руками, создавать материальное",
+                    "additionalFields": {
+                      "callback_data": "ob:10:hands"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "☐ Выступать, вдохновлять, работать с аудиторией",
+                    "additionalFields": {
+                      "callback_data": "ob:10:perform"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "- Готово -",
+                    "additionalFields": {
+                      "callback_data": "ob:10:done"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "b31aca77-5ca4-4259-98d2-3a4802ba3d75",
+      "name": "save step 11",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        2496
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "task_horizon",
+              "fieldValue": "={{ (() => { try { const a = $('get answer 8').first().json.onboarding_answers; const p = typeof a === 'string' ? JSON.parse(a) : (a || {}); return (p['step_10'] || []).join(', '); } catch(e) { return null; } })() }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "11"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2ca731aa-2aa4-4a5d-982e-76c717774af9",
+      "name": "handle step 11",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2496
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 11, text: 'Влияет ли семья на твои представления о профессии?' };"
+      }
+    },
+    {
+      "id": "89960630-1a19-4187-b932-9a02ba0d5b30",
+      "name": "send step 11",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        2496
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✨ Есть близкий человек, чья профессия вдохновляет",
+                    "additionalFields": {
+                      "callback_data": "ob:11:positive"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🚫 Есть пример, как я точно не хочу",
+                    "additionalFields": {
+                      "callback_data": "ob:11:negative"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔍 В семье есть ожидания, но я ищу свой путь",
+                    "additionalFields": {
+                      "callback_data": "ob:11:expectations"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🆓 Семья почти не влияет, выбираю сам(а)",
+                    "additionalFields": {
+                      "callback_data": "ob:11:independent"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🤷 Сложно сказать",
+                    "additionalFields": {
+                      "callback_data": "ob:11:unsure"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "91276836-fcc3-4ecb-8614-9574ebf0fe77",
+      "name": "save step 12",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        2688
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "family_influence",
+              "fieldValue": "={{ $('onboarding router').first().json.answer?.split(':')[2] || null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "12"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e5eb65e5-f140-4eb6-a9f3-8131cde35bf5",
+      "name": "handle step 12",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2688
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 12, text: 'Чувствуешь ли ты, что кто-то из окружающих ждет от тебя конкретного выбора?' };"
+      }
+    },
+    {
+      "id": "814118d5-b27c-447a-9d35-2ea3893f925a",
+      "name": "send step 12",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        2688
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "😤 Да, ощущаю сильное давление - мешает",
+                    "additionalFields": {
+                      "callback_data": "ob:12:strong_pressure"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "😕 Есть ожидания, но стараюсь не привязываться",
+                    "additionalFields": {
+                      "callback_data": "ob:12:soft_pressure"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🤝 Близкие высказывают пожелания но примут любой выбор",
+                    "additionalFields": {
+                      "callback_data": "ob:12:supportive"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🆓 Нет, меня полностью поддерживают",
+                    "additionalFields": {
+                      "callback_data": "ob:12:free"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🤷 Не задумывался(ась) об этом",
+                    "additionalFields": {
+                      "callback_data": "ob:12:none"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "b86aa562-8ad3-473d-9083-61e025704147",
+      "name": "save step 13",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        2880
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('onboarding router').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "family_pressure",
+              "fieldValue": "={{ $('onboarding router').first().json.answer?.split(':')[2] || null }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "13"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4eae3ac3-b703-4d85-a018-5a3d5adce85f",
+      "name": "handle step 13",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2880
+      ],
+      "parameters": {
+        "jsCode": "return { chat_id: $('onboarding router').first().json.chat_id, student_id: $('onboarding router').first().json.student_id, step: 13, text: 'Есть ли профессии или сферы, которые тебя уже сейчас интересуют?' };"
+      }
+    },
+    {
+      "id": "a3d593f0-14e6-46f9-b14e-5f5951927a93",
+      "name": "send step 13",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        2880
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('onboarding router').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✍️ Да, есть конкретная профессия - напишу",
+                    "additionalFields": {
+                      "callback_data": "ob:13:yes"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🌀 Да, несколько направлений, но не уверен(а)",
+                    "additionalFields": {
+                      "callback_data": "ob:13:several"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔍 Интересует область, без конкретики",
+                    "additionalFields": {
+                      "callback_data": "ob:13:area"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❓ Пока совсем не знаю",
+                    "additionalFields": {
+                      "callback_data": "ob:13:no_idea"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🤔 Еще не думал(а) об этом всерьез",
+                    "additionalFields": {
+                      "callback_data": "ob:13:not_yet"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "b79ca062-6bfe-4b58-b5a0-9c171f72892a",
+      "name": "Call Onboarding Completion",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1792,
+        3072
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "3568fcb48a4199bd",
+          "cachedResultName": "The Apprentice - Onboarding Completion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('onboarding router').first().json.student_id }}",
+            "chat_id": "={{ $('onboarding router').first().json.chat_id }}"
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "get student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get student": {
+      "main": [
+        [
+          {
+            "node": "Check student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check student": {
+      "main": [
+        [
+          {
+            "node": "onboarding router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "onboarding router": {
+      "main": [
+        [
+          {
+            "node": "is save professions text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create student": {
+      "main": [
+        [
+          {
+            "node": "onboarding router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is save professions text": {
+      "main": [
+        [
+          {
+            "node": "prepare save professions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "is wait text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare save professions": {
+      "main": [
+        [
+          {
+            "node": "save known professions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save known professions": {
+      "main": [
+        [
+          {
+            "node": "handle step 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 14": {
+      "main": [
+        [
+          {
+            "node": "send step 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is wait text": {
+      "main": [
+        [
+          {
+            "node": "save await",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Step switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save await": {
+      "main": [
+        [
+          {
+            "node": "prapare ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prapare ask": {
+      "main": [
+        [
+          {
+            "node": "Send ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step switch": {
+      "main": [
+        [
+          {
+            "node": "handle step 0",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get answer 4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get answer 5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get answer 8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 9",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 10",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 11",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 12",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "save step 13",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "handle step 14",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Onboarding Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 0": {
+      "main": [
+        [
+          {
+            "node": "send step 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 1": {
+      "main": [
+        [
+          {
+            "node": "handle step 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 1": {
+      "main": [
+        [
+          {
+            "node": "send step 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 2": {
+      "main": [
+        [
+          {
+            "node": "handle step 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 2": {
+      "main": [
+        [
+          {
+            "node": "send step 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get answer": {
+      "main": [
+        [
+          {
+            "node": "save step 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 3": {
+      "main": [
+        [
+          {
+            "node": "handle step 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 3": {
+      "main": [
+        [
+          {
+            "node": "send step 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get answer 4": {
+      "main": [
+        [
+          {
+            "node": "save step 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 4": {
+      "main": [
+        [
+          {
+            "node": "handle step 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 4": {
+      "main": [
+        [
+          {
+            "node": "send step 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get answer 5": {
+      "main": [
+        [
+          {
+            "node": "save step 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 5": {
+      "main": [
+        [
+          {
+            "node": "handle step 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 5": {
+      "main": [
+        [
+          {
+            "node": "send step 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 6": {
+      "main": [
+        [
+          {
+            "node": "handle step 6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 6": {
+      "main": [
+        [
+          {
+            "node": "send step 6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 7": {
+      "main": [
+        [
+          {
+            "node": "handle step 7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 7": {
+      "main": [
+        [
+          {
+            "node": "send step 7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get answer 8": {
+      "main": [
+        [
+          {
+            "node": "save step 8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 8": {
+      "main": [
+        [
+          {
+            "node": "handle step 8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 8": {
+      "main": [
+        [
+          {
+            "node": "send step 8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 9": {
+      "main": [
+        [
+          {
+            "node": "handle step 9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 9": {
+      "main": [
+        [
+          {
+            "node": "send step 9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 10": {
+      "main": [
+        [
+          {
+            "node": "handle step 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 10": {
+      "main": [
+        [
+          {
+            "node": "send step 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 11": {
+      "main": [
+        [
+          {
+            "node": "handle step 11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 11": {
+      "main": [
+        [
+          {
+            "node": "send step 11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 12": {
+      "main": [
+        [
+          {
+            "node": "handle step 12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 12": {
+      "main": [
+        [
+          {
+            "node": "send step 12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 13": {
+      "main": [
+        [
+          {
+            "node": "handle step 13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handle step 13": {
+      "main": [
+        [
+          {
+            "node": "send step 13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Extract completion phase (14 nodes) into Onboarding Completion workflow; route step_15 through new Call Onboarding Completion node",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

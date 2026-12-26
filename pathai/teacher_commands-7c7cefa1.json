@@ -1,0 +1,249 @@
+{
+  "id": "7c7cefa1d81a5fc9",
+  "name": "teacher_commands",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "command"
+            },
+            {
+              "name": "class_name"
+            }
+          ]
+        }
+      },
+      "id": "e21b5511-3df1-47ab-b7e2-9b806cad57ad",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "createclass",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "createclass"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "a8def4ea-600e-41ba-8917-c66ceb8cecb1",
+      "name": "Route command",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/create_teacher_class",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_teacher_id\": \"{{ $('When Executed by Another Workflow').first().json.user_id }}\",\n  \"p_name\": \"{{ $('When Executed by Another Workflow').first().json.class_name }}\"\n}",
+        "options": {}
+      },
+      "id": "c94b51e2-e04f-4246-9d3c-48055fa101fa",
+      "name": "RPC create class",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst chatId = $('When Executed by Another Workflow').first().json.chat_id;\nlet text;\nif (r.ok) text = '✅ Класс «' + r.name + '» создан.\\n\\nКод для учеников: ' + r.invite_code + '\\n\\nОни вводят в боте: /joinclass ' + r.invite_code;\nelse if (r.error === 'empty_name') text = '❌ Укажи название: /createclass 11А';\nelse text = '❌ Не удалось создать класс.';\nreturn { chat_id: chatId, text };"
+      },
+      "id": "5b26c03b-02c8-4220-96f4-e8549a71995e",
+      "name": "Format create",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4ccd5a57-7aeb-42c0-83f0-2f14174d2f40",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "teacher_class_view",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "teacher_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "id": "05c291cd-c5ab-487b-8d79-2ce40bc35cbf",
+      "name": "Get classes",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        192
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Get classes').all().map(i => i.json).filter(r => r && r.class_id);\nconst chatId = $('When Executed by Another Workflow').first().json.chat_id;\nif (!rows.length) {\n  return { chat_id: chatId, text: '👩\\u200D🏫 У тебя пока нет классов.\\n\\nСоздай: /createclass 11А' };\n}\nlet msg = '👩\\u200D🏫 Пульс классов\\n\\n';\nfor (const c of rows) {\n  msg += '📚 ' + c.class_name + ' (код: ' + c.invite_code + ')\\n';\n  msg += 'Учеников: ' + (c.student_count || 0) + '\\n';\n  if ((c.student_count || 0) < 3) {\n    msg += '⚠️ Для анонимной статистики нужно минимум 3 ученика в классе.\\n';\n  } else {\n    const prof = c.profession_distribution || {};\n    const keys = Object.keys(prof);\n    if (keys.length) {\n      msg += 'Топ интересов:\\n';\n      keys.sort((a,b) => (prof[b]||0) - (prof[a]||0)).slice(0, 5).forEach((k) => {\n        msg += '  • ' + k + ': ' + prof[k] + '\\n';\n      });\n    }\n    const stages = c.emotional_distribution || {};\n    if (Object.keys(stages).length) {\n      msg += 'Этапы пути: ' + JSON.stringify(stages) + '\\n';\n    }\n  }\n  msg += '\\n';\n}\nmsg += 'Ученики подключаются: /joinclass КОД';\nreturn { chat_id: chatId, text: msg.trim() };"
+      },
+      "id": "0188a00e-bd19-4e7c-8ada-02d768a09d6e",
+      "name": "Build class pulse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        192
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Route command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route command": {
+      "main": [
+        [
+          {
+            "node": "RPC create class",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get classes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RPC create class": {
+      "main": [
+        [
+          {
+            "node": "Format create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format create": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get classes": {
+      "main": [
+        [
+          {
+            "node": "Build class pulse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build class pulse": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "_description": "Remove VIDEO_DEMO_GATE from Build class pulse — real teacher_class_view-based pulse now always runs.",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

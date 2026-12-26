@@ -1,0 +1,1160 @@
+{
+  "id": "0a9749265be0e4a0",
+  "name": "Preprocessing for the orchestrator 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        528
+      ],
+      "id": "d75f687a-472d-4b6f-ad2b-403f71d3342b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        576,
+        496
+      ],
+      "id": "7205514d-6f06-41cf-b87b-0b2e1c4e6a70",
+      "name": "The first check of the message type"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 720,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9ef809ba-5e4e-49bd-bc97-97a3abd042ff",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "56ac2973b503a6d6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/56ac2973b503a6d6",
+          "cachedResultName": "NeuroAccountant — Automatic identification of organizations 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "technical_chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "message_text": "={{ $('Prepare Data').first().json.message_text }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "supabaseUrl": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "ledgerUrl": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledgerToken": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "UserAgent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "tool_query_execute_url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+            "telegramApiUrl": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "default_message_stop": "={{ $('Prepare Data').first().json.default_message_stop }}",
+            "file_data": "={{ $('Prepare Data').first().json.file_data }}",
+            "unique_key": "={{ $('Prepare Data').first().json.unique_key }}",
+            "message_type": "={{ $('Prepare Data').first().json.message_type }}",
+            "message_number": "={{ $('Prepare Data').first().json.message_number }}",
+            "telegram_message_type": "={{ $('Prepare Data').first().json.telegram_message_type }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message_text",
+              "displayName": "message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_data",
+              "displayName": "file_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "unique_key",
+              "displayName": "unique_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_number",
+              "displayName": "message_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_message_type",
+              "displayName": "telegram_message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        848,
+        480
+      ],
+      "id": "14c9f821-49f9-49db-baef-03ad9683861b",
+      "name": "Extracting an organization"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ed58b17b-cf50-4f14-a76c-6f0502a73a5a",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "99ca7e09-187c-45ea-9ff0-ab71bb9851d2",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        480
+      ],
+      "id": "6c959d8f-e12b-4666-8093-ca5df731a514",
+      "name": "Checking the availability of an organization"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        528
+      ],
+      "id": "229101f2-035d-493c-98ee-b0e4dfd3f2a5",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "719f047c-e504-45c4-b871-b2a62c70dc2c",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d2cab88f-446f-4d9d-8ba0-d59d106dd0be",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        352
+      ],
+      "id": "863ee1b6-42be-417e-949b-d1682aca04f8",
+      "name": "Checking the extraction success"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst preapreData = $('Prepare Data').first().json;\n\nconst organization_found = inputData.organization_found || false;\nconst fields_extracted = inputData.fields_extracted || false;\nconst search_bundles = inputData.search_bundles || false;\nconst stopped = inputData.stopped || false;\nconst payment_order_stopped = inputData.payment_order_stopped || false;\n\nconst ready_to_execute = organization_found && fields_extracted && !stopped && !payment_order_stopped;\n\nlet error_text = \"\";\nlet warnings = [];\nlet bundle_data = {};\nlet org_data = {};\nlet extraction_data = {};\n\nif (organization_found) {\n  const orgData = $(\"Extracting an organization\").first().json;\n  org_data = orgData;\n  \n  if (fields_extracted) {\n    const extractionData = $(\"Extracting fields from a query\").first().json;\n    extraction_data = extractionData;\n    \n    if (search_bundles) {\n      const bundleData = $(\"Search and processing of bundles\").first().json;\n      bundle_data = bundleData;\n    }\n  }\n}\n\nif (payment_order_stopped) {\n  error_text = $input.first().json.error_text;\n} else if (stopped) {\n  error_text = preapreData.default_message_stop;\n} else if (!organization_found) {\n  error_text = \n`⚠️ К сожалению, не удалось автоматически определить нужную организацию для вашего запроса. Сессия закрыта.\n\nПожалуйста, укажите организацию явно в следующем запросе. Например:\n• \"Сделай счет на электровеник, организация ООО Демо Торговля\"\n• \"Создай УПД для Торговый Дом Комплексный\"\n\n💡 Вы можете указать название организации или её ИНН.`\n} else if (!fields_extracted) {\n  error_text = `⚠️ Из запроса не удалось извлечь поля или данные отсутствуют.`\n}\n\nif (!organization_found) warnings.push(\"Организация не найдена\");\nif (organization_found && !fields_extracted) warnings.push(\"Реквизиты не извлечены\");\nif (organization_found && fields_extracted && !search_bundles) warnings.push(\"Поиск связок не выполнен\");\n\nreturn {\n  ready_to_execute,\n  stopped,\n  warnings: warnings.length > 0 ? warnings.join(\"; \") : null,\n  error_text,\n  bundle_data,\n  org_data,\n  extraction_data\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        640
+      ],
+      "id": "830da5a1-d5e7-466f-9a4e-bc76076be119",
+      "name": "Preparation of the final data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "d4cad7c0c0178ff8",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/d4cad7c0c0178ff8",
+          "cachedResultName": "NeuroAccountant — Extracting fields from a query 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "organization_inn": "={{ $json.organization_inn }}",
+            "base_name": "={{ $json.based_name }}",
+            "user_message": "={{ $('Prepare Data').first().json.message_text }}",
+            "file_message": "={{ $('Prepare Data').first().json.file_data }}",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "user_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "technical_chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "ledger_url": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "user_agent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "message_type": "={{ $('Prepare Data').first().json.message_type }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "tool_query_execute_url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "telegram_api_url": "={{ $('Prepare Data').item.json.telegramApiUrl }}",
+            "default_message_stop": "={{ $('Prepare Data').first().json.default_message_stop }}",
+            "organization_name": "={{ $json.organization_name }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "base_name",
+              "displayName": "base_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_message",
+              "displayName": "user_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_message",
+              "displayName": "file_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_agent",
+              "displayName": "user_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_name",
+              "displayName": "organization_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1296,
+        352
+      ],
+      "id": "36e1a0bf-7b7a-4904-9259-533de32ae45e",
+      "name": "Extracting fields from a query"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "17a7291005044307",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/17a7291005044307",
+          "cachedResultName": "NeuroAccountant — Search and processing of bundles 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "message_type": "={{ $('Prepare Data').first().json.message_type }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "mapper": "={{ $json.mapper }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "objects": "={{ $json.objects }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "objects",
+              "displayName": "objects",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mapper",
+              "displayName": "mapper",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1808,
+        336
+      ],
+      "id": "546958ee-70d0-4f6f-83bf-55876991bebb",
+      "name": "Search and processing of bundles"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst organization_found = true;\nconst fields_extracted = inputData.success;\nconst stopped = inputData.stopped;\nconst payment_order_stopped = inputData.payment_order_stopped || false;\nconst error_text = $input.first().json.field_extraction_text;\n\nreturn {\n  organization_found,\n  fields_extracted,\n  stopped,\n  payment_order_stopped,\n  error_text \n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        528
+      ],
+      "id": "4c5b1624-c859-47c8-bf04-57ddd2bb9888",
+      "name": "Handling the details extraction error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst organization_found = true;\nconst fields_extracted = true;\nconst search_bundles = inputData.success;\nconst stopped = inputData.stopped;\n\nreturn {\n  organization_found,\n  fields_extracted,\n  search_bundles,\n  stopped\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        336
+      ],
+      "id": "d3736776-47d5-4934-a658-a2c32562ef78",
+      "name": "Process the received bundle"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst stopped = inputData.stopped;\nconst organization_found = inputData.success;\n\nreturn {\n  stopped,\n  organization_found\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        640
+      ],
+      "id": "5943cffe-476b-4c6c-bd80-f031e5888f81",
+      "name": "Organization extraction Processing"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        416
+      ],
+      "id": "70b1c6cc-cdaf-48d9-9fe5-f1350331629f",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        288
+      ],
+      "id": "8fd0529d-d0dc-4185-9a5d-2d63fccfde48",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        272
+      ],
+      "id": "d4e191ae-3daf-4fa1-a4d9-8b989fed6f04",
+      "name": "Sticky Note7"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The first check of the message type": {
+      "main": [
+        [
+          {
+            "node": "Extracting an organization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extracting an organization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Extracting an organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting an organization": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of an organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of an organization": {
+      "main": [
+        [
+          {
+            "node": "Extracting fields from a query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Organization extraction Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "The first check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the extraction success": {
+      "main": [
+        [
+          {
+            "node": "Search and processing of bundles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handling the details extraction error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting fields from a query": {
+      "main": [
+        [
+          {
+            "node": "Checking the extraction success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search and processing of bundles": {
+      "main": [
+        [
+          {
+            "node": "Process the received bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handling the details extraction error": {
+      "main": [
+        [
+          {
+            "node": "Preparation of the final data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the received bundle": {
+      "main": [
+        [
+          {
+            "node": "Preparation of the final data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organization extraction Processing": {
+      "main": [
+        [
+          {
+            "node": "Preparation of the final data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

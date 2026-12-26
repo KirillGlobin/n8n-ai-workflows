@@ -1,0 +1,910 @@
+{
+  "id": "17a7291005044307",
+  "name": "Search and processing of bundles 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "objects",
+              "type": "array"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "mapper",
+              "type": "object"
+            },
+            {
+              "name": "telegram_api_url"
+            },
+            {
+              "name": "telegram_bot_token"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1104,
+        272
+      ],
+      "id": "b18c120a-f91a-41aa-ba86-db979323abfa",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('When Executed by Another Workflow').first().json;\n\nreturn {\n  ...inputData  \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        272
+      ],
+      "id": "a77657b3-d175-48a1-8c12-3f1c2b3c6f94",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst results = prepareData.objects\n  .filter(obj => {\n\n    if (obj.operation_type !== 'create') return false;\n    \n    if (obj.object_type === \"Документ.АктСверкиВзаиморасчетов\") return false;\n    if (obj.object_type === \"Справочник.Контрагенты\" || obj.object_type === \"Справочник.Номенклатура\") return false;\n    \n    return true;\n  })\n  .map(obj => {\n    const clean_object = {\n      fields: obj.fields.map(f => ({\n        field_name: f.field_name,\n        field_value: String(f.field_value)\n      })),\n      tabular_sections: (obj.tabular_sections || []).map(ts => ({\n        section_name: ts.section_name,\n        rows: ts.rows.map(row => \n          row.map(field => ({\n            field_name: field.field_name,\n            field_value: String(field.field_value)\n          }))\n        )\n      }))\n    };\n    \n    return {\n      json: {\n        supabase_url: prepareData.supabase_url,\n        session_id: prepareData.session_id,\n        object_type: obj.object_type,\n        object: clean_object\n      }\n    };\n  });\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        288
+      ],
+      "id": "a1951be0-a1f0-4251-9b74-d075dd921a7a",
+      "name": "Process an array of documents",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.supabase_url }}/rest/v1/rpc/match_bundle_by_weight",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $json.session_id }}"
+            },
+            {
+              "name": "p_object_type",
+              "value": "={{ $json.object_type }}"
+            },
+            {
+              "name": "p_extracted_data",
+              "value": "={{ $json.object }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1808,
+        560
+      ],
+      "id": "defca2cc-8814-44c0-938d-958289c77a31",
+      "name": "Match bundle by weight"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bundle_data = $('Match bundle by weight').first().json;\nconst object_data = $('Prepare data for matching').first().json;\n\nconst bundle_found = bundle_data.bundle_id !== null;\nconst mapper = object_data.mapper;\n\nfunction getFieldType(object_type, field_name) {\n  if (mapper && mapper[object_type] && mapper[object_type][field_name]) {\n    return mapper[object_type][field_name];\n  }\n  return 'Неизвестный тип';\n}\n\nlet bundle_text = \"\";\n\nif (bundle_found) {\n  bundle_text += `Найден наиболее похожий объект\\n\\n`;\n  bundle_text += `Тип объекта: ${bundle_data.bundle_data.object_type}\\n`;\n  bundle_text += `GUID объекта: ${bundle_data.bundle_data.object_guid || bundle_data.object_guid || 'Не указан'}\\n\\n`;\n  \n  if (bundle_data.user_request) {\n    bundle_text += `Запрос, по которому был создан похожий объект: ${bundle_data.user_request}\\n\\n`;\n  }\n  \n  const bundleFields = bundle_data.bundle_data.object_data.fields || [];\n  \n  if (bundleFields.length > 0) {\n    bundle_text += \"Реквизиты из похожего объекта:\\n\";\n    bundleFields.forEach(field => {\n      const fieldType = getFieldType(bundle_data.bundle_data.object_type, field.field_name);\n      bundle_text += `  Название реквизита: ${field.field_name}\\n`;\n      bundle_text += `  Тип реквизита: ${fieldType}\\n`;\n      bundle_text += `  Значение реквизита: ${field.field_value}\\n\\n`;\n    });\n  }\n  \n  const bundleTabular = bundle_data.bundle_data.object_data.tabular_sections || [];\n  \n  if (bundleTabular.length > 0) {\n    bundleTabular.forEach(section => {\n      bundle_text += `Табличная часть \"${section.section_name}\":\\n`;\n      \n      section.rows.forEach((row, rowIdx) => {\n        bundle_text += `  Строка ${rowIdx + 1}:\\n`;\n        row.forEach(field => {\n          const fullFieldName = `ТабличнаяЧасть.${section.section_name}.${field.field_name}`;\n          const fieldType = getFieldType(bundle_data.bundle_data.object_type, fullFieldName);\n          bundle_text += `    Название реквизита: ${field.field_name}\\n`;\n          bundle_text += `    Тип реквизита: ${fieldType}\\n`;\n          bundle_text += `    Значение реквизита: ${field.field_value}\\n\\n`;\n        });\n      });\n    });\n  }\n  \n} else {\n  bundle_text = \"Похожие объекты не найдены.\";\n}\n\nreturn {\n  bundle_found,\n  bundle_data,\n  bundle_text,\n  object_type: object_data.object_type\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        768
+      ],
+      "id": "55e84602-5af0-411d-a7f3-fb615512c0bf",
+      "name": "Process the bundle"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        272
+      ],
+      "id": "d55abbc1-9d79-4a8b-9e67-06ef459bd896",
+      "name": "Sorting through the bundles"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst mapper = prepareData.mapper;\n\nreturn {\n  ...inputData,\n  mapper\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        560
+      ],
+      "id": "b0fda05d-df88-4617-883b-d60bd7cfb22c",
+      "name": "Prepare data for matching"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allResults = $input.all();\n\nconst bundle_results = allResults.map(item => item.json);\n\nlet merged_text = \"\";\n\nconst foundCount = bundle_results.filter(r => r.bundle_found).length;\nconst notFoundCount = bundle_results.filter(r => !r.bundle_found).length;\n\nif (foundCount > 0) {\n  merged_text += `Найдены похожие объекты по извлечённым реквизитам (найдено ${foundCount} из ${bundle_results.length}):\\n\\n`;\n} else {\n  merged_text += `Похожие объекты не найдены (${bundle_results.length} объектов будут созданы с нуля):\\n\\n`;\n}\n\nbundle_results.forEach((result, index) => {\n  merged_text += `Для извлечённого объекта ${index + 1} (${result.object_type}):\\n`;\n  \n  if (result.bundle_data.user_request) {\n    merged_text += `Запрос, по которому был создан похожий объект: ${result.bundle_data.user_request}\\n`;\n  }\n  \n  merged_text += result.bundle_text;\n  \n  if (index < bundle_results.length - 1) {\n    merged_text += \"\\n---\\n\\n\";\n  }\n});\n\nreturn {\n  bundle_results: bundle_results,\n  merged_bundle_text: merged_text,\n  total_objects: bundle_results.length,\n  found_count: foundCount,\n  not_found_count: notFoundCount\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        256
+      ],
+      "id": "aff321b0-774b-410d-8af0-0b3a4dabb281",
+      "name": "Processing from the loop"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f8647489-469d-47fd-a4fb-39da033faa68",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2016,
+        560
+      ],
+      "id": "8a57c920-97bb-4394-820f-c5e9fb32e86b",
+      "name": "Checking the found bundle"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare data for matching').first().json.supabase_url }}/rest/v1/rpc/mark_bundle_used",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_bundle_id",
+              "value": "={{ $('Match bundle by weight').first().json.bundle_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2240,
+        544
+      ],
+      "id": "4beb01f5-2398-4782-98cd-8ef487e206d0",
+      "name": "Update the usage of the bundle"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -704,
+        240
+      ],
+      "id": "c59c4b8f-43ec-4904-b023-be5b81cb26b8",
+      "name": "Message Type Separator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const loopData = $('Processing from the loop').first().json;\nconst inputData = $input.first().json;\n\nconst success = true;\nlet stopped = true;\nif (inputData.success && inputData.result != null && inputData.result == false) {\n  stopped = false;\n}\n\nreturn {\n  success,\n  stopped,\n  ...loopData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        256
+      ],
+      "id": "aceac3cc-8169-40d0-9540-c02a3caa1310",
+      "name": "Forming the final response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        80
+      ],
+      "id": "35ed10a7-33bb-497f-b0f2-d72c128d6921",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst stopped = true;\n\nreturn {\n  success,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3f4b5557-efaf-40ac-b9b1-72c1bd732834",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegram_api_url }}",
+            "telegram_bot_token": "={{ $('Prepare Data').item.json.telegram_bot_token }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    supabase_url: $('Prepare Data').first().json.supabase_url,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    stop_logic: true,\n    message_text: \"📋 Ищу похожие документы...\\n\\n🟢🟢🟢🟢⚪⚪⚪⚪⚪⚪ • 40%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        80
+      ],
+      "id": "0e93e30e-de92-4319-bd7a-da09915ff45e",
+      "name": "Status update start of execution"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "check_stop"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1808,
+        256
+      ],
+      "id": "52eb9bd6-2d67-43f8-b17a-5c9c234a687f",
+      "name": "Checking the stop by the user"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        16
+      ],
+      "id": "56068ab3-1831-43d4-a849-e957ae8bc4ac",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        192
+      ],
+      "id": "27291f63-936a-43d5-8f63-7ba9759ddae5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        496
+      ],
+      "id": "8dfd9428-9c4b-41f5-bbe5-30de1139c803",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        480
+      ],
+      "id": "7991dc77-2199-4558-b650-6c8e82e4cb2a",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        304,
+        272
+      ],
+      "id": "112de680-3ae0-4a1b-8c7c-fabbf5eadd99",
+      "name": "Combine the results after the switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ad593c50-552a-4e91-b858-a8d2a421b551",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        288
+      ],
+      "id": "531618b1-e526-444f-bb24-9b6ceb5bc060",
+      "name": "Checking for an empty array"
+    },
+    {
+      "parameters": {
+        "jsCode": "let success = true;\nlet stopped = false;\nlet total_documents = 0;\nlet found_count = 0;\nlet not_found_count = 0;\n\nreturn {\n  success,\n  stopped,\n  total_documents,\n  found_count,\n  not_found_count\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        400
+      ],
+      "id": "f365a382-115d-4176-948b-0f696e3d8d4e",
+      "name": "Response return there are no documents to create"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Message Type Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process an array of documents": {
+      "main": [
+        [
+          {
+            "node": "Checking for an empty array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match bundle by weight": {
+      "main": [
+        [
+          {
+            "node": "Checking the found bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sorting through the bundles": {
+      "main": [
+        [
+          {
+            "node": "Processing from the loop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data for matching",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the bundle": {
+      "main": [
+        [
+          {
+            "node": "Sorting through the bundles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for matching": {
+      "main": [
+        [
+          {
+            "node": "Match bundle by weight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the found bundle": {
+      "main": [
+        [
+          {
+            "node": "Update the usage of the bundle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process the bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update the usage of the bundle": {
+      "main": [
+        [
+          {
+            "node": "Process the bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Type Separator": {
+      "main": [
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Combine the results after the switch",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Combine the results after the switch",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Processing from the loop": {
+      "main": [
+        [
+          {
+            "node": "Checking the stop by the user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Combine the results after the switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update start of execution": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine the results after the switch": {
+      "main": [
+        [
+          {
+            "node": "Process an array of documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for an empty array": {
+      "main": [
+        [
+          {
+            "node": "Sorting through the bundles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response return there are no documents to create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

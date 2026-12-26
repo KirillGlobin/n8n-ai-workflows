@@ -1,0 +1,924 @@
+{
+  "id": "4575980b297097f7",
+  "name": "progress agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "profession"
+            },
+            {
+              "name": "compiled_context"
+            },
+            {
+              "name": "shortlist"
+            },
+            {
+              "name": "user_feedback"
+            }
+          ]
+        }
+      },
+      "id": "064e92a0-c25b-422f-af97-b86d7a4e0b3c",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $input.first().json;\nlet shortlist = t.shortlist;\ntry {\n  if (typeof shortlist === 'string') shortlist = JSON.parse(shortlist || '[]');\n} catch (e) { shortlist = []; }\nconst list = Array.isArray(shortlist) ? shortlist : [];\nlet profession = (t.profession || '').trim();\nif (!profession && list[0]) profession = list[0].profession || list[0].title || list[0];\n\nlet compiled_context = (t.plan_context || t.compiled_context || t.complited_context || '').trim();\nconst fb = (t.user_feedback || '').trim();\nif (fb) compiled_context += (compiled_context ? '\\n\\n' : '') + 'Сообщение ученика сейчас: ' + fb;\n\nreturn {\n  student_id: t.student_id,\n  action: (t.action || 'list').toLowerCase(),\n  profession,\n  compiled_context,\n  shortlist: list,\n  user_feedback: fb,\n};"
+      },
+      "id": "7cfd8efc-048c-494d-9732-122cbd19055a",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare').first().json.action }}",
+                    "rightValue": "regenerate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "regenerate"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "90f1dde2-111b-42c6-b15e-a8df3f4aa492",
+      "name": "Route action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "plan_steps",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "ca6228b0-4a56-4d67-81df-907033617f43",
+      "name": "Delete plan steps (regen)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        112
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Создай РОВНО 3 шага персонального роадмапа для подростка 14-18 лет.\n\nПрофессия-фокус: {{ $('Prepare').first().json.profession || 'из shortlist' }}\nШорт-лист: {{ JSON.stringify($('Prepare').first().json.shortlist) }}\nПожелания: {{ $('Prepare').first().json.user_feedback || 'нет' }}\n\nКаждый шаг — конкретный маршрут, не абстракция.\nВ description (4-6 предложений, русский) ОБЯЗАТЕЛЬНО:\n1) первое действие сегодня (30-90 мин);\n2) 1-2 именованных ресурса (конкретные названия курсов, каналов, сайтов, подбирая их под конкретную профессию — используй tool search_resources чтобы проверить, что конкретное название курса/программы реально существует и актуально, прежде чем называть его);\n3) альтернатива если не зайдёт;\n4) зачем этот шаг сейчас.\n\ntitle — до 55 символов. ЗАПРЕЩЕНО без названий: «изучи основы», «пройди курс», «попрактикуйся».\nГоризонты: ровно 1×now, 1×month, 1×admission.\ndue_days_from_now: now 3-7, month 30-45, admission 120-180.\n\nОтветь ТОЛЬКО JSON без markdown, без пояснений до или после:\n{\"steps\":[{\"horizon\":\"now|month|admission\",\"title\":\"...\",\"description\":\"...\",\"resources\":[\"опционально\"],\"due_days_from_now\":7,\"source_profession\":\"...\"}]}",
+        "options": {
+          "systemMessage": "=Ты карьерный навигатор для школьника 14-18 в РФ. Роадмап = куда идти, чем заняться сегодня, какими материалами, какие альтернативы. Как умный старший друг, не как HR.\n\nПрофиль (интересы, баллы, проба, город — используй всё релевантное):\n{{ $('Prepare').first().json.compiled_context }}\n\nСтрого следуй фокусу-профессии выше — не привязывай шаги к другой профессии, если она не указана явно.\nЕсли в профиле есть итог профпробы — следующий шаг now должен опираться на выявленные навыки/реакцию.\nЕсли есть баллы ЕГЭ — шаг admission привяжи к реалистичным вузам/СПО, без вымышленных проходных.\nЗАПРЕЩЕНО: «изучи основы», «пройди курс», «развивай навыки» без конкретных названий.\n\nУ тебя есть tool search_resources — используй его, когда собираешься назвать конкретное название курса, программы или менее очевидного ресурса, чтобы убедиться что он реально существует и актуален. Общеизвестные платформы (Stepik, hh.ru, YouTube, Coursera, Habr) называть можно без проверки. Не увлекайся поиском — 1-2 вызова достаточно, дальше формулируй финальный ответ."
+        }
+      },
+      "id": "105c8044-139d-4526-8a26-7af9645b4633",
+      "name": "Generate steps LLM (regen)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "id": "f6f4085d-6d7d-4c04-a57d-cdf8063c0f5e",
+      "name": "Anthropic gen (regen)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Найди в интернете реальные, актуальные курсы, платформы или программы подготовки для конкретной профессии. Используй перед тем как назвать в шаге роадмапа конкретное название курса/программы (не нужен для общеизвестных платформ типа Stepik, hh.ru, YouTube, Coursera — их можно называть без проверки, проверяй именно конкретные названия курсов/программ). Используй экономно, максимум 1-2 раза за один вызов.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ api_key: $vars.tavilyApiKey, query: $fromAI('query', 'Поисковый запрос на русском: конкретный курс, платформа, программа подготовки или ресурс для профессии'), search_depth: 'basic', include_answer: true, max_results: 5 }) }}",
+        "options": {}
+      },
+      "id": "aa63fa55-e80a-454c-a5cc-dd2cd6110f8d",
+      "name": "search_resources (regen)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst prof = prep.profession || 'карьера';\nlet raw = $input.first().json.output ?? $input.first().json.text ?? '';\nconst bt = String.fromCharCode(96);\nraw = raw.split(bt + bt + bt + 'json').join('').split(bt + bt + bt).join('').trim();\nlet steps = [];\ntry {\n  const p = JSON.parse(raw.match(/\\{[\\s\\S]*\\}/)?.[0] || raw);\n  steps = p.steps || [];\n} catch (e) {\n  steps = [];\n}\n\nfunction buildDesc(parts) {\n  return parts.filter(Boolean).join(' ');\n}\n\nif (!steps.length) {\n  steps = [\n    {\n      horizon: 'now',\n      title: 'Исследуй рынок профессии: ' + prof,\n      description: buildDesc([\n        'Сегодня: открой hh.ru, вбей название профессии «' + prof + '», прочитай 5 вакансий — выпиши 3 повторяющихся требования или навыка.',\n        'Далее: найди 20-минутный ролик на YouTube типа «один день из жизни — ' + prof + '» на русском.',\n        'Альтернатива: статья на Habr или в блоге по теме профессии.',\n        'Зачем: без картины рынка дальше учиться вслепую.',\n      ]),\n      due_days_from_now: 3,\n      source_profession: prof,\n    },\n    {\n      horizon: 'month',\n      title: 'Выбери и начни обучение',\n      description: buildDesc([\n        'Поищи курс или программу подготовки по названию «' + prof + '» на Stepik, ТСТу или сайте профильного вуза.',\n        'Сделай: зарегистрируйся и пройди вводный раздел.',\n        'Альтернатива: поговори с реальным специалистом о том, с чего он начинал.',\n        'Зачем: без базы дальнейшие шаги будут впустую.',\n      ]),\n      due_days_from_now: 30,\n      source_profession: prof,\n    },\n    {\n      horizon: 'admission',\n      title: 'Примерь вузы/СПО и предметы',\n      description: buildDesc([\n        'Исследуй 3-5 учреждений с программами по названию «' + prof + '» на postupi.online или vuzopedia.ru.',\n        'Сделай: сравни предметы вступительных экзаменов между ними.',\n        'Альтернатива: напиши /university после того как будут баллы ЕГЭ.',\n        'Зачем: план подготовки должен совпадать с реальными вступительными требованиями.',\n      ]),\n      due_days_from_now: 150,\n      source_profession: prof,\n    },\n  ];\n}\n\nconst out = [];\nconst sid = prep.student_id;\nlet order = 0;\nfor (const s of steps.slice(0, 3)) {\n  let description = (s.description || '').trim();\n  if (Array.isArray(s.resources) && s.resources.length) {\n    description += (description ? '\\n' : '') + 'Ресурсы: ' + s.resources.join('; ');\n  }\n  const d = new Date();\n  d.setDate(d.getDate() + (s.due_days_from_now || 14));\n  out.push({\n    json: {\n      student_id: sid,\n      horizon: s.horizon || 'now',\n      title: (s.title || '').slice(0, 120),\n      description,\n      due_date: d.toISOString().slice(0, 10),\n      status: 'pending',\n      source_profession: s.source_profession || prof,\n      sort_order: order++,\n    },\n  });\n}\nif (!out.length) throw new Error('No steps generated');\nreturn out;\n"
+      },
+      "id": "a9160de5-7e45-4d8b-9173-b8d669b1ce8c",
+      "name": "Parse steps to items (regen)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "plan_steps",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $json.student_id }}"
+            },
+            {
+              "fieldId": "horizon",
+              "fieldValue": "={{ $json.horizon }}"
+            },
+            {
+              "fieldId": "title",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "description",
+              "fieldValue": "={{ $json.description }}"
+            },
+            {
+              "fieldId": "due_date",
+              "fieldValue": "={{ $json.due_date }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.status }}"
+            },
+            {
+              "fieldId": "source_profession",
+              "fieldValue": "={{ $json.source_profession }}"
+            },
+            {
+              "fieldId": "sort_order",
+              "fieldValue": "={{ $json.sort_order }}"
+            }
+          ]
+        }
+      },
+      "id": "5bf666f0-1c53-43aa-b025-fb11a62b6de8",
+      "name": "Insert step (regen)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { student_id: $('Prepare').first().json.student_id } }];"
+      },
+      "id": "b9085ca3-4e28-48b0-aa2e-b5e98877ee36",
+      "name": "After all inserts (regen)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "stage",
+              "fieldValue": "plan"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "01848b96-4daf-44c5-80cd-1b137871bda8",
+      "name": "Update journey (regen)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        112
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "plan_steps",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "c57d79d8-993e-47f9-8b98-d36ae73ea31e",
+      "name": "Reload steps (regen)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        112
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function dedupeSteps(items) {\n  const seen = new Set();\n  const out = [];\n  const sorted = [...items].sort((a, b) =>\n    (a.sort_order || 0) - (b.sort_order || 0) ||\n    String(a.created_at || '').localeCompare(String(b.created_at || ''))\n  );\n  for (const s of sorted) {\n    const key = (s.horizon || 'now') + '|' + (s.title || '').trim().toLowerCase();\n    if (seen.has(key)) continue;\n    seen.add(key);\n    out.push(s);\n  }\n  return out;\n}\n\nfunction formatPlanMessage(items, header) {\n  const horizonLabel = {\n    now: '📍 Сейчас (эта неделя)',\n    month: '📅 1-3 месяца',\n    admission: '🎓 До поступления',\n  };\n  const statusIcon = { pending: '⬜', in_progress: '🔄', done: '✅', skipped: '⏭' };\n  const steps = dedupeSteps(items);\n  const byH = { now: [], month: [], admission: [] };\n  for (const s of steps) {\n    const h = s.horizon || 'now';\n    if (!byH[h]) byH[h] = [];\n    byH[h].push(s);\n  }\n  let msg = header + '\\n\\n';\n  for (const h of ['now', 'month', 'admission']) {\n    if (!byH[h] || !byH[h].length) continue;\n    msg += horizonLabel[h] + '\\n';\n    let n = 0;\n    for (const s of byH[h]) {\n      n++;\n      const due = s.due_date ? ' (до ' + s.due_date + ')' : '';\n      msg += '\\n' + n + '. ' + (statusIcon[s.status] || '⬜') + ' ' + s.title + due + '\\n';\n      const desc = (s.description || '').trim();\n      if (desc) msg += desc + '\\n';\n    }\n    msg += '\\n';\n  }\n  msg += 'Напиши «сделал [номер]» или «переделай план» если не зашло.';\n  return msg.trim();\n}\nconst items = $input.all().map(i => i.json).filter(r => r && r.id);\nreturn {\n  ok: true,\n  user_message: formatPlanMessage(items, 'Твой карьерный план'),\n  steps: dedupeSteps(items),\n};\n"
+      },
+      "id": "956a6678-afd6-42de-8456-eed6a5ffe247",
+      "name": "Return generated (regen)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "plan_steps",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "80ff1306-47b4-478c-b5f0-8f9f6aaa5310",
+      "name": "Get plan steps",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        496
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function dedupeSteps(items) {\n  const seen = new Set();\n  const out = [];\n  const sorted = [...items].sort((a, b) =>\n    (a.sort_order || 0) - (b.sort_order || 0) ||\n    String(a.created_at || '').localeCompare(String(b.created_at || ''))\n  );\n  for (const s of sorted) {\n    const key = (s.horizon || 'now') + '|' + (s.title || '').trim().toLowerCase();\n    if (seen.has(key)) continue;\n    seen.add(key);\n    out.push(s);\n  }\n  return out;\n}\n\nfunction formatPlanMessage(items, header) {\n  const horizonLabel = {\n    now: '📍 Сейчас (эта неделя)',\n    month: '📅 1-3 месяца',\n    admission: '🎓 До поступления',\n  };\n  const statusIcon = { pending: '⬜', in_progress: '🔄', done: '✅', skipped: '⏭' };\n  const steps = dedupeSteps(items);\n  const byH = { now: [], month: [], admission: [] };\n  for (const s of steps) {\n    const h = s.horizon || 'now';\n    if (!byH[h]) byH[h] = [];\n    byH[h].push(s);\n  }\n  let msg = header + '\\n\\n';\n  for (const h of ['now', 'month', 'admission']) {\n    if (!byH[h] || !byH[h].length) continue;\n    msg += horizonLabel[h] + '\\n';\n    let n = 0;\n    for (const s of byH[h]) {\n      n++;\n      const due = s.due_date ? ' (до ' + s.due_date + ')' : '';\n      msg += '\\n' + n + '. ' + (statusIcon[s.status] || '⬜') + ' ' + s.title + due + '\\n';\n      const desc = (s.description || '').trim();\n      if (desc) msg += desc + '\\n';\n    }\n    msg += '\\n';\n  }\n  msg += 'Напиши «сделал [номер]» или «переделай план» если не зашло.';\n  return msg.trim();\n}\nconst prep = $('Prepare').first().json;\nconst items = $input.all().map(i => i.json).filter(r => r && r.id);\nconst shortlist = Array.isArray(prep.shortlist) ? prep.shortlist : [];\n\nif (prep.action === 'list' || prep.action === 'generate_initial') {\n  if (items.length === 0) {\n    const hasFocus = !!(prep.profession || '').trim() || shortlist.length > 0;\n    if (!hasFocus) {\n      return {\n        ok: false,\n        needs_generate: false,\n        user_message:\n          'Пока не на что опереться для плана. Напиши профессию (например: врач, дизайнер, юрист) или сделай пробу — потом снова /plan.',\n        steps: [],\n      };\n    }\n    return { needs_generate: true, steps: [], student_id: prep.student_id, ...prep };\n  }\n  return {\n    ok: true,\n    needs_generate: false,\n    user_message: formatPlanMessage(items, 'Твой карьерный план'),\n    steps: dedupeSteps(items),\n  };\n}\n\nreturn { ok: false, user_message: 'Unknown action' };\n"
+      },
+      "id": "e93dc5c5-60ba-4fb0-811d-9408be75c4d2",
+      "name": "Format list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needs_generate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "b6839373-0eaa-4387-8583-60ed8989ae3d",
+      "name": "Needs generate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "plan_steps",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "9253562d-3770-416b-802e-b8e818f91f75",
+      "name": "Delete plan steps (initial)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Создай РОВНО 3 шага персонального роадмапа для подростка 14-18 лет.\n\nПрофессия-фокус: {{ $('Prepare').first().json.profession || 'из shortlist' }}\nШорт-лист: {{ JSON.stringify($('Prepare').first().json.shortlist) }}\nПожелания: {{ $('Prepare').first().json.user_feedback || 'нет' }}\n\nКаждый шаг — конкретный маршрут, не абстракция.\nВ description (4-6 предложений, русский) ОБЯЗАТЕЛЬНО:\n1) первое действие сегодня (30-90 мин);\n2) 1-2 именованных ресурса (конкретные названия курсов, каналов, сайтов, подбирая их под конкретную профессию — используй tool search_resources чтобы проверить, что конкретное название курса/программы реально существует и актуально, прежде чем называть его);\n3) альтернатива если не зайдёт;\n4) зачем этот шаг сейчас.\n\ntitle — до 55 символов. ЗАПРЕЩЕНО без названий: «изучи основы», «пройди курс», «попрактикуйся».\nГоризонты: ровно 1×now, 1×month, 1×admission.\ndue_days_from_now: now 3-7, month 30-45, admission 120-180.\n\nОтветь ТОЛЬКО JSON без markdown, без пояснений до или после:\n{\"steps\":[{\"horizon\":\"now|month|admission\",\"title\":\"...\",\"description\":\"...\",\"resources\":[\"опционально\"],\"due_days_from_now\":7,\"source_profession\":\"...\"}]}",
+        "options": {
+          "systemMessage": "=Ты карьерный навигатор для школьника 14-18 в РФ. Роадмап = куда идти, чем заняться сегодня, какими материалами, какие альтернативы. Как умный старший друг, не как HR.\n\nПрофиль (интересы, баллы, проба, город — используй всё релевантное):\n{{ $('Prepare').first().json.compiled_context }}\n\nСтрого следуй фокусу-профессии выше — не привязывай шаги к другой профессии, если она не указана явно.\nЕсли в профиле есть итог профпробы — следующий шаг now должен опираться на выявленные навыки/реакцию.\nЕсли есть баллы ЕГЭ — шаг admission привяжи к реалистичным вузам/СПО, без вымышленных проходных.\nЗАПРЕЩЕНО: «изучи основы», «пройди курс», «развивай навыки» без конкретных названий.\n\nУ тебя есть tool search_resources — используй его, когда собираешься назвать конкретное название курса, программы или менее очевидного ресурса, чтобы убедиться что он реально существует и актуален. Общеизвестные платформы (Stepik, hh.ru, YouTube, Coursera, Habr) называть можно без проверки. Не увлекайся поиском — 1-2 вызова достаточно, дальше формулируй финальный ответ."
+        }
+      },
+      "id": "6812fe84-7979-4c7d-b1c6-f3baa223ab71",
+      "name": "Generate steps LLM (initial)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1696,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "id": "2ee3e5db-960b-4300-8404-b01d7800afd0",
+      "name": "Anthropic gen (initial)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1712,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Найди в интернете реальные, актуальные курсы, платформы или программы подготовки для конкретной профессии. Используй перед тем как назвать в шаге роадмапа конкретное название курса/программы (не нужен для общеизвестных платформ типа Stepik, hh.ru, YouTube, Coursera — их можно называть без проверки, проверяй именно конкретные названия курсов/программ). Используй экономно, максимум 1-2 раза за один вызов.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ api_key: $vars.tavilyApiKey, query: $fromAI('query', 'Поисковый запрос на русском: конкретный курс, платформа, программа подготовки или ресурс для профессии'), search_depth: 'basic', include_answer: true, max_results: 5 }) }}",
+        "options": {}
+      },
+      "id": "b92caaea-f183-4223-bc0e-fb462d80f5bc",
+      "name": "search_resources (initial)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare').first().json;\nconst prof = prep.profession || 'карьера';\nlet raw = $input.first().json.output ?? $input.first().json.text ?? '';\nconst bt = String.fromCharCode(96);\nraw = raw.split(bt + bt + bt + 'json').join('').split(bt + bt + bt).join('').trim();\nlet steps = [];\ntry {\n  const p = JSON.parse(raw.match(/\\{[\\s\\S]*\\}/)?.[0] || raw);\n  steps = p.steps || [];\n} catch (e) {\n  steps = [];\n}\n\nfunction buildDesc(parts) {\n  return parts.filter(Boolean).join(' ');\n}\n\nif (!steps.length) {\n  steps = [\n    {\n      horizon: 'now',\n      title: 'Исследуй рынок профессии: ' + prof,\n      description: buildDesc([\n        'Сегодня: открой hh.ru, вбей название профессии «' + prof + '», прочитай 5 вакансий — выпиши 3 повторяющихся требования или навыка.',\n        'Далее: найди 20-минутный ролик на YouTube типа «один день из жизни — ' + prof + '» на русском.',\n        'Альтернатива: статья на Habr или в блоге по теме профессии.',\n        'Зачем: без картины рынка дальше учиться вслепую.',\n      ]),\n      due_days_from_now: 3,\n      source_profession: prof,\n    },\n    {\n      horizon: 'month',\n      title: 'Выбери и начни обучение',\n      description: buildDesc([\n        'Поищи курс или программу подготовки по названию «' + prof + '» на Stepik, ТСТу или сайте профильного вуза.',\n        'Сделай: зарегистрируйся и пройди вводный раздел.',\n        'Альтернатива: поговори с реальным специалистом о том, с чего он начинал.',\n        'Зачем: без базы дальнейшие шаги будут впустую.',\n      ]),\n      due_days_from_now: 30,\n      source_profession: prof,\n    },\n    {\n      horizon: 'admission',\n      title: 'Примерь вузы/СПО и предметы',\n      description: buildDesc([\n        'Исследуй 3-5 учреждений с программами по названию «' + prof + '» на postupi.online или vuzopedia.ru.',\n        'Сделай: сравни предметы вступительных экзаменов между ними.',\n        'Альтернатива: напиши /university после того как будут баллы ЕГЭ.',\n        'Зачем: план подготовки должен совпадать с реальными вступительными требованиями.',\n      ]),\n      due_days_from_now: 150,\n      source_profession: prof,\n    },\n  ];\n}\n\nconst out = [];\nconst sid = prep.student_id;\nlet order = 0;\nfor (const s of steps.slice(0, 3)) {\n  let description = (s.description || '').trim();\n  if (Array.isArray(s.resources) && s.resources.length) {\n    description += (description ? '\\n' : '') + 'Ресурсы: ' + s.resources.join('; ');\n  }\n  const d = new Date();\n  d.setDate(d.getDate() + (s.due_days_from_now || 14));\n  out.push({\n    json: {\n      student_id: sid,\n      horizon: s.horizon || 'now',\n      title: (s.title || '').slice(0, 120),\n      description,\n      due_date: d.toISOString().slice(0, 10),\n      status: 'pending',\n      source_profession: s.source_profession || prof,\n      sort_order: order++,\n    },\n  });\n}\nif (!out.length) throw new Error('No steps generated');\nreturn out;\n"
+      },
+      "id": "7c06ac35-16a5-490c-b8f6-849d7f5d4dbe",
+      "name": "Parse steps to items (initial)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "plan_steps",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $json.student_id }}"
+            },
+            {
+              "fieldId": "horizon",
+              "fieldValue": "={{ $json.horizon }}"
+            },
+            {
+              "fieldId": "title",
+              "fieldValue": "={{ $json.title }}"
+            },
+            {
+              "fieldId": "description",
+              "fieldValue": "={{ $json.description }}"
+            },
+            {
+              "fieldId": "due_date",
+              "fieldValue": "={{ $json.due_date }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.status }}"
+            },
+            {
+              "fieldId": "source_profession",
+              "fieldValue": "={{ $json.source_profession }}"
+            },
+            {
+              "fieldId": "sort_order",
+              "fieldValue": "={{ $json.sort_order }}"
+            }
+          ]
+        }
+      },
+      "id": "9121c29a-dd11-4e8d-9dfd-4d579a295d17",
+      "name": "Insert step (initial)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { student_id: $('Prepare').first().json.student_id } }];"
+      },
+      "id": "6c4b3d62-2acf-4e65-b013-5e4260d98e72",
+      "name": "After all inserts (initial)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "stage",
+              "fieldValue": "plan"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "957af153-f6ad-434d-a444-5d815da4c733",
+      "name": "Update journey (initial)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "plan_steps",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "d03f1537-1d7b-4a9b-b57a-b6171b616fba",
+      "name": "Reload steps (initial)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function dedupeSteps(items) {\n  const seen = new Set();\n  const out = [];\n  const sorted = [...items].sort((a, b) =>\n    (a.sort_order || 0) - (b.sort_order || 0) ||\n    String(a.created_at || '').localeCompare(String(b.created_at || ''))\n  );\n  for (const s of sorted) {\n    const key = (s.horizon || 'now') + '|' + (s.title || '').trim().toLowerCase();\n    if (seen.has(key)) continue;\n    seen.add(key);\n    out.push(s);\n  }\n  return out;\n}\n\nfunction formatPlanMessage(items, header) {\n  const horizonLabel = {\n    now: '📍 Сейчас (эта неделя)',\n    month: '📅 1-3 месяца',\n    admission: '🎓 До поступления',\n  };\n  const statusIcon = { pending: '⬜', in_progress: '🔄', done: '✅', skipped: '⏭' };\n  const steps = dedupeSteps(items);\n  const byH = { now: [], month: [], admission: [] };\n  for (const s of steps) {\n    const h = s.horizon || 'now';\n    if (!byH[h]) byH[h] = [];\n    byH[h].push(s);\n  }\n  let msg = header + '\\n\\n';\n  for (const h of ['now', 'month', 'admission']) {\n    if (!byH[h] || !byH[h].length) continue;\n    msg += horizonLabel[h] + '\\n';\n    let n = 0;\n    for (const s of byH[h]) {\n      n++;\n      const due = s.due_date ? ' (до ' + s.due_date + ')' : '';\n      msg += '\\n' + n + '. ' + (statusIcon[s.status] || '⬜') + ' ' + s.title + due + '\\n';\n      const desc = (s.description || '').trim();\n      if (desc) msg += desc + '\\n';\n    }\n    msg += '\\n';\n  }\n  msg += 'Напиши «сделал [номер]» или «переделай план» если не зашло.';\n  return msg.trim();\n}\nconst items = $input.all().map(i => i.json).filter(r => r && r.id);\nreturn {\n  ok: true,\n  user_message: formatPlanMessage(items, 'Твой карьерный план'),\n  steps: dedupeSteps(items),\n};\n"
+      },
+      "id": "8240a88d-ce48-4e23-9df3-7ffa14f1a7d7",
+      "name": "Return generated (initial)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "id": "86d5bf9e-d3a8-4f79-85cd-7207f025ef22",
+      "name": "Return list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        592
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Route action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route action": {
+      "main": [
+        [
+          {
+            "node": "Delete plan steps (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get plan steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete plan steps (regen)": {
+      "main": [
+        [
+          {
+            "node": "Generate steps LLM (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate steps LLM (regen)": {
+      "main": [
+        [
+          {
+            "node": "Parse steps to items (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic gen (regen)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate steps LLM (regen)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_resources (regen)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Generate steps LLM (regen)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse steps to items (regen)": {
+      "main": [
+        [
+          {
+            "node": "Insert step (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert step (regen)": {
+      "main": [
+        [
+          {
+            "node": "After all inserts (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "After all inserts (regen)": {
+      "main": [
+        [
+          {
+            "node": "Update journey (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update journey (regen)": {
+      "main": [
+        [
+          {
+            "node": "Reload steps (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reload steps (regen)": {
+      "main": [
+        [
+          {
+            "node": "Return generated (regen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get plan steps": {
+      "main": [
+        [
+          {
+            "node": "Format list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format list": {
+      "main": [
+        [
+          {
+            "node": "Needs generate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs generate?": {
+      "main": [
+        [
+          {
+            "node": "Delete plan steps (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete plan steps (initial)": {
+      "main": [
+        [
+          {
+            "node": "Generate steps LLM (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate steps LLM (initial)": {
+      "main": [
+        [
+          {
+            "node": "Parse steps to items (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic gen (initial)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate steps LLM (initial)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_resources (initial)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Generate steps LLM (initial)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse steps to items (initial)": {
+      "main": [
+        [
+          {
+            "node": "Insert step (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert step (initial)": {
+      "main": [
+        [
+          {
+            "node": "After all inserts (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "After all inserts (initial)": {
+      "main": [
+        [
+          {
+            "node": "Update journey (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update journey (initial)": {
+      "main": [
+        [
+          {
+            "node": "Reload steps (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reload steps (initial)": {
+      "main": [
+        [
+          {
+            "node": "Return generated (initial)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Add Tavily-grounded search tool to progress agent's roadmap generation agent",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

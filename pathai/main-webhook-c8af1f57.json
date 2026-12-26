@@ -1,0 +1,2433 @@
+{
+  "id": "c8af1f57520c908f",
+  "name": "Main Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "id": "9f5696a6-46d1-46c3-8b63-b433b364f24e",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        1824
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst message = data.message;\nconst callback = data.callback_query;\nreturn {\n  telegram_id: message?.from?.id || callback?.from?.id,\n  chat_id: message?.chat?.id || callback?.message?.chat?.id,\n  text: message?.text || callback?.data || '',\n  language: message?.from?.language_code || 'ru',\n  is_callback: !!callback,\n  first_name: message?.from?.first_name || callback?.from?.first_name || '',\n  message_id: data.message.message_id || callback?.message?.message_id || null,\n  callback_query_id: callback?.id || null,\n  reply_to_text: message?.reply_to_message?.text || null,\n};"
+      },
+      "id": "277d2950-c20d-4b07-aaee-c9f346c40330",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        1824
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_id",
+              "keyValue": "={{ $json.telegram_id }}"
+            }
+          ]
+        }
+      },
+      "id": "d03cfd5b-ef7e-4453-8a1b-e1d5b5ad96bb",
+      "name": "Get User",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1824
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "adult_note_progress",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "author_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "df4a3381-beee-4380-8bbc-ed9bb35a3eca",
+      "name": "Get adult progress",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1824
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const user = $('Get User').first().json;\nconst text = $('Prepare Data').first().json.text;\nconst message_id = $('Prepare Data').first().json.message_id;\nconst callback_query_id = $('Prepare Data').first().json.callback_query_id;\n\nif (!user.id) return { action: 'create_user' };\n\nif (user.role === 'parent' && user.awaiting_input === 'parent_link_code' && !text.startsWith('/')) {\n  return { action: 'parent_link_code_input', link_code: text.trim() };\n}\n\nif ((user.role === 'parent' || user.role === 'teacher') && text !== '/changerole') {\n  const adultProgress = $('Get adult progress').first().json || {};\n  const hasAdultProgress = !!adultProgress.id;\n  const isStart = text === '/start';\n  const isAboutCmd = /^\\/about(child|class|student)\\b/i.test(text.trim());\n  const isCallbackPick = text.startsWith('aboutstudent_pick:') || text.startsWith('ao:');\n\n  if (hasAdultProgress && !isStart) {\n    return { action: 'adult_onboarding_check', is_start: false, command: '', callback_data: isCallbackPick ? text : '' };\n  }\n  if (isStart && hasAdultProgress) {\n    return { action: 'adult_onboarding_check', is_start: true, command: '', callback_data: '' };\n  }\n  if (isAboutCmd) {\n    const cmd = text.trim().slice(1).split(/\\s/)[0];\n    return { action: 'adult_onboarding_check', is_start: false, command: cmd, callback_data: '' };\n  }\n  if (isCallbackPick) {\n    return { action: 'adult_onboarding_check', is_start: false, command: '', callback_data: text };\n  }\n}\n\nif (text.startsWith('role:')) {\n  return { action: 'set_role', role: text.split(':')[1] };\n}\n\nif (text.startsWith('ob:') && !text.endsWith(':done')) {\n  const parts = text.split(':');\n  const step = parts[1];\n  const value = parts[2];\n  if (['3','4','5','7','8','10','14'].includes(step)) {\n    return { action: 'onboarding_multiselect', step: parseInt(step), value, answer: text, message_id, callback_query_id };\n  }\n}\n\nif (text.startsWith('ob:') && text.endsWith(':done')) {\n  return { action: 'continue_onboarding', answer: text, message_id };\n}\n\nif (text.startsWith('ob:')) {\n  return { action: 'continue_onboarding', answer: text, message_id };\n}\n\nif (text === '/start') {\n  if (!user.role) return { action: 'show_role_selection' };\n  if (!user.onboarded && user.role === 'student') return { action: 'continue_onboarding', answer: null };\n  return { action: 'show_main_menu' };\n}\n\nif (text === 'start_onboarding') {\n  if (!user.role) return { action: 'show_role_selection' };\n  return { action: 'continue_onboarding', answer: null };\n}\n\nif (text === '/help' || text === 'show_help') return { action: 'show_help' };\nif (text === '/restart')              return { action: 'confirm_restart' };\nif (text === 'confirm_restart:yes')   return { action: 'reset_onboarding' };\nif (text === 'confirm_restart:no')    return { action: 'cancel_action' };\nif (text === '/changerole')           return { action: 'confirm_role_change' };\nif (text === 'confirm_role_change:yes') return { action: 'reset_user' };\nif (text === 'confirm_role_change:no') return { action: 'cancel_action' };\n\nif (!user.role) return { action: 'show_role_selection' };\n\nif (!user.onboarded && user.role === 'student') return { action: 'continue_onboarding', answer: text, message_id };\n\nif (text.startsWith('consent:')) {\n  const parts = text.split(':');\n  return { action: 'adult_notes_consent', consent_role: parts[1], consent_decision: parts[2] };\n}\n\nif (text.startsWith('priv:')) return { action: 'privacy_toggle', field: text.slice(5) };\nif (text === '/inviteparent') return { action: 'inviteparent' };\nif (text === '/plan')       return { action: 'show_plan' };\nif (text === '/saved')      return { action: 'show_saved' };\nif (text === '/share')      return { action: 'show_privacy' };\nif (text === '/university') return { action: 'show_university' };\nif (text === '/probe' || text.startsWith('/probe ')) {\n  return { action: 'request_probe', probe_profession_arg: text.replace(/^\\/probe\\s*/i, '').trim() };\n}\n\nif (text === '/joinclass' || text.startsWith('/joinclass')) {\n  if (user.role !== 'student') return { action: 'command_hint', hint: 'joinclass_not_student' };\n  const code = text.replace(/^\\/joinclass\\s*/i, '').trim();\n  if (!code) return { action: 'command_hint', hint: 'joinclass_usage' };\n  return { action: 'join_class', class_code: code };\n}\nif (text === '/link' || text.startsWith('/link')) {\n  if (user.role !== 'parent') return { action: 'command_hint', hint: 'link_not_parent' };\n  const code = text.replace(/^\\/link\\s*/i, '').trim();\n  if (!code) return { action: 'command_hint', hint: 'link_usage' };\n  return { action: 'parent_link', link_code: code };\n}\n\nconst _textLow = String(text || '').toLowerCase();\nif (user.role === 'student' && user.onboarded) {\n  if (/давай построим план|план обучения и роадмап|построим план|составь роадмап|карьерный план и роадмап/i.test(_textLow)) return { action: 'show_plan' };\n  if (/куда я смогу поступить|куда смогу поступить|куда поступить|анализ поступ/i.test(_textLow)) return { action: 'show_university' };\n}\n\nif (user.role === 'student') return { action: 'student_flow' };\nif (user.role === 'teacher') {\n  if (text === '/createclass') return { action: 'command_hint', hint: 'createclass_usage' };\n  if (text.startsWith('/createclass ')) return { action: 'teacher_createclass', class_name: text.slice(13).trim() };\n  if (text === '/class') return { action: 'teacher_class' };\n  if (text === '/help' || text === 'show_help') return { action: 'show_help' };\n  if (text === '/start') return { action: 'show_main_menu' };\n  return { action: 'teacher_help' };\n}\nif (user.role === 'parent') {\n  if (text === '/child') return { action: 'parent_child' };\n  if (text === '/help' || text === 'show_help') return { action: 'show_help' };\n  if (text === '/start') return { action: 'show_main_menu' };\n  return { action: 'parent_help' };\n}"
+      },
+      "id": "339970c2-0d98-4a13-8461-46bae4c779aa",
+      "name": "Normalizing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        1824
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Prepare Data').first().json.callback_query_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "3e296b0b-5a2e-40ba-b7e3-32bae6a2a1b8",
+      "name": "Has callback?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        1824
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/answerCallbackQuery",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"callback_query_id\": \"{{ $('Prepare Data').first().json.callback_query_id }}\"\n}",
+        "options": {}
+      },
+      "id": "b1ede084-3449-487a-8d0c-9484f9f80c19",
+      "name": "answer Callback Query",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        1760
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "create_user",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8984c239-0ce1-42e8-bac6-3018224a0e01"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create_user"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "645ee725-2550-4a9f-9719-3547e696f48e",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_role_selection",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_role_selection"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3aa55a48-7423-4b7e-99e9-02aa24bcfad8",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "continue_onboarding",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "continue_onboarding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4d516a28-0927-4f1c-b785-a44e8d3178a2",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_main_menu",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_main_menu"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5d91a3b2-ef33-469a-b08a-d50c1404fc4d",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "confirm_role_change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_role_change"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "77425f24-7108-4892-9eed-e8c730d724e6",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "reset_user",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reset_user"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8b9725eb-4a75-414c-adfa-28ae10928bf3",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "student_flow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "student_flow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9ce9fb78-ebda-424b-a40e-702a0f63d62e",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "teacher_flow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "teacher_flow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2750992f-e83a-4a14-a4f2-4cd9abd02c48",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "parent_flow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "parent_flow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bfdb2a67-89cf-4c61-ac0b-4a75b9b8ec8c",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "set_role",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "set_role"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8d294e5f-0697-45f9-bafd-8d2755a6b32d",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "onboarding_multiselect",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "onboarding_multiselect"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8a6afe38-c1e1-401e-b022-696dcd4ad6d2",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6824c09c-6315-4ec6-93f1-c73985a2c288",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "confirm_restart",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_restart"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "42fb3b57-3e54-4db3-8eb1-d0d1e7a528b2",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "reset_onboarding",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reset_onboarding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aa000001-aaaa-aaaa-aaaa-000000000001",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "cancel_action",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancel_action"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aa000002-aaaa-aaaa-aaaa-000000000002",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_plan",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_plan"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aa000003-aaaa-aaaa-aaaa-000000000003",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_saved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_saved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aa000004-aaaa-aaaa-aaaa-000000000004",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_privacy",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_privacy"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aa000005-aaaa-aaaa-aaaa-000000000005",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "show_university",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "show_university"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-001",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "privacy_toggle",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "privacy_toggle"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-002",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "inviteparent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "inviteparent"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-003",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "join_class",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "join_class"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-004",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "parent_link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "parent_link"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-005",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "parent_child",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "parent_child"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-006",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "parent_help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "parent_help"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-007",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "teacher_createclass",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "teacher_createclass"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-008",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "teacher_class",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "teacher_class"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p2-009",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "teacher_help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "teacher_help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6058193f-614f-43a2-9d09-0e68ba0a82d9",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "command_hint",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "command_hint"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p3-001",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "request_probe",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "request_probe"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p4-001",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "adult_onboarding_check",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "adult_onboarding_check"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "id": "p5-001",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "adult_notes_consent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "adult_notes_consent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f0755ed1-0131-43e6-8e51-82f5b1b036bc",
+                    "leftValue": "={{ $('Normalizing').first().json.action }}",
+                    "rightValue": "parent_link_code_input",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "parent_link_code_input"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d4846e5e-2f4b-4d02-a9fc-f4b01b623893",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "c46cf2ef186edbe2",
+          "cachedResultName": "The Apprentice — Identity & Role Flow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "={{ $('Normalizing').first().json.action }}",
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "telegram_id": "={{ $('Prepare Data').first().json.telegram_id }}",
+            "first_name": "={{ $('Prepare Data').first().json.first_name }}",
+            "role": "={{ $('Normalizing').first().json.role || '' }}",
+            "language": "={{ $('Prepare Data').first().json.language }}",
+            "answer": "={{ $('Normalizing').first().json.answer ?? null }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a0065db7-66f6-48b2-8d02-2376de3b1dd4",
+      "name": "Call Identity Flow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "3bd145ee0d33639b",
+          "cachedResultName": "The Apprentice — Student onboarding"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "answer": "={{ $('Normalizing').first().json.answer ?? null }}",
+            "telegram_id": "={{ $('Prepare Data').first().json.telegram_id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "429067ee-25d7-4d11-93b9-624e3d543cd1",
+      "name": "Call Onboarding Continue",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Data').first().json.chat_id }}",
+        "text": "Вот что я умею 🎯\n\nИсследовать профессии\nПросто напиши название — расскажу что делает специалист, как туда попасть и подходит ли тебе.\n\nСтроить роадмап\n/plan — твой персональный план с шагами и дедлайнами. Обновляется по мере нашего разговора.\n\nАнализ поступления\n/university — куда ты уже можешь поступить по баллам ЕГЭ и куда попадёшь если подтянуться.\n\nПопробовать профессию\n/probe — получишь реальное задание чтобы почувствовать профессию изнутри (или просто напиши «дай задание по [профессия]»).\n\nПоддержка\nЕсли сложно выбрать, давят родители или просто не знаешь с чего начать — пиши как есть.\n\nСохранённые профессии\n/saved — список профессий которые ты исследовал.\n\nНастройки приватности\n/share — что видят учитель и родитель.\n\nПерепройти онбординг\n/restart — обновить свой профиль.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Мой план",
+                    "additionalFields": {
+                      "callback_data": "/plan"
+                    }
+                  },
+                  {
+                    "text": "🎓 Анализ поступления",
+                    "additionalFields": {
+                      "callback_data": "/university"
+                    }
+                  },
+                  {
+                    "text": "⚙️ Приватность",
+                    "additionalFields": {
+                      "callback_data": "/share"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "95390d86-6bf8-477d-a756-4a16396ee5fb",
+      "name": "send info",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2aae9246e5e5a3b8",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/2aae9246e5e5a3b8",
+          "cachedResultName": "The Apprentice — orchestrator agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "telegram_id": "={{ $('Prepare Data').first().json.telegram_id }}",
+            "text": "={{ $('Prepare Data').first().json.text }}",
+            "intent": "={{ $('Normalizing').first().json.intent || '' }}",
+            "reply_to_text": "={{ $('Prepare Data').first().json.reply_to_text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "telegram_id",
+              "displayName": "telegram_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "reply_to_text",
+              "displayName": "reply_to_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "5354014e-99cb-427f-ba36-8680530d038b",
+      "name": "Call Orchestrator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Data').first().json.chat_id }}",
+        "text": "👩‍🏫 Команды для учителя:\n\n/createclass 11А — создать класс и получить код\n/class — пульс класса (анонимная статистика)\n/aboutclass — рассказать про общую динамику класса\n/aboutstudent — заметка про конкретного ученика\n/help — справка",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "15ea4431-18e5-4a8e-8e3e-bf8d5080a772",
+      "name": "Send teacher help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Data').first().json.chat_id }}",
+        "text": "👨‍👩‍👦 Команды для родителя:\n\n/link КОД — привязать ребёнка (код от /inviteparent у ребёнка)\n/child — сводка (только то, что ребёнок разрешил)\n/aboutchild — рассказать о ребёнке для точнее советов\n/help — справка",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "252a90d1-c62b-43a0-a8d0-78489fde1dba",
+      "name": "Send parent help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/append_onboarding_answer",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_user_id\": \"{{ $('Get User').first().json.id }}\",\n  \"p_step\": {{ $('Normalizing').first().json.step }},\n  \"p_value\": \"{{ $('Normalizing').first().json.value }}\"\n}",
+        "options": {}
+      },
+      "id": "da7da133-0208-43a3-8846-587132706610",
+      "name": "multiselect save",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2064,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "190f7878-2e58-4edd-ac5b-f4ef08a9785e",
+      "name": "get selections",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        1168
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const step             = $('Normalizing').first().json.step;\nconst chat_id          = $('Prepare Data').first().json.chat_id;\nconst message_id       = $('Normalizing').first().json.message_id;\nconst callback_query_id= $('Normalizing').first().json.callback_query_id;\nconst student = $('get selections').first().json;\nlet answers = {};\ntry { const raw = student.onboarding_answers; answers = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {}; } catch(e) { answers = {}; }\nconst selected = answers['step_' + step] || [];\nconst defs = {\n  3:  [['Русский язык и литература','russian'],['Математика, информатика','math_cs'],['Иностранные языки','languages'],['Естественные науки','science'],['История, обществознание, право','social'],['Творческие дисциплины','arts'],['Технология, труд, инженерия','tech'],['Физкультура, спорт','sport'],['Трудно выделить что-то одно','unsure']],\n  4:  [['Общаться, находить общий язык','communication'],['Придумывать новое, генерировать идеи','creative'],['Организовывать людей и процессы','organizing'],['Считать, анализировать, работать с данными','analytics'],['Работать руками: мастерить, чинить','hands'],['Слушать и поддерживать, заботиться','caring'],['Выступать перед аудиторией','performing'],['Творчески выражать мысли','expression'],['Упорство в спорте, движении','sport']],\n  5:  [['Читать, узнавать новое','learning'],['Создавать: рисовать, программировать','creating'],['Играть (компьютерные, настольные игры)','gaming'],['Общаться с друзьями','socializing'],['Гулять, быть на природе, спорт','outdoor'],['Смотреть кино, слушать музыку','media'],['Помогать другим, волонтёрить','volunteering']],\n  7:  [['Организатор: распределяю задачи','organizer'],['Генератор идей: придумываю нестандартное','ideas'],['Надёжный исполнитель: довожу до результата','executor'],['Миротворец: слежу за атмосферой','peacemaker'],['Вдохновитель: поддерживаю и заряжаю','inspirer'],['Независимый эксперт: делаю своё отдельно','expert'],['Предпочитаю работать один(а)','solo']],\n  8:  [['Высокая зарплата и стабильность','money'],['Интересные задачи которые не надоедают','interesting'],['Помогать людям, вносить вклад','help'],['Творчество, самовыражение, свобода','creative'],['Карьерный рост, признание, влияние','career'],['Свободный график, независимость','freedom'],['Тёплый, дружный коллектив','team'],['Баланс работы и личной жизни','balance']],\n  10: [['Исследовать, анализировать, искать закономерности','research'],['Создавать — от идеи до готового продукта','create'],['Помогать, обучать, лечить, консультировать','help'],['Управлять, координировать, улучшать','manage'],['Работать руками, создавать материальное','hands'],['Выступать, вдохновлять, работать с аудиторией','perform']],\n  14: [['Лучше узнать свои сильные стороны','strengths'],['Увидеть профессии которые мне подходят','find_professions'],['Разобраться что для меня важно в работе','values'],['Узнать о современных востребованных профессиях','modern'],['Исследовать возможности без конкретной цели','explore'],['Помощь с выбором предметов или вуза','university']],\n};\nconst buttons = defs[step] || [];\nconst inline_keyboard = buttons.map(([label, value]) => ([{ text: (selected.includes(value) ? '✅ ' : '☐ ') + label, callback_data: 'ob:' + step + ':' + value }]));\ninline_keyboard.push([{ text: selected.length > 0 ? '✅ Готово (' + selected.length + ' выбрано)' : '— Готово —', callback_data: 'ob:' + step + ':done' }]);\nreturn { chat_id, message_id, callback_query_id, inline_keyboard, selected_count: selected.length };"
+      },
+      "id": "7fe3fe47-22b0-49e9-bdf5-826673db3a56",
+      "name": "build keyboard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/answerCallbackQuery",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"callback_query_id\": \"{{ $('build keyboard').first().json.callback_query_id }}\",\n  \"text\": \"Выбрано: {{ $('build keyboard').first().json.selected_count }}\"\n}",
+        "options": {}
+      },
+      "id": "5f5ac3e8-ac6f-47cb-95ba-f715dc8f4e25",
+      "name": "answer callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2736,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/editMessageReplyMarkup",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('build keyboard').first().json.chat_id, message_id: $('build keyboard').first().json.message_id, reply_markup: { inline_keyboard: $('build keyboard').first().json.inline_keyboard } }) }}",
+        "options": {}
+      },
+      "id": "dc1adf9c-5f6d-41d4-b59f-60982d8dec58",
+      "name": "edit keyboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        1168
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "a199e712c07c3be5",
+          "cachedResultName": "The Apprentice — student_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "plan"
+          }
+        },
+        "options": {}
+      },
+      "id": "e5daa073-6267-48ab-90d9-673f52e82c89",
+      "name": "Call student commands plan",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "a199e712c07c3be5",
+          "cachedResultName": "The Apprentice — student_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "saved"
+          }
+        },
+        "options": {}
+      },
+      "id": "62a40508-bfce-4b95-b0d5-739ab31fde47",
+      "name": "Call student commands saved",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "ddcdee8e4578447c",
+          "cachedResultName": "The Apprentice — privacy_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "={{ $('Normalizing').first().json.action === 'privacy_toggle' ? 'toggle' : ($('Normalizing').first().json.action === 'inviteparent' ? 'inviteparent' : 'panel') }}",
+            "field": "={{ $('Normalizing').first().json.field || '' }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id || null }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "5ef97075-0621-44fe-80d8-7069b04273d8",
+      "name": "Call privacy commands",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        1744
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "838aa268-85fc-4b83-be56-7bc5b64bc393",
+      "name": "Get focus for university",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        1936
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "c1e8b8e0-ee7b-466d-926d-7285573cc661",
+      "name": "Get plan for university",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        1936
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5c080198ab8f3bf3",
+          "cachedResultName": "The Apprentice — university agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "scores_text": "={{ $('Normalizing').first().json.scores_text || '' }}",
+            "action": "analyze",
+            "profession": "={{ ($('Get focus for university').first().json.current_focus_profession || '').trim() || (() => { let sl = $('Get plan for university').first().json.shortlist; try { sl = typeof sl === 'string' ? JSON.parse(sl || '[]') : (sl || []); } catch(e) { sl = []; } return sl[0] ? (sl[0].profession || sl[0].title || sl[0]) : ''; })() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "89d298b6-f697-4fde-816b-054337813f66",
+      "name": "Call university commands",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2512,
+        1936
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst res = items.find(r => r.user_message) || items[items.length - 1] || {};\nlet msg = (res.user_message || res.advisor_message || '').trim();\nif (!msg) msg = 'Не удалось получить анализ. Напиши /university или укажи баллы ЕГЭ.';\nreturn { text: msg, chat_id: $('Prepare Data').first().json.chat_id };"
+      },
+      "id": "14f9cc99-dd8f-4126-9ebe-36951f8d9eb7",
+      "name": "University reply to text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2736,
+        1936
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "3ecc6093-b158-4bb9-b868-3683b05dc7c8",
+      "name": "Send university reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2960,
+        1936
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "a199e712c07c3be5",
+          "cachedResultName": "The Apprentice — student_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "joinclass",
+            "class_code": "={{ $('Normalizing').first().json.class_code }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "bcb4fae2-cf9e-4442-9222-b792ae57d310",
+      "name": "Call student commands joinclass",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        2128
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "90ef544912cf1b78",
+          "cachedResultName": "The Apprentice — parent_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "={{ $('Normalizing').first().json.action === 'parent_link' ? 'link' : 'child' }}",
+            "link_code": "={{ $('Normalizing').first().json.link_code || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "cedd6495-05e6-4d4e-8a0f-be1532d9fdff",
+      "name": "Call parent commands",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        2320
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "449b2912bdf858fc",
+          "cachedResultName": "The Apprentice — parent orchestrator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "text": "={{ $('Prepare Data').first().json.text }}",
+            "reply_to_text": "={{ $('Prepare Data').first().json.reply_to_text }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "45e89ac2-248c-4d40-934d-19d38a5ad782",
+      "name": "Call 'parent orchestrator'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        2512
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "7c7cefa1d81a5fc9",
+          "cachedResultName": "The Apprentice — teacher_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "command": "={{ $('Normalizing').first().json.action === 'teacher_createclass' ? 'createclass' : 'class' }}",
+            "class_name": "={{ $('Normalizing').first().json.class_name || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a0ed2ade-6b71-48a8-b8a2-74634d87922f",
+      "name": "Call teacher commands",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const hint = $('Normalizing').first().json.hint || '';\nconst chatId = $('Prepare Data').first().json.chat_id;\nconst texts = {\n  joinclass_usage: '📚 Вступить в класс\\n\\nФормат:\\n/joinclass CLS-XXXXX\\n\\nКод даёт учитель после /createclass.',\n  joinclass_not_student: '⚠️ /joinclass — только для учеников.\\n\\nЕсли ты родитель — /link PATH-XXXX.\\nЕсли учитель — /createclass 11А.',\n  link_usage: '🔗 Привязать ребёнка\\n\\nФормат:\\n/link PATH-XXXX\\n\\nКод выдаёт ребёнок через /inviteparent в /share.',\n  link_not_parent: '⚠️ /link — только для родителей.\\n\\nСначала выбери роль «Родитель» (/changerole).\\nКод PATH-XXXX ребёнок получает через /inviteparent.',\n  createclass_usage: '👩\\u200D🏫 Создать класс\\n\\nФормат:\\n/createclass 11А\\n\\nПолучишь код CLS-XXXXX для учеников.',\n};\nreturn { chat_id: chatId, text: texts[hint] || '❓ Не понял команду. Напиши /help.' };"
+      },
+      "id": "61ffc5d9-002b-4b68-850b-6d06596bac1f",
+      "name": "Format command hint",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f7526a05-cdc5-496b-a984-caec67beffba",
+      "name": "Send command hint",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2288,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "36603cfe-c179-407e-8151-245b0c723e9f",
+      "name": "Get focus for probe",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        3088
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Get User').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "eb9819cd-a56d-47fa-9f69-824b26b3470b",
+      "name": "Get plan for probe",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        3088
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const arg = ($('Normalizing').first().json.probe_profession_arg || '').trim();\nconst journey = $('Get focus for probe').first().json || {};\nlet shortlist = $('Get plan for probe').first().json.shortlist;\ntry { shortlist = typeof shortlist === 'string' ? JSON.parse(shortlist || '[]') : (shortlist || []); } catch(e) { shortlist = []; }\nconst focus = (journey.current_focus_profession || '').trim();\nconst fromShortlist = shortlist[0] ? (shortlist[0].profession || shortlist[0].title || shortlist[0]) : '';\nconst profession = arg || focus || fromShortlist || '';\nreturn { chat_id: $('Prepare Data').first().json.chat_id, student_id: $('Get User').first().json.id, profession, has_profession: !!profession };"
+      },
+      "id": "324f9cc2-8139-4863-8ee2-f8b7f44d18da",
+      "name": "Resolve probe profession",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        3088
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Resolve probe profession').first().json.has_profession }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "cc7d9857-f607-4d46-99e4-522fa071ecf3",
+      "name": "Probe has profession?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2736,
+        3088
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "6e717f1414eebb92",
+          "cachedResultName": "The Apprentice — probe_coach"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Resolve probe profession').first().json.student_id }}",
+            "action": "assign",
+            "profession": "={{ $('Resolve probe profession').first().json.profession }}",
+            "compiled_context": ""
+          }
+        },
+        "options": {}
+      },
+      "id": "340483b8-6153-4f1d-a403-0aa87d4f75bd",
+      "name": "Call probe commands",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2960,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst res = items.find(r => r.user_message) || items[items.length - 1] || {};\nlet msg = (res.user_message || '').trim();\nif (!msg) msg = 'Не удалось собрать пробу. Напиши /probe [профессия] ещё раз.';\nreturn { chat_id: $('Resolve probe profession').first().json.chat_id, text: msg };"
+      },
+      "id": "d54808d8-e1d1-4754-b177-196458867d1e",
+      "name": "Probe reply to text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3184,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ed2da67d-c329-4ae4-b2ad-a66a92cc18c3",
+      "name": "Send probe reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3408,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Resolve probe profession').first().json.chat_id }}",
+        "text": "🎯 Для пробы нужна профессия. Напиши: /probe [профессия] — например /probe врач.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "45944e5c-af9a-4a7e-9549-e42dc50f1e71",
+      "name": "Ask probe profession",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2960,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1b17efbee02340e2",
+          "cachedResultName": "The Apprentice — adult_onboarding"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Get User').first().json.id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "role": "={{ $('Get User').first().json.role }}",
+            "text": "={{ $('Prepare Data').first().json.text }}",
+            "is_start": "={{ $('Normalizing').first().json.is_start || false }}",
+            "command": "={{ $('Normalizing').first().json.command || '' }}",
+            "callback_data": "={{ $('Normalizing').first().json.callback_data || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a8331bc0-3467-4826-8e86-aadbe2a10ea4",
+      "name": "Call adult onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        3280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/set_adult_notes_consent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_student_id: $('Get User').first().json.id, p_role: $('Normalizing').first().json.consent_role, p_allow: $('Normalizing').first().json.consent_decision === 'yes' }) }}",
+        "options": {}
+      },
+      "id": "f72ef749-d2ac-405e-9e11-f4c307254155",
+      "name": "Set adult notes consent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2064,
+        3472
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Data').first().json.chat_id }}",
+        "text": "={{ $('Normalizing').first().json.consent_decision === 'yes' ? '✅ Готово, разрешил. Отменить в любой момент в /share.' : 'Ок, не разрешаю. Можешь изменить решение в /share.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "72550107-4a58-466a-8f5f-3b083c6329f4",
+      "name": "Send consent confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2288,
+        3472
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "90ef544912cf1b78",
+          "cachedResultName": "The Apprentice — parent_commands"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.chat_id }}",
+            "user_id": "={{ $('Get User').first().json.id }}",
+            "command": "link",
+            "link_code": "={{ $('Normalizing').first().json.link_code }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "cc5a8cf1-e730-4241-8535-1938c8257bd5",
+      "name": "Call 'parent_commands'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        3664
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Get User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User": {
+      "main": [
+        [
+          {
+            "node": "Get adult progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get adult progress": {
+      "main": [
+        [
+          {
+            "node": "Normalizing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizing": {
+      "main": [
+        [
+          {
+            "node": "Has callback?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has callback?": {
+      "main": [
+        [
+          {
+            "node": "answer Callback Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "answer Callback Query": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Onboarding Continue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send teacher help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send parent help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "multiselect save",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Identity Flow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call student commands plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call student commands saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call privacy commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get focus for university",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call privacy commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call privacy commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call student commands joinclass",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call parent commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call parent commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'parent orchestrator'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call teacher commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call teacher commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send teacher help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format command hint",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get focus for probe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call adult onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set adult notes consent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'parent_commands'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "multiselect save": {
+      "main": [
+        [
+          {
+            "node": "get selections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get selections": {
+      "main": [
+        [
+          {
+            "node": "build keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build keyboard": {
+      "main": [
+        [
+          {
+            "node": "answer callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "answer callback": {
+      "main": [
+        [
+          {
+            "node": "edit keyboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get focus for university": {
+      "main": [
+        [
+          {
+            "node": "Get plan for university",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get plan for university": {
+      "main": [
+        [
+          {
+            "node": "Call university commands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call university commands": {
+      "main": [
+        [
+          {
+            "node": "University reply to text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "University reply to text": {
+      "main": [
+        [
+          {
+            "node": "Send university reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format command hint": {
+      "main": [
+        [
+          {
+            "node": "Send command hint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get focus for probe": {
+      "main": [
+        [
+          {
+            "node": "Get plan for probe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get plan for probe": {
+      "main": [
+        [
+          {
+            "node": "Resolve probe profession",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve probe profession": {
+      "main": [
+        [
+          {
+            "node": "Probe has profession?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probe has profession?": {
+      "main": [
+        [
+          {
+            "node": "Call probe commands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask probe profession",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call probe commands": {
+      "main": [
+        [
+          {
+            "node": "Probe reply to text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probe reply to text": {
+      "main": [
+        [
+          {
+            "node": "Send probe reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set adult notes consent": {
+      "main": [
+        [
+          {
+            "node": "Send consent confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Extract identity/role nodes to Identity & Role Flow workflow; route 8 cases through new Call Identity Flow node",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

@@ -1,0 +1,372 @@
+{
+  "id": "eda842628520ce5c",
+  "name": "Webhook to Telegram Sender DEMO",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-f067e6598141",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "19c23713-841b-49fb-b904-5f7835c59551",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -592,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const headers = $json.headers || {};\n\nconst raw = Buffer.from($input.item.binary.data.data, 'base64').toString('utf-8');\nconst body = JSON.parse(raw);\n\nfunction decodePercentRuns(str) {\n  return str.replace(/(?:%[0-9A-Fa-f]{2}){2,}/g, (match) => {\n    try {\n      return decodeURIComponent(match);\n    } catch (e) {\n      return match;\n    }\n  });\n}\n\nfunction decodeStrings(obj) {\n  if (typeof obj === 'string') return decodePercentRuns(obj);\n  if (Array.isArray(obj)) return obj.map(decodeStrings);\n  if (obj && typeof obj === 'object') {\n    const result = {};\n    for (const [key, value] of Object.entries(obj)) {\n      result[key] = decodeStrings(value);\n    }\n    return result;\n  }\n  return obj;\n}\n\nconst decodedParams = body.params ? decodeStrings(body.params) : {};\nconst method = body.method ? decodeStrings(body.method) : '';\nconst neuro = !!body.neuro;\n\n// reply_markup Telegram ждёт как объект, а не как строку\nif (decodedParams.reply_markup && typeof decodedParams.reply_markup === 'string') {\n  try {\n    decodedParams.reply_markup = JSON.parse(decodedParams.reply_markup);\n  } catch (e) {\n    // оставляем как есть, если не распарсилось\n  }\n}\n\nconst isFilePathDownload = method.includes('/');\nconst isDocumentUpload = method === 'sendDocument_base64';\n\nconst output = {\n  json: {\n    method,\n    neuro,\n    isDocumentUpload,\n    isFilePathDownload,\n    params: decodedParams,\n  },\n};\n\nif (isFilePathDownload) {\n  return output;\n}\n\nif (isDocumentUpload) {\n  output.json.chatId = decodedParams.chat_id;\n  output.json.caption = decodedParams.caption || '';\n  output.binary = {\n    data: {\n      data: (body.file && body.file.base64 ? body.file.base64 : '').replace(/\\r\\n/g, ''),\n      mimeType: 'application/pdf',\n      fileName: (body.file && body.file['ИмяФайла']) || 'document.pdf',\n    },\n  };\n  return output;\n}\n\nreturn output;"
+      },
+      "id": "438f3b05-e833-49c3-b4cd-f35410e20afc",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "594ded71-7294-4060-941d-3429056d6ee4",
+                    "leftValue": "={{ $json.isDocumentUpload }}",
+                    "rightValue": "getFile",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "document_binary"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8c862e94-5338-478c-9dbb-bada1e4fd80f",
+                    "leftValue": "={{ $json.isFilePathDownload }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "file_download"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "generic"
+        }
+      },
+      "id": "b80727c4-9dab-41c4-8c46-259c9677e150",
+      "name": "Route by Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $json, { n8n: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2710bc9f-e7f7-4e61-9234-4ca95061d92c",
+      "name": "Respond to Webhook Send binary",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        208,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $json.params.chat_id }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ $json.caption || '' }}",
+          "disable_notification": "={{ $json.disable_notification }}",
+          "parse_mode": "={{ $json.parse_mode || \"HTML\" }}",
+          "reply_to_message_id": "={{ $json.params.reply_to_message_id }}",
+          "message_thread_id": 0
+        }
+      },
+      "id": "cb1bcbf5-e626-45b8-a402-5f9b4fff314d",
+      "name": "Send Document Binary",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.neuro ? 'https://demo.invalid/botDEMO_REDACTED_TOKEN/' + $json.method : 'https://demo.invalid/botDEMO_REDACTED_TOKEN/' + $json.method }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.params }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        432
+      ],
+      "id": "4c80e22d-5643-4bbe-b8a1-b853ee8ef6c9",
+      "name": "Send (generic Telegram method)",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b87a5fc6-3c9e-4ee4-b8d7-2af60cbab54e",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.neuro ? 'https://demo.invalid/file/botDEMO_REDACTED_TOKEN/' + $json.method : 'https://demo.invalid/file/botDEMO_REDACTED_TOKEN/' + $json.method }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        240
+      ],
+      "id": "bf574ea1-6a87-4f1c-a706-361294c60b93",
+      "name": "file_download"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const binMap = item.binary || {};\n  const keys = Object.keys(binMap);\n\n  if (keys.length === 0) {\n    out.push({ json: item.json });\n    continue;\n  }\n\n  const key = keys[0];\n  const binIn = binMap[key];\n\n  let buffer;\n  try {\n    buffer = await this.helpers.getBinaryDataBuffer(i, key);\n  } catch (err) {\n    throw new Error(`Не удалось прочитать бинарные данные (item ${i}, key \"${key}\"): ${err && err.message ? err.message : JSON.stringify(err)}`);\n  }\n\n  const filePath = item.json.method || '';\n  const fileName = filePath.split('/').pop() || binIn.fileName || 'file';\n\n  out.push({\n    json: {\n      file: {\n        base64: buffer.toString('base64'),\n        fileName,\n      },\n    },\n  });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        240
+      ],
+      "id": "172ebdb4-fffe-4418-956f-0cb421de3418",
+      "name": "Encode File Base64"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $json, { n8n: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7af61f6f-882d-4591-847e-ddfbb5e9db4c",
+      "name": "Respond to Webhook1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "BQACAgIAAyEGAATmdBwOAAIKk2povqMWUkxTb8njodLJeNDCbdsYAAIXnwAC4SpJS1u59GYhbMVGPQQ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        624
+      ],
+      "id": "399c1625-e490-402b-a8d8-5ba79938faf7",
+      "name": "Get a file1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of items) {\n  const json = item.json;\n\n  if (json.error) {\n    const err = json.error;\n    out.push({\n      json: {\n        error: {\n          message: err.message,\n          name: err.name,\n          code: err.code,\n          status: err.status,\n          error: err.error,\n        },\n        n8n: true,\n      },\n    });\n  } else {\n    out.push({ json: { ...json, n8n: true } });\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        432
+      ],
+      "id": "a6c0cc8a-102a-44ac-b689-0d4cb439b34f",
+      "name": "Sanitize Error Response"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Route by Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Type": {
+      "main": [
+        [
+          {
+            "node": "Send Document Binary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "file_download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send (generic Telegram method)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Document Binary": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook Send binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send (generic Telegram method)": {
+      "main": [
+        [
+          {
+            "node": "Sanitize Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "file_download": {
+      "main": [
+        [
+          {
+            "node": "Encode File Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode File Base64": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "staticData": null
+}

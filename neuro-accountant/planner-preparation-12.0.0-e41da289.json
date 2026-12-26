@@ -1,0 +1,314 @@
+{
+  "id": "e41da2896a1eaec3",
+  "name": "Planner Preparation 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "c670131a-e8df-4c43-ac9a-2a4db76a149b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "id": "66351ec1-d896-49b9-a3cc-a7a5e41a88fc",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "b88140c283ba0b9d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/b88140c283ba0b9d",
+          "cachedResultName": "NeuroAccountant — Organization Scope Resolver 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        0
+      ],
+      "id": "c0c7d43e-9a03-4bf3-b684-e2daba2d4a82",
+      "name": "Organization Scope Resolver"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "de5fe2af-8bdc-4b8b-af14-b1c5544f398f",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "31631120-84f5-4d77-bef2-656fbda08ae8",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        0
+      ],
+      "id": "563c60b2-0e66-47a8-91c1-65664dbef821",
+      "name": "Checking the success of splitting into fragments"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        224
+      ],
+      "id": "5b26bd6f-0845-4aad-a762-be7fc7182062",
+      "name": "Fallback"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9d66767bc1839c24",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9d66767bc1839c24",
+          "cachedResultName": "NeuroAccountant — Scope Object Resolver Dispatcher 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        -16
+      ],
+      "id": "3d31edce-8fb4-404e-9ff9-7fee374260a5",
+      "name": "Scope Object Resolution Dispatcher"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nreturn {\n  ...prepareData,\n  organization_scopes: inputData.organization_scopes\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -16
+      ],
+      "id": "5ca8830f-ea4b-4783-a41a-56c014deb8cc",
+      "name": "Prepare Scope Object Resolution Dispatcher"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "de5fe2af-8bdc-4b8b-af14-b1c5544f398f",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "31631120-84f5-4d77-bef2-656fbda08ae8",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1216,
+        -16
+      ],
+      "id": "fee9822d-1942-4e04-b357-a4e2498acca2",
+      "name": "Checking the definition of object types"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ScopeObjectData = $('Scope Object Resolution Dispatcher').first().json || {};\nconst ScopeOrganizationData = $('Organization Scope Resolver').first().json || {};\n\nconst organizationScopes = Array.isArray(ScopeOrganizationData.organization_scopes)\n  ? ScopeOrganizationData.organization_scopes\n  : [];\n\nconst objectResults = Array.isArray(ScopeObjectData.results)\n  ? ScopeObjectData.results\n  : [];\n\nfunction parseResult(value) {\n  if (value == null) return null;\n\n  if (typeof value === 'object') {\n    return value;\n  }\n\n  if (typeof value === 'string') {\n    if (value === 'timeout') {\n      return {\n        success: false,\n        error: 'timeout'\n      };\n    }\n\n    try {\n      return JSON.parse(value);\n    } catch (error) {\n      return {\n        success: false,\n        error: `Failed to parse result: ${error.message}`,\n        raw_result: value\n      };\n    }\n  }\n\n  return null;\n}\n\nfunction normalizeObjects(objects) {\n  if (!Array.isArray(objects)) return [];\n\n  return objects.map((object, index) => ({\n    object_index: Number.isInteger(object.object_index)\n      ? object.object_index\n      : index,\n    object_type: String(object.object_type || '').trim(),\n    operation_type: String(object.operation_type || 'create').trim(),\n    value_from_request: String(object.value_from_request || '').trim(),\n    object_types_description: String(object.object_types_description || '').trim(),\n    object_field_types:\n      object.object_field_types && typeof object.object_field_types === 'object'\n        ? object.object_field_types\n        : {}\n  })).filter(object => object.object_type && object.operation_type);\n}\n\nconst objectResultByScopeId = new Map();\n\nfor (const task of objectResults) {\n  const parsed = parseResult(task.result);\n  const extracted = parsed?.result || {};\n\n  objectResultByScopeId.set(task.scope_id, {\n    objects: normalizeObjects(extracted.objects)\n  });\n}\n\nconst request_fragments = organizationScopes.map(scope => {\n  const extracted = objectResultByScopeId.get(scope.id) || {\n    objects: []\n  };\n\n  return {\n    ...scope,\n    extracted_objects: extracted\n  };\n});\n\nreturn {\n  success: true,\n  stopped: false,\n  error: '',\n  request_fragments\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        -32
+      ],
+      "id": "8be37e87-78c3-4d7c-b151-b49d944d2cfe",
+      "name": "Forming a response"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Organization Scope Resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organization Scope Resolver": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of splitting into fragments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of splitting into fragments": {
+      "main": [
+        [
+          {
+            "node": "Prepare Scope Object Resolution Dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Scope Object Resolution Dispatcher": {
+      "main": [
+        [
+          {
+            "node": "Scope Object Resolution Dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scope Object Resolution Dispatcher": {
+      "main": [
+        [
+          {
+            "node": "Checking the definition of object types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the definition of object types": {
+      "main": [
+        [
+          {
+            "node": "Forming a response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

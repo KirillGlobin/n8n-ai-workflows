@@ -1,0 +1,1565 @@
+{
+  "id": "1b17efbee02340e2",
+  "name": "adult_onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "role"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "is_start",
+              "type": "boolean"
+            },
+            {
+              "name": "command"
+            },
+            {
+              "name": "callback_data"
+            }
+          ]
+        }
+      },
+      "id": "48c0f6a8-6c18-468a-8fed-d893a9a69583",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        2720,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "adult_note_progress",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "author_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "id": "191e9d81-94de-4af8-8adc-b3e9cdef86f0",
+      "name": "Get progress",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        2896
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "parent_links",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "parent_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "active"
+            }
+          ]
+        }
+      },
+      "id": "160b1f3f-e8ae-4e1b-887a-25b092443702",
+      "name": "Get parent link",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        2896
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "classes",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "teacher_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "id": "68621c49-f1f2-4380-9a2f-8797f4fa82e1",
+      "name": "Get teacher classes",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3392,
+        2896
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const QUESTIONS = {\n  parent_child: [\n    'Когда речь заходит о будущей профессии — ребёнок включается с интересом, тревожится, отмахивается или меняет тему?',\n    'Есть ли профессия/направление, которое вы хотели бы для него, даже если он сам пока не выбрал?',\n    'Замечали ли вы, что ребёнок говорит «я не знаю, чего хочу» — или у него уже есть чёткое направление, о котором он молчит дома?',\n    'В чём ребёнок реально хорош на ваш взгляд — то, что он сам, скорее всего, недооценивает?',\n    'Что ребёнок делает дома по собственной инициативе, без напоминаний (хобби, проекты, чтение, игры) — и как долго этим увлекается?',\n    'Кто в семье или окружении сильнее всего влияет на его представление о «правильном» будущем?',\n    'Если ребёнок передумает и выберет путь, который вам не близок — как вы к этому отнесётесь?',\n    'Что сейчас вызывает у вас больше всего беспокойства: сам выбор, сроки, баллы ЕГЭ, или что-то ещё?',\n  ],\n  teacher_class: [\n    'Какая в классе общая реакция на тему «будущая профессия» — азарт, тревога, скука, разное у всех?',\n    'Есть ли в классе явное давление — родителей, сверстников, рейтингов — которое влияет на выбор пути учеников?',\n    'Какие направления или предметы вызывают неожиданно сильный интерес у класса в целом?',\n    'Есть ли ученики, которые явно теряются на фоне более «определившихся» одноклассников?',\n    'Что в классе работает для вовлечения в тему профориентации, а что — нет?',\n    'Какую одну вещь вы бы посоветовали учесть при работе с этим классом, прежде чем давать советы по будущему?',\n  ],\n  teacher_student: [\n    'На каких уроках или активностях этот ученик заметно включается, в отличие от остальных?',\n    'Как он ведёт себя в группе — берёт инициативу, поддерживает других, держится в стороне, зависит от настроения?',\n    'Замечали тревожность, апатию или давление по поводу будущего — в чём это проявляется?',\n    'Есть ли навык или качество, которое видно в классе, но которое сам ученик, скорее всего, не считает важным?',\n    'Как он реагирует на сложные задачи или неудачу — бросает, упорствует, просит помощи, скрывает проблему?',\n    'Что изменилось в его поведении за последнее время (если что-то изменилось)?',\n    'Свободная заметка — что-то ещё, что важно знать про этого ученика (необязательно, можно пропустить).',\n  ],\n};\n\nconst KIND_CODE = { parent_child: 'pc', teacher_class: 'tc', teacher_student: 'ts' };\nconst CODE_KIND = { pc: 'parent_child', tc: 'teacher_class', ts: 'teacher_student' };\n\nconst t = $('When Executed by Another Workflow').first().json;\nconst progress = $('Get progress').first().json || {};\nconst hasProgress = !!progress.id;\nconst userId = t.user_id;\nconst chatId = t.chat_id;\nconst role = t.role;\nconst text = (t.text || '').trim();\nconst isStart = !!t.is_start;\nconst cmd = (t.command || '').trim();\nconst cb = (t.callback_data || '').trim();\n\nfunction out(extra) {\n  return Object.assign({ user_id: userId, chat_id: chatId, role }, extra);\n}\n\nif (isStart) {\n  return out({ handled: false, clear_progress: hasProgress, clear_kind: progress.kind || null });\n}\n\n// Согласие на начало анкеты (callback от кнопок \"Начать\"/\"Не сейчас\")\nif (cb.startsWith('ao:')) {\n  const parts = cb.split(':');\n  const decision = parts[1];\n  const kind = CODE_KIND[parts[2]];\n  if (!kind) return out({ handled: false });\n\n  if (decision === 'n') {\n    return out({ handled: true, action: 'onboarding_skipped', kind });\n  }\n\n  if (kind === 'parent_child') {\n    const targetId = $('Get parent link').first().json.student_user_id;\n    if (!targetId) return out({ handled: true, action: 'need_parent_link' });\n    return out({\n      handled: true, action: 'start_questionnaire', kind, target_id: targetId,\n      question: QUESTIONS.parent_child[0], total: QUESTIONS.parent_child.length,\n    });\n  }\n  if (kind === 'teacher_class') {\n    return out({\n      handled: true, action: 'start_questionnaire', kind,\n      question: QUESTIONS.teacher_class[0], total: QUESTIONS.teacher_class.length,\n    });\n  }\n  if (kind === 'teacher_student') {\n    const targetId = parts[3];\n    return out({\n      handled: true, action: 'start_questionnaire', kind, target_id: targetId,\n      question: QUESTIONS.teacher_student[0], total: QUESTIONS.teacher_student.length,\n    });\n  }\n}\n\nif (hasProgress && progress.kind === 'teacher_class_pick' && cb.startsWith('aboutstudent_pick:')) {\n  const idx = cb.split(':')[1];\n  const map = (progress.draft_answers || {}).__student_map || {};\n  const pickedId = map[idx];\n  if (!pickedId) {\n    return out({ handled: true, action: 'reask_pick', text: 'Не понял выбор. Нажми кнопку из списка выше.' });\n  }\n  return out({\n    handled: true,\n    action: 'confirm_start',\n    kind: 'teacher_student',\n    target_id: pickedId,\n    question: QUESTIONS.teacher_student[0],\n    total: QUESTIONS.teacher_student.length,\n  });\n}\n\nif (hasProgress && (progress.kind === 'parent_child' || progress.kind === 'teacher_class' || progress.kind === 'teacher_student')) {\n  const qs = QUESTIONS[progress.kind];\n  const step = progress.current_step || 0;\n  const isFreeNoteStep = progress.kind === 'teacher_student' && step === qs.length;\n  if (step >= qs.length && !isFreeNoteStep) {\n    return out({ handled: true, action: 'finalize', kind: progress.kind, target_id: progress.target_id, draft_answers: progress.draft_answers });\n  }\n  const answer = text || '—';\n  const nextStep = step + 1;\n  const isLastRegular = nextStep >= qs.length;\n  if (progress.kind === 'teacher_student' && isLastRegular && !isFreeNoteStep) {\n    return out({\n      handled: true,\n      action: 'advance',\n      kind: progress.kind,\n      step,\n      answer,\n      next_question: 'Свободная заметка — что-то ещё, что важно знать про этого ученика. Можно пропустить — напиши «-».',\n      is_final: false,\n    });\n  }\n  if (isFreeNoteStep) {\n    return out({ handled: true, action: 'finalize', kind: progress.kind, target_id: progress.target_id, free_note_answer: text, draft_answers: progress.draft_answers, step });\n  }\n  if (isLastRegular) {\n    return out({ handled: true, action: 'finalize', kind: progress.kind, target_id: progress.target_id, draft_answers: progress.draft_answers, last_step: step, last_answer: answer });\n  }\n  return out({\n    handled: true,\n    action: 'advance',\n    kind: progress.kind,\n    step,\n    answer,\n    next_question: qs[nextStep],\n    is_final: false,\n  });\n}\n\nif (cmd === 'aboutchild' && role === 'parent') {\n  return out({ handled: true, action: 'need_parent_link' });\n}\nif (cmd === 'aboutclass' && role === 'teacher') {\n  return out({\n    handled: true,\n    action: 'confirm_start',\n    kind: 'teacher_class',\n    question: QUESTIONS.teacher_class[0],\n    total: QUESTIONS.teacher_class.length,\n  });\n}\nif (cmd === 'aboutstudent' && role === 'teacher') {\n  return out({ handled: true, action: 'need_class_pick' });\n}\n\nreturn out({ handled: false });"
+      },
+      "id": "a1c655a2-5abc-4967-a026-fa5f40ab598a",
+      "name": "Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3616,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Route').first().json.handled }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "id": "c618570a-ff47-4038-b7f7-cda608ca7606"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1554d119-a9c4-4df5-873c-3e3ecd036377",
+      "name": "Is handled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3840,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "need_parent_link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3e8ec53a-697b-461d-b8f2-7e24faaecf0f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "need_parent_link"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "need_class_pick",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "dc04d6b7-c41d-4c06-a6bf-d204740d60c3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "need_class_pick"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "start_questionnaire",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "057411ec-6a4a-4f1b-814e-b1d458829742"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start_questionnaire"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "advance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "edaec0df-92d9-4246-a88b-f6602b2eef2d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "advance"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "finalize",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c8fabc6d-37d0-478c-afa3-d4934f142f11"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "finalize"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "reask_pick",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7810da97-833d-41ad-9f5b-7a3ea5b81be3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reask_pick"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "badb70a1-e929-4d34-addc-bee85ceea661",
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "confirm_start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirm_start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "998e3087-7f8a-45b7-a724-52b384aa3d8b",
+                    "leftValue": "={{ $('Route').first().json.action }}",
+                    "rightValue": "onboarding_skipped",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "onboarding_skipped"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3a33036f-5e51-4248-a10a-ec8e609c4149",
+      "name": "Action switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        4064,
+        2640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Get parent link').first().json.student_user_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "0169ce42-ff87-4125-a429-dce98b64e6bc",
+      "name": "Has child link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4288,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  chat_id: $('Route').first().json.chat_id,\n  user_id: $('Route').first().json.user_id,\n  target_id: $('Get parent link').first().json.student_user_id,\n  kind: 'parent_child',\n  question: 'Когда речь заходит о будущей профессии — ребёнок включается с интересом, тревожится, отмахивается или меняет тему?',\n};"
+      },
+      "id": "8e960dd1-ffc7-46ca-9954-a47c4daa202d",
+      "name": "Start parent_child",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4576,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Start parent_child').isExecuted ? $('Start parent_child').first().json : $('Route').first().json;\nconst TOTALS = { parent_child: 8, teacher_class: 6, teacher_student: 7 };\nconst total = src.total || TOTALS[src.kind] || 6;\nconst labels = {\n  parent_child: {\n    title: '👨‍👩‍👧 Расскажи о ребёнке',\n    body: 'Отвечу ' + total + ' короткими вопросами о том, как ребёнок ведёт себя дома в теме выбора будущего — это поможет мне точнее объяснять и поддерживать его, без давления.\\n\\nМожно пропустить любой вопрос или остановиться в любой момент.\\n\\nЯ никогда не покажу твои ответы ребёнку напрямую — только использую как фон для своих советов.',\n  },\n  teacher_class: {\n    title: '👩\\u200D🏫 Расскажи про класс',\n    body: 'Отвечу ' + total + ' вопросами о динамике класса в теме профориентации — поможет мне точнее работать с этими учениками.\\n\\nМожно пропустить любой вопрос.',\n  },\n  teacher_student: {\n    title: '👩\\u200D🏫 Заметка об ученике',\n    body: 'Отвечу ' + total + ' вопросами + свободная заметка про конкретного ученика. Ученику нужно будет подтвердить согласие на использование заметки.\\n\\nМожно пропустить любой вопрос.',\n  },\n};\nconst l = labels[src.kind] || { title: 'Заметка', body: 'Отвечу несколько вопросов.' };\nconst kindCode = { parent_child: 'pc', teacher_class: 'tc', teacher_student: 'ts' }[src.kind];\nconst targetPart = src.kind === 'teacher_student' ? (':' + src.target_id) : '';\n\nreturn {\n  chat_id: src.chat_id,\n  text: l.title + '\\n\\n' + l.body,\n  yes_callback: 'ao:y:' + kindCode + targetPart,\n  no_callback: 'ao:n:' + kindCode,\n};"
+      },
+      "id": "f7fa3773-a002-4c91-9b34-84cd6c7e566b",
+      "name": "Ask start consent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4864,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Начать",
+                    "additionalFields": {
+                      "callback_data": "={{ $json.yes_callback }}"
+                    }
+                  },
+                  {
+                    "text": "Не сейчас",
+                    "additionalFields": {
+                      "callback_data": "={{ $json.no_callback }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4a614426-2a4f-41e0-8c8a-3e4895937e3b",
+      "name": "Send start consent",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5088,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  chat_id: $('Route').first().json.chat_id,\n  text: 'Пока ни один ребёнок не подключён.\\n\\nПопроси у ребёнка код в PathAI через /inviteparent, затем отправь: /link КОД. И тогда сможешь рассказать о нём боту.',\n};"
+      },
+      "id": "2d92fe58-227e-4ba9-a246-0e2c9c0c35e2",
+      "name": "No child linked",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4576,
+        2048
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "34243a79-5d30-4d21-bb93-b419bfe11af7",
+      "name": "Send no child linked",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4864,
+        2176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "teacher_roster_view",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "teacher_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Route').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "id": "7f034b38-13ce-4501-9dc7-bc331707dce4",
+      "name": "Get all teacher students",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4288,
+        2464
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Get all teacher students').all().map(i => i.json).filter(r => r && r.student_user_id);\nconst chatId = $('Route').first().json.chat_id;\nif (!rows.length) {\n  return {\n    no_students: true,\n    chat_id: chatId,\n    text: 'У тебя ещё нет учеников в классах.\\n\\nСоздай класс: /createclass 11А',\n  };\n}\nconst map = {};\nconst buttons = rows.slice(0, 80).map((r, idx) => {\n  map[String(idx)] = r.student_user_id;\n  const label = (r.student_name || 'ученик') + (r.class_name ? ' (' + r.class_name + ')' : '');\n  return [{ text: label, callback_data: 'aboutstudent_pick:' + idx }];\n});\nreturn {\n  no_students: false,\n  chat_id: chatId,\n  user_id: $('Route').first().json.user_id,\n  text: '👩‍🏫 О котором ученике хотешь оставить заметку?',\n  inline_keyboard: buttons,\n  student_map: map,\n};"
+      },
+      "id": "10949792-0dad-4c30-8b69-3f4a32904be3",
+      "name": "Build student picker",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4576,
+        2464
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Build student picker').first().json.no_students }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "df74c13d-7eef-4664-85bd-ba88121c7b65",
+      "name": "No students?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4864,
+        2464
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Build student picker').first().json.chat_id }}",
+        "text": "={{ $('Build student picker').first().json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "88e5ec2c-5fe1-43d5-96f6-d9008503f29e",
+      "name": "Send no students",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5088,
+        2368
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/start_adult_note_progress",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_author_user_id\": \"{{ $('Build student picker').first().json.user_id }}\",\n  \"p_kind\": \"teacher_class_pick\",\n  \"p_target_id\": null\n}",
+        "options": {}
+      },
+      "id": "4ec443be-d11e-44cb-8753-4a1de27bb47b",
+      "name": "Start class pick progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5088,
+        2704
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/adult_note_progress?author_user_id=eq.{{ $('Build student picker').first().json.user_id }}&kind=eq.teacher_class_pick",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"draft_answers\": { \"__student_map\": {{ JSON.stringify($('Build student picker').first().json.student_map) }} }\n}",
+        "options": {}
+      },
+      "id": "0ea0f1e6-501b-450f-abd5-6de07c7289a4",
+      "name": "Save student map",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5312,
+        2704
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/sendMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Build student picker').first().json.chat_id }},\n  \"text\": {{ JSON.stringify($('Build student picker').first().json.text) }},\n  \"reply_markup\": { \"inline_keyboard\": {{ JSON.stringify($('Build student picker').first().json.inline_keyboard) }} }\n}",
+        "options": {}
+      },
+      "id": "6de91cf7-6435-4430-8a2f-3a1cc155124f",
+      "name": "Send picker message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5536,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/start_adult_note_progress",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((() => {\n  const src = $('Start parent_child').isExecuted ? $('Start parent_child').first().json : $('Route').first().json;\n  return { p_author_user_id: src.user_id, p_kind: src.kind, p_target_id: src.target_id || null };\n})()) }}",
+        "options": {}
+      },
+      "id": "4cac7bc0-c02f-4d41-83c2-c78bb1f25d3a",
+      "name": "Start questionnaire progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4288,
+        2656
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Route').first().json.chat_id }}",
+        "text": "={{ (() => {\n  const src = $('Start parent_child').isExecuted ? $('Start parent_child').first().json : $('Route').first().json;\n  return src.question;\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "944ee858-01cc-4b0b-bf9a-2733d337440e",
+      "name": "Send first question",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4576,
+        2656
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/append_adult_note_answer",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_author_user_id: $('Route').first().json.user_id, p_kind: $('Route').first().json.kind, p_step: $('Route').first().json.step, p_answer: $('Route').first().json.answer }) }}",
+        "options": {}
+      },
+      "id": "ea4d90b5-48fa-4146-918d-9ee41d6cf27b",
+      "name": "Append answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4288,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Route').first().json.chat_id }}",
+        "text": "={{ $('Route').first().json.next_question }}",
+        "additionalFields": {}
+      },
+      "id": "72278f9f-6297-4dd4-a8eb-07f5ce96e0dd",
+      "name": "Send next question",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4576,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Route').first().json;\nconst answers = Object.assign({}, r.draft_answers || {});\ndelete answers.__student_map;\nif (typeof r.last_step === 'number' && r.last_answer != null) {\n  answers['step_' + r.last_step] = r.last_answer;\n}\nconst freeNote = r.free_note_answer && r.free_note_answer !== '—' ? r.free_note_answer : null;\nreturn {\n  user_id: r.user_id,\n  chat_id: r.chat_id,\n  kind: r.kind,\n  target_id: r.target_id,\n  answers,\n  free_note: freeNote,\n};"
+      },
+      "id": "62a1f4c6-facf-4af4-bed8-1e8bb97a2826",
+      "name": "Merge last answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4288,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Роль: {{ $json.kind }}\nОтветы (по номерам вопросов):\n{{ JSON.stringify($json.answers) }}\n{{ $json.free_note ? '\\n\\u0421\\u0432\\u043e\\u0431\\u043e\\u0434\\u043d\\u0430\\u044f \\u0437\\u0430\\u043c\\u0435\\u0442\\u043a\\u0430: ' + $json.free_note : '' }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Сжать ответы взрослого (родитель или учитель) о ребёнке/классе в КРАТКИЙ фактичный конспект на русском, от третьего лица, без оценок и советов взрослому.\nЕсли это про одного ученика (parent_child / teacher_student) — пиши как фоновые наблюдения взрослого: реакция на тему будущего, скрытые сильные стороны, давление/ожидания, поведение.\nДля teacher_class — общий фон класса.\nНикогда не цитируй источник буквально, переформулируй своими словами. Макс 150 слов.\nОтветь только JSON: {\"note\": \"текст\"}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "e834aaad-c952-4f52-8aac-ae03b6deb9c1",
+      "name": "Compile note LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4512,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "id": "5aaad310-ec04-4cf6-81a0-7aaa3ce670cd",
+      "name": "Anthropic compile note",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        3360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.text || '';\nconst bt = String.fromCharCode(96);\nraw = raw.split(bt + bt + bt + 'json').join('').split(bt + bt + bt).join('').trim();\nlet note = raw;\nconst m = raw.match(/\\{[\\s\\S]*\\}/);\nif (m) {\n  try {\n    const p = JSON.parse(m[0]);\n    if (p.note) note = p.note;\n  } catch (e) {}\n}\nconst merged = $('Merge last answer').first().json;\nreturn Object.assign({}, merged, { compiled_note: String(note).slice(0, 2000) });"
+      },
+      "id": "56284219-ce07-4578-927b-d2890e4fa024",
+      "name": "Parse compiled note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4864,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Parse compiled note').first().json.kind }}",
+              "rightValue": "teacher_class",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "e6b0176d-971f-4179-a7e1-abe666c26fc0"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1b100866-61b2-4433-a4a2-7688b394f5d6",
+      "name": "Is class-level note?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5088,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "classes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "teacher_user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse compiled note').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "id": "461cf98d-8bf0-4813-a623-c1f31d8c2fb3",
+      "name": "Get class for teacher",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5312,
+        2896
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/upsert_adult_class_note",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_class_id: $('Get class for teacher').first().json.id, p_teacher_user_id: $('Parse compiled note').first().json.user_id, p_answers: $('Parse compiled note').first().json.answers, p_compiled_note: $('Parse compiled note').first().json.compiled_note }) }}",
+        "options": {}
+      },
+      "id": "deb241f6-3373-40d1-90ef-4a6f1c6ad7cc",
+      "name": "Save class note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5536,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Parse compiled note').first().json;"
+      },
+      "id": "f90601ad-9f99-4f75-81ac-8c7321e01d96",
+      "name": "Pass through after class note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5760,
+        2896
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/clear_adult_note_progress",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_author_user_id\": \"{{ $('Parse compiled note').first().json.user_id }}\",\n  \"p_kind\": \"{{ $('Parse compiled note').first().json.kind }}\"\n}",
+        "options": {}
+      },
+      "id": "aac1ccf4-3eb9-442a-8401-9599e049c67b",
+      "name": "Clear progress after save",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5984,
+        3136
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Parse compiled note').first().json;\nconst isClass = r.kind === 'teacher_class';\nconst text = isClass\n  ? 'Спасибо! Это поможет боту точнее работать с классом. Можешь обновить в любой момент: /aboutclass.'\n  : 'Спасибо! Ожидается согласие ученика на использование заметки в рекомендациях PathAI. Можешь обновить в любой момент.';\nreturn { chat_id: r.chat_id, text, target_id: r.target_id, kind: r.kind, role: r.kind === 'parent_child' ? 'parent' : 'teacher' };"
+      },
+      "id": "99cb3538-8923-4f70-87c4-b64d190335d5",
+      "name": "Build thanks message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6208,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Build thanks message').first().json.chat_id }}",
+        "text": "={{ $('Build thanks message').first().json.text }}",
+        "additionalFields": {}
+      },
+      "id": "d72a04b7-4384-4fd8-b083-c5e9e45664f9",
+      "name": "Send thanks",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6432,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('Build thanks message').first().json.kind }}",
+              "rightValue": "teacher_class",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "67ba26ee-9e52-4026-b7c7-e9e23d54cade",
+      "name": "Needs student consent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6656,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Build thanks message').first().json.target_id }}"
+            }
+          ]
+        }
+      },
+      "id": "9a6a1c4a-d056-4565-9560-5d8a23c1754b",
+      "name": "Get student chat id",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6880,
+        3136
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Get student chat id').first().json.telegram_id }}",
+        "text": "={{ $('Build thanks message').first().json.kind === 'parent_child' ? '👨‍👩‍👧 Твой родитель рассказал мне немного о тебе, чтобы я мог давать точнее советы.\\n\\nРазрешишь использовать это как фон в наших разговорах? Я никогда не покажу это тебе напрямую — только как фоновый контекст для подсказок.' : '👩‍🏫 Твой учитель оставил заметку о тебе, чтобы я мог давать точнее советы.\\n\\nРазрешишь использовать это как фон? Я никогда не покажу это напрямую — только как контекст для подсказок.' }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Да, разрешаю",
+                    "additionalFields": {
+                      "callback_data": "={{ 'consent:' + ($('Build thanks message').first().json.kind === 'parent_child' ? 'parent' : 'teacher') + ':yes' }}"
+                    }
+                  },
+                  {
+                    "text": "Нет",
+                    "additionalFields": {
+                      "callback_data": "={{ 'consent:' + ($('Build thanks message').first().json.kind === 'parent_child' ? 'parent' : 'teacher') + ':no' }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "id": "617ed485-dcdd-4898-8e1b-a3e3957ef1e9",
+      "name": "Send consent request",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7104,
+        3136
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/upsert_adult_student_note",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_student_id: $('Parse compiled note').first().json.target_id, p_author_user_id: $('Parse compiled note').first().json.user_id, p_role: ($('Parse compiled note').first().json.kind === 'parent_child' ? 'parent' : 'teacher'), p_answers: $('Parse compiled note').first().json.answers, p_free_note: $('Parse compiled note').first().json.free_note, p_compiled_note: $('Parse compiled note').first().json.compiled_note }) }}",
+        "options": {}
+      },
+      "id": "b262edec-2bcc-4854-95ae-2f7632c0e870",
+      "name": "Save student note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5536,
+        3232
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Parse compiled note').first().json;"
+      },
+      "id": "0eaae8fc-8026-459a-8f85-7675c6323976",
+      "name": "Pass through after student note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5760,
+        3232
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Route').first().json.chat_id }}",
+        "text": "={{ $('Route').first().json.text }}",
+        "additionalFields": {}
+      },
+      "id": "475a2529-9e83-4f53-8942-ae3f813a1c69",
+      "name": "Send reask pick",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4288,
+        3328
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Route').first().json.chat_id }}",
+        "text": "Хорошо, тогда начнем позже",
+        "additionalFields": {}
+      },
+      "id": "8e28de72-32eb-45cd-b432-048d069835a4",
+      "name": "Send skip ack",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4288,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return { handled: false };"
+      },
+      "id": "26bec590-fda5-44df-83a3-cd1c75ef8db7",
+      "name": "Not handled",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4064,
+        3056
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get progress": {
+      "main": [
+        [
+          {
+            "node": "Get parent link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get parent link": {
+      "main": [
+        [
+          {
+            "node": "Get teacher classes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get teacher classes": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Is handled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is handled?": {
+      "main": [
+        [
+          {
+            "node": "Action switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not handled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action switch": {
+      "main": [
+        [
+          {
+            "node": "Has child link?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get all teacher students",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Start questionnaire progress",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge last answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send reask pick",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask start consent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send skip ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has child link?": {
+      "main": [
+        [
+          {
+            "node": "Start parent_child",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No child linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start parent_child": {
+      "main": [
+        [
+          {
+            "node": "Ask start consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask start consent": {
+      "main": [
+        [
+          {
+            "node": "Send start consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No child linked": {
+      "main": [
+        [
+          {
+            "node": "Send no child linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all teacher students": {
+      "main": [
+        [
+          {
+            "node": "Build student picker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build student picker": {
+      "main": [
+        [
+          {
+            "node": "No students?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No students?": {
+      "main": [
+        [
+          {
+            "node": "Send no students",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Start class pick progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start class pick progress": {
+      "main": [
+        [
+          {
+            "node": "Save student map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save student map": {
+      "main": [
+        [
+          {
+            "node": "Send picker message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start questionnaire progress": {
+      "main": [
+        [
+          {
+            "node": "Send first question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append answer": {
+      "main": [
+        [
+          {
+            "node": "Send next question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge last answer": {
+      "main": [
+        [
+          {
+            "node": "Compile note LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile note LLM": {
+      "main": [
+        [
+          {
+            "node": "Parse compiled note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic compile note": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Compile note LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse compiled note": {
+      "main": [
+        [
+          {
+            "node": "Is class-level note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is class-level note?": {
+      "main": [
+        [
+          {
+            "node": "Get class for teacher",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save student note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get class for teacher": {
+      "main": [
+        [
+          {
+            "node": "Save class note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save class note": {
+      "main": [
+        [
+          {
+            "node": "Pass through after class note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass through after class note": {
+      "main": [
+        [
+          {
+            "node": "Clear progress after save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear progress after save": {
+      "main": [
+        [
+          {
+            "node": "Build thanks message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build thanks message": {
+      "main": [
+        [
+          {
+            "node": "Send thanks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send thanks": {
+      "main": [
+        [
+          {
+            "node": "Needs student consent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs student consent?": {
+      "main": [
+        [
+          {
+            "node": "Get student chat id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get student chat id": {
+      "main": [
+        [
+          {
+            "node": "Send consent request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save student note": {
+      "main": [
+        [
+          {
+            "node": "Pass through after student note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass through after student note": {
+      "main": [
+        [
+          {
+            "node": "Clear progress after save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Fix typo in confirm_start switch rule (trailing space blocked teacher flow), redirect Start parent_child through new Ask start consent step",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

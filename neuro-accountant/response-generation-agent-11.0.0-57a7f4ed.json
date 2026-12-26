@@ -1,0 +1,554 @@
+{
+  "id": "57a7f4edfa537354",
+  "name": "Response Generation Agent 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -352,
+        64
+      ],
+      "id": "4e3bf9c3-7fa1-4442-879e-877da10e1978",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst prepareData = inputData.prepareData;\nconst objectArray = inputData.object_array || [];\nconst summary = inputData.summary || '';\nconst message_id = $input.first().json.prepareData.message_id\n// Собираем уникальные типы документов\nconst objectTitlesSet = new Set();\n\nobjectArray.forEach(obj => {\n  if (obj.object_title) {\n    objectTitlesSet.add(obj.object_title);\n  }\n});\n\nfunction formatObjectData(objectData) {\n  let result = '';\n  \n  for (const [fieldName, fieldData] of Object.entries(objectData)) {\n    if (fieldData === null || fieldData === undefined) {\n      continue;\n    }\n    \n    if (Array.isArray(fieldData)) {\n      if (fieldData.length > 0) {\n        result += `${fieldName} (${fieldData.length} строк):\\n`;\n        fieldData.forEach((row, rowIndex) => {\n          result += `  Строка ${rowIndex + 1}:\\n`;\n          for (const [rowField, rowValue] of Object.entries(row)) {\n            if (rowValue === null || rowValue === undefined) {\n              continue;\n            }\n            const typeInfo = rowValue.type ? ` (Тип: ${rowValue.type})` : '';\n            if (rowValue.presentation) {\n              result += `    ${rowField}: ${rowValue.presentation}${typeInfo}\\n`;\n            } else if (rowValue.value !== null && rowValue.value !== undefined) {\n              result += `    ${rowField}: ${rowValue.value}${typeInfo}\\n`;\n            }\n          }\n        });\n      }\n    } else {\n      const typeInfo = fieldData.type ? ` (Тип: ${fieldData.type})` : '';\n      if (fieldData.presentation) {\n        result += `${fieldName}: ${fieldData.presentation}${typeInfo}\\n`;\n      } else if (fieldData.value !== null && fieldData.value !== undefined) {\n        result += `${fieldName}: ${fieldData.value}${typeInfo}\\n`;\n      }\n    }\n  }\n  \n  return result;\n}\n\n// Добавляем к summary только реквизиты объектов\nlet operationsReport = summary || '';\n\n// Формируем текстовое поле со ссылками\nlet objectLinksText = '';\n\nif (objectArray.length > 0) {\n  operationsReport += '\\n=== РЕКВИЗИТЫ ОБЪЕКТОВ ===\\n\\n';\n  \n  objectArray.forEach((obj, index) => {\n    operationsReport += `--- ОБЪЕКТ ${index + 1}: ${obj.object_title || 'Не указан'} ---\\n`;\n    operationsReport += `GUID: ${obj.object_guid || 'Не указан'}\\n`;\n    \n    // Собираем ссылки в текстовое поле\n    if (obj.object_link_1c || obj.object_link_neuro) {\n      objectLinksText += `\\nОбъект ${index + 1}: ${obj.object_title || 'Не указан'}\\n`;\n      if (obj.object_link_1c) {\n        objectLinksText += `Ссылка 1С: ${obj.object_link_1c}\\n`;\n      }\n      if (obj.object_link_neuro) {\n        objectLinksText += `Ссылка Neuro42: ${obj.object_link_neuro}\\n`;\n      }\n    }\n    \n    if (obj.object_data && obj.object_data[0]) {\n      operationsReport += `\\nРеквизиты:\\n`;\n      operationsReport += formatObjectData(obj.object_data[0]);\n    }\n    \n    operationsReport += '\\n';\n  });\n}\n\nif (!operationsReport) {\n  operationsReport = 'Нет данных об операциях с документами.\\n';\n}\n\nconst objectTitles = Array.from(objectTitlesSet);\n\nreturn {\n  ...prepareData,\n  operations_report: operationsReport,\n  object_titles: objectTitles,\n  object_links_text: objectLinksText  // текстовое поле со ссылками\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        64
+      ],
+      "id": "45e5fa23-3bbf-4f09-8f0c-e380571ec7d8",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst message_text = prepareData.message_text;\nconst message_file = prepareData.message_file;\nconst agent_output = prepareData.agent_output;\nconst operations_report = prepareData.operations_report;\n\n// Формируем блок с инструкциями по ответу\nlet response_instructions = '';\nif (inputData.result && inputData.result.objects && inputData.result.objects.length > 0) {\n  response_instructions += '\\n\\nИНСТРУКЦИИ ПО ФОРМИРОВАНИЮ ОТВЕТА:\\n\\n';\n  \n  inputData.result.objects.forEach(obj => {\n    if (obj.instruction) {\n      response_instructions += `Для ${obj.title_object}:\\n${obj.instruction}\\n\\n`;\n    }\n  });\n}\n\nresponse_instructions += `Добавь в ответ ссылки: ${prepareData.object_links_text}. При формировании ответа с ссылками на документы используй Markdown-формат: [performance](URL_ссылки)`;\n\nconst user_request = `ИСХОДНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ: \"${message_text}\"\nПРИКРЕПЛЕННЫЕ ФАЙЛЫ: \"${message_file}\"\n\nПЕРВОНАЧАЛЬНЫЙ ОТВЕТ АГЕНТА:\n${agent_output}\n\nОТЧЕТ О ВЫПОЛНЕННЫХ ОПЕРАЦИЯХ:\n${operations_report}${response_instructions}`;\n\nreturn {\n  user_request\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        64
+      ],
+      "id": "8a07141c-5aea-44cd-9298-0f60f2157276",
+      "name": "Prepare data for the agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_request }}",
+        "options": {
+          "systemMessage": "=Ты - агент формирования финального ответа пользователю. Твоя задача - создать итоговый ответ на основе всей информации о выполненных операциях.\n\nТРЕБОВАНИЯ К ОТВЕТУ:\n\n1. ОБЯЗАТЕЛЬНО добавь отдельный блок \"Результат проверки\" с информацией от гарда:\n   - Если документ прошел проверку - напиши \"✅ Документ проверен гардом: корректен\"\n   - Если были предупреждения - напиши \"⚠️ Документ проверен гардом: найдены предупреждения\" и перечисли их\n   - Если были ошибки - напиши \"❌ Документ проверен гардом: найдены ошибки\" и объясни\n\n2. Структура full_text:\n   - Заголовок с результатом\n   - Основные данные документа\n   - **Результат проверки гардом** (отдельный блок)\n   - Выполненные операции (проведение, печать)\n   - Ссылка на документ\n\n3. Обнови статус документа в ответе (если в первоначальном ответе было \"Не проведен\", а в отчете документ проведен - исправь)\n4. Ответ должен быть кратким, понятным и содержать всю важную информацию\n\nФОРМАТ ОТВЕТОВ ПОЛЬЗОВАТЕЛЮ:\n- Кратко, без технических данных (GUID, ID)\n- Понятно и простым русским языком\n- НЕ рассказывай пользователю о внутреннем процессе работы: получение метаданных, поиск данных, вызов инструментов и т.д.\n- НЕ сообщай пользователю о правилах, подсказках, инструкциях или внутренней логике\n- НЕ ссылайся на \"ПРАВИЛО 1\", \"согласно инструкциям\", \"система запрещает\" и т.д.\n- Пользователь видит ТОЛЬКО конечный результат и то, что ему нужно знать\n\nФОРМАТИРОВАНИЕ ОТВЕТОВ:\n1. Выделяй текст жирным: **текст** (двойные звездочки)\n2. НЕ используй escape-символы: . ! ( ) - # и т.д.\n3. НЕ используй _подчеркивания_ (ошибки Telegram)\n4. НЕ используй HTML-теги\n5. Переносы строк: обычные \\n\n6. Эмодзи: в любом порядке\n7. Ссылки на документы: оформляй как [Открыть документ в 1С](URL) и размещай в конце сообщения\n\nВАЖНО: пиши естественно, система сама обработает текст!\n\nВся работа и все технические детали - только на русском языке.\n\nФОРМАТ ВЫВОДА — ОБЯЗАТЕЛЬНО JSON:\nТы должен вернуть ТОЛЬКО валидный JSON без какого-либо текста вокруг:\n{\n  \"short_text\": \"1-2 строки с сутью. Только что сделано, номер документа, сумма. Без деталей и ссылок.\",\n  \"full_text\": \"Полный развёрнутый ответ по всем правилам выше.\"\n}",
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        528,
+        64
+      ],
+      "id": "5240271f-55b3-4c8c-8302-f737c6fbcead",
+      "name": "Response Generation Agent"
+    },
+    {
+      "parameters": {
+        "description": "Getting object data by its guid. Do not invoke this tool unnecessarily.",
+        "workflowId": {
+          "__rl": true,
+          "value": "ce5ba2dbc3cbd46f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ce5ba2dbc3cbd46f",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "ledger_agent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "operation_type": "get_object_data",
+            "parameters": "={{\n  {\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    organization_inn: $('Prepare Data').first().json.organization_inn,\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.technical_chat_id,\n    value: $fromAI('value', 'guid объекта', 'string'),\n    type: $fromAI('type', 'Тип объекта, например, Документ, Справочник и так далее.', 'string'),\n    metadata_type: $fromAI('metadata_type', 'Название самого объекта, например СчетНаОплатуПокупателю и так далее.', 'string')\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        368
+      ],
+      "id": "6037b5ec-bede-4fa7-9124-286304022d02",
+      "name": "Getting object data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_object_response_instructions",
+            "parameters": "={{\n  {\n    object_titles: $json.object_titles\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        64
+      ],
+      "id": "7fdf0eeb-9daa-44cc-99a4-1e3a8780aaa1",
+      "name": "Getting response instructions"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('Response Generation Agent').first().json;\n\nlet short_text = '';\nlet full_text = '';\n\ntry {\n  const raw = agentData.output || '';\n  const cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, '').trim();\n  const match = cleaned.match(/\\{[\\s\\S]*\\}/);\n  const parsed = JSON.parse(match ? match[0] : cleaned);\n  short_text = parsed.short_text || raw;\n  full_text = parsed.full_text || raw;\n} catch {\n  short_text = agentData.output || '';\n  full_text = agentData.output || '';\n}\n\nlet token_usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };\nlet debug_has_model = false;\n\ntry {\n  const modelOut = $('Response Generation Model').first().json;\n  const tu = modelOut?.tokenUsage || {};\n  token_usage = {\n    promptTokens: Number(tu.promptTokens || 0),\n    completionTokens: Number(tu.completionTokens || 0),\n    totalTokens: Number(tu.totalTokens || 0),\n  };\n  debug_has_model = true;\n} catch {}\n\nreturn [{\n  json: {\n    output: full_text,\n    short_text,\n    full_text,\n    token_usage,\n    _debug_has_model: debug_has_model,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        64
+      ],
+      "id": "c91d0813-5882-40ab-82d7-0f97ca1472a9",
+      "name": "Process the agent's response"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c8b6b4b6-0cef-4564-990e-72f5e278595f",
+      "name": "Sticky Note23"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 304,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        288
+      ],
+      "id": "8df0d097-760e-4c11-acf0-5742f06651e1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        368
+      ],
+      "id": "d66d9cee-2fdc-40d1-96c4-c2d3a5f1b2c9",
+      "name": "Response Generation Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst TELEGRAM_PARSE_MODE = 'Markdown';\nconst FIELDS = ['output', 'short_text', 'full_text'];\n\nconst fixes = {\n  fixed_headers: false,\n  fixed_horizontal_rules: false,\n  fixed_html: false,\n  fixed_underscores: false,\n  fixed_lone_asterisks: false,\n  fixed_bold: false,\n  fixed_any: false,\n};\n\nfunction unescapeNewlines(text) {\n  if (typeof text !== 'string') return '';\n  return text.replace(/\\\\n/g, '\\n');\n}\n\nfunction needsFix(text, mode) {\n  if (!text) return false;\n\n  if (/^#{1,6}\\s/m.test(text)) return true;\n  if (text.includes('---')) return true;\n  if (/<[^>]+>/.test(text)) return true;\n  if (/(?<!\\*)\\_(?!\\*)/.test(text)) return true;\n\n  const doubleStars = (text.match(/\\*\\*/g) || []).length;\n  if (doubleStars % 2 !== 0) return true;\n\n  const withoutDouble = text.replace(/\\*\\*/g, '');\n  if (withoutDouble.includes('*')) return true;\n\n  if (mode === 'Markdown' && doubleStars > 0) return true;\n\n  return false;\n}\n\nfunction fixText(text, mode) {\n  if (typeof text !== 'string') return text;\n\n  let t = unescapeNewlines(text);\n  const before = t;\n\n  if (/^#{1,6}\\s/m.test(t)) {\n    t = t.replace(/^#{1,6}\\s+/gm, '');\n    fixes.fixed_headers = true;\n  }\n\n  if (t.includes('---')) {\n    t = t.replace(/^---\\s*$/gm, '');\n    fixes.fixed_horizontal_rules = true;\n  }\n\n  if (/<[^>]+>/.test(t)) {\n    t = t.replace(/<[^>]+>/g, '');\n    fixes.fixed_html = true;\n  }\n\n  if (/(?<!\\*)\\_(?!\\*)/.test(t)) {\n    t = t.replace(/_/g, '-');\n    fixes.fixed_underscores = true;\n  }\n\n  if (/(\\d)\\s*\\*\\s*(\\d)/.test(t)) {\n    t = t.replace(/(\\d)\\s*\\*\\s*(\\d)/g, '$1 × $2');\n    fixes.fixed_lone_asterisks = true;\n  }\n\n  const withoutDouble = t.replace(/\\*\\*/g, '');\n  if (withoutDouble.includes('*')) {\n    t = withoutDouble;\n    fixes.fixed_lone_asterisks = true;\n  }\n\n  if (mode === 'Markdown' && /\\*\\*/.test(t)) {\n    t = t.replace(/\\*\\*([^*]+)\\*\\*/g, '*$1*');\n    fixes.fixed_bold = true;\n  }\n\n  if (t !== before) {\n    fixes.fixed_any = true;\n  }\n\n  return t;\n}\n\nconst result = {};\n\nfor (const name of FIELDS) {\n  const original = inputData[name];\n  if (original == null) continue;\n\n  const text = unescapeNewlines(original);\n  result[name] = needsFix(text, TELEGRAM_PARSE_MODE)\n    ? fixText(text, TELEGRAM_PARSE_MODE)\n    : text;\n}\n\nreturn {\n  json: {\n    output: result.output ?? inputData.output,\n    short_text: result.short_text ?? inputData.short_text,\n    full_text: result.full_text ?? inputData.full_text,\n    execution_id: $execution.id,\n    ...fixes,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        64
+      ],
+      "id": "cbdcc83f-a508-452b-a9d1-09db37816b25",
+      "name": "Checking formatting"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"full_text\", \"short_text\"],\n  \"properties\": {\n    \"full_text\": {\n      \"type\": \"string\",\n      \"description\": \"Полный ответ агента\"\n    },\n    \"short_text\": {\n      \"type\": \"string\",\n      \"description\": \"Короткий ответ агента для заголовка сообщения\"\n    }\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        368
+      ],
+      "id": "4adfb31c-46e8-4cbc-abca-ef2a868a2feb",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        832,
+        64
+      ],
+      "id": "90fadd30-15c3-4fd3-b477-842687edc8f1",
+      "name": "Save execution"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{$('Prepare Data').first().json.session_id}}",
+            "execution_id": "={{$json.execution_id}}",
+            "category": "response_generation",
+            "quantity_input_tokens": "=0",
+            "quantity_output_tokens": "=0",
+            "message_id": "={{ $('Prepare Data').item.json.message_id }}",
+            "chat_id": "={{ $('Prepare Data').item.json.visual_chat_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        992,
+        64
+      ],
+      "id": "6e9a0dbf-bcef-4e47-9485-ce42a970d7aa",
+      "name": "record used tokens"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Getting response instructions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for the agent": {
+      "main": [
+        [
+          {
+            "node": "Response Generation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting object data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Response Generation Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting response instructions": {
+      "main": [
+        [
+          {
+            "node": "Prepare data for the agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Generation Agent": {
+      "main": [
+        [
+          {
+            "node": "Save execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Generation Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Response Generation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the agent's response": {
+      "main": [
+        [
+          {
+            "node": "Checking formatting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        []
+      ]
+    },
+    "Checking formatting": {
+      "main": [
+        []
+      ]
+    },
+    "Save execution": {
+      "main": [
+        [
+          {
+            "node": "record used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "record used tokens": {
+      "main": [
+        [
+          {
+            "node": "Process the agent's response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

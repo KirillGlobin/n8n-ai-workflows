@@ -1,0 +1,255 @@
+{
+  "id": "ae550cb4863a85ab",
+  "name": "professional save tool",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "profession"
+            },
+            {
+              "name": "reason"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        48
+      ],
+      "id": "84b13e4d-075c-42f0-a628-c0409b947e85",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        48
+      ],
+      "id": "2d6592c4-c7c6-4f8c-b516-4efb532b6342",
+      "name": "Get current plan",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger = $('When Executed by Another Workflow').first().json;\nconst plan = $('Get current plan').first().json || {};\n\nlet shortlist = [];\ntry {\n  const raw = plan.shortlist;\n  shortlist = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch (e) { shortlist = []; }\n\nif (!shortlist.find(p => p.profession === trigger.profession)) {\n  shortlist.push({\n    profession: trigger.profession,\n    reason: trigger.reason,\n    added_at: new Date().toISOString(),\n  });\n}\n\nconst planExists = !!plan.student_id;\n\nreturn {\n  student_id: trigger.student_id,\n  shortlist: JSON.stringify(shortlist),\n  plan_exists: planExists,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        48
+      ],
+      "id": "af03df0e-5bd7-4067-a5e9-d0004e4fc7b8",
+      "name": "Update shortlist"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "shortlist",
+              "fieldValue": "={{ $json.shortlist }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -96
+      ],
+      "id": "3c73d6f3-cf96-4e01-8257-275b698ec470",
+      "name": "update plan",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cd2b5721-8a2c-4522-b492-97a11035e2ab",
+              "leftValue": "={{ $('Update shortlist').first().json.plan_exists }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        752,
+        48
+      ],
+      "id": "1114b61f-906e-46c4-af38-2bfc8567fe00",
+      "name": "check career plan"
+    },
+    {
+      "parameters": {
+        "tableId": "career_plans",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $('Update shortlist').first().json.student_id }}"
+            },
+            {
+              "fieldId": "shortlist",
+              "fieldValue": "={{ $('Update shortlist').first().json.shortlist }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        960,
+        112
+      ],
+      "id": "0ddf175d-8163-469c-b223-0a0c5f720b02",
+      "name": "create plan",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const profession = $('When Executed by Another Workflow').first().json.profession;\nreturn {\n  ok: true,\n  success: true,\n  message: `Профессия \"${profession}\" сохранена в шорт-лист`,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        16
+      ],
+      "id": "91b1b68e-2fb9-499a-9fdc-d0a946229381",
+      "name": "Return response"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get current plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get current plan": {
+      "main": [
+        [
+          {
+            "node": "Update shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update shortlist": {
+      "main": [
+        [
+          {
+            "node": "check career plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check career plan": {
+      "main": [
+        [
+          {
+            "node": "update plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "create plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create plan": {
+      "main": [
+        [
+          {
+            "node": "Return response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update plan": {
+      "main": [
+        [
+          {
+            "node": "Return response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

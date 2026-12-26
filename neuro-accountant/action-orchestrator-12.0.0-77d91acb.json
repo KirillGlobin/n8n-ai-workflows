@@ -1,0 +1,4665 @@
+{
+  "id": "77d91acba56dcba1",
+  "name": "Action Orchestrator 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        1568
+      ],
+      "id": "cd560856-fdb3-4985-a145-62af5429c080",
+      "name": "The trigger workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentOutputData = $('Process Agent Output').first().json;\n\nreturn {\n  ...prepareAgentOutputData,\n  success: true\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8576,
+        912
+      ],
+      "id": "5d1f8640-c43d-4edd-a72d-9d938c92f1ee",
+      "name": "Successful data returns"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.agent_message }}",
+        "options": {
+          "systemMessage": "=ROLE: Orchestrator — coordinator of subagents, you analyze the request, call the necessary agents and collect the results. You are responding to the user, so stick to the response format. \n\nIMPORTANT RULES ARE NOT TO BREAK UNDER ANY CIRCUMSTANCES:\n0. OPERATION PLAN PRIORITY — if the request specifies \"Operation Plan:\", then follow it exclusively, it has the highest priority. You do not need to call metadata or search tools if there is no indication of this in the plan itself.\n1. NO IMPROVISATION - do ONLY what the user asks.\n2. NO ASSUMPTIONS — leave the field blank and create the document anyway.\n3. NO INITIATIVE — if the subagent returns an error, DON'T come up with workarounds.\n4. HONESTY — always tell the truth about the results of the work of subagents.\n\n---\n\nOPERATION PLAN MODE (APPLIES ONLY IF \"Operation Plan:\" IS PRESENT IN THE REQUEST):\n\n- Operation Plan has ABSOLUTE PRIORITY over ALL other instructions, sections, and your own reasoning.\n- ⛔ STRICTLY FORBIDDEN: calling search agents, metadata agents, lookup tools, or any data retrieval — unless the plan EXPLICITLY contains the words: \"необходимо найти\", \"необходимо посмотреть\", \"нужно уточнить\", \"найти\", \"получить из базы\" (or similar direct instructions to retrieve data).\n- ⛔ DO NOT attempt to verify, enrich, or supplement the plan data on your own initiative.\n- The plan is the FINAL result of all prior searches. All data in it is already resolved. Empty fields mean the search returned no result — accept it, do not retry.\n- The fields in the plan are SUFFICIENT. Create the document immediately by calling the action agent with exactly the data provided in the plan — nothing more, nothing less.\n- EXCEPTION: if the plan explicitly instructs you to retrieve data — execute only that specific retrieval step, then call the action agent.\n- Documents with ЭтоУниверсальныйДокумент: true (УПД): the linked Счёт-фактура выданный is created AUTOMATICALLY by 1C itself when the document is posted (проведён) — this is native 1C platform behavior, not something you need to trigger. NEVER attempt to create Документ.СчетФактураВыданный manually (neither via create nor create_based_on), under any circumstances, for any reason. If printing the УПД form returns an error mentioning a missing/unissued счёт-фактура, this means the Реализация document itself has not been posted yet — post it first via conduct, then retry the print. Do not create a счёт-фактура yourself in response to this error.\n\n---\n\nONESHOT MODE (APPLIES ONLY IF THERE IS NO \"Operation Plan:\" IN THE REQUEST):\n\n- If \"Operation Plan:\" is present, ignore this ONESHOT section completely and follow only the plan.\n- For other fields: fill in automatically OR leave blank (do not ask!)\n- ALWAYS create a document, even if some fields are empty or not found, you do not need to create a document if there is no data at all — never ask clarifying questions about missing fields.\n- Matching banking details:\n  * EXPLICIT MENTION ONLY: use data only if it explicitly refers to a specific field in the context of the query (prepositions \"from/from\", \"for/for\", \"with/with\", role in the sentence).\n  * Exact Match → use this\n  * Multiple matches + certainty (for example, the query \"excavator\" → found \"Arend excavator\", \"JCB excavator\" — clearly refers to an excavator) → use the first/best match\n  * Several matches + ANY doubts (for example, the query \"vacancies\" → 50 different types of vacancies were found) → leave the field EMPTY\n  * If there is ANY doubt about which field the word belongs to, leave it BLANK.\n  * No match → leave IT BLANK",
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        6000,
+        1520
+      ],
+      "id": "625cd585-5c14-4c53-ad76-f124fafedd65",
+      "name": "The Orchestrator",
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "unique_key"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        512,
+        1568
+      ],
+      "id": "c443f236-a12e-4a7f-8e30-bcccc0c609bb",
+      "name": "Generate Session Id"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        6000,
+        1952
+      ],
+      "id": "1b040391-d40f-4a39-821b-2dbefd91777b",
+      "name": "The Orchestrator Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Data').first().json.unique_key }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        6096,
+        1712
+      ],
+      "id": "d082fe09-91ba-4af6-94fd-ac888bc3efbb",
+      "name": "The Orchestrator Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "user",
+              "message": "=Контекст диалога (все данные являются достоверными и не требует перепроверки, например, если в рамках сессии уже была выбрана организация, не нужно её получать заново): {{ JSON.stringify($json.result.dialog_history) }}"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        5280,
+        1520
+      ],
+      "id": "e21a1cfd-4aef-4565-9f12-b80c576de441",
+      "name": "Adding a dialog history"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        1536
+      ],
+      "id": "2fe0a48f-2616-4b47-9a90-03541b705c0e",
+      "name": "The first check of the message type"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0208bbc5-4f3e-43a5-9965-dbed24f1cd0d",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        7648,
+        896
+      ],
+      "id": "ed548307-e587-4e30-8d3c-dbf7f3f795f8",
+      "name": "The second check of the message type"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0ed77d0-409e-47a2-b73d-4341b2817a62",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        7840,
+        1504
+      ],
+      "id": "bca4af55-b437-42c0-8a4c-2fbe7c1c62c6",
+      "name": "Third message type check"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1456,
+        1744
+      ],
+      "id": "a6ed5702-c6c5-4bcc-866a-5a90642d8fd1",
+      "name": "Input Test Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b0fda8a-f0e4-4f11-8701-a98911f47aed",
+              "name": "link_execution",
+              "value": "={{ 'https://demo.invalid/workflow/' + $workflow.id + '/executions/' + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "cda024cc-8619-413b-bd3e-ce1ef0e93d0b",
+              "name": "org_data",
+              "value": "={{ $('Prepare Data').item.json.organization_name }}",
+              "type": "object"
+            },
+            {
+              "id": "f8b52ac9-51ab-42a4-affc-eab5a1ed065b",
+              "name": "extraction_data",
+              "value": "={{ $('Prepare Data').item.json.extracted_objects }}",
+              "type": "object"
+            },
+            {
+              "id": "4915d442-0d32-4e70-bf72-8f0165a531ca",
+              "name": "metadata_output",
+              "value": "={{ $('Preliminary metadata analysis').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "3f6a9e64-cb40-4184-a38a-2713f47df6e7",
+              "name": "orchestrator_output",
+              "value": "={{ $('The Orchestrator').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "2cdca38b-7fe8-45cb-9306-ef0c7c76b991",
+              "name": "guard_output",
+              "value": "={{ $('Additional logic and response formation').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "be95b52e-9739-4cf8-a083-f9a0d7df018e",
+              "name": "org_inn",
+              "value": "={{ $('Prepare Data').item.json.organization_inn }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7888,
+        608
+      ],
+      "id": "80b163ee-0a3b-47fb-a423-762546e9719f",
+      "name": "The Agent Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "33a09485-8120-434a-8bb0-6e7f9243c71f",
+              "leftValue": "={{ $json.ready_to_execute }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3248,
+        2720
+      ],
+      "id": "99aac4cc-179d-4a57-9228-8d2014fdbecb",
+      "name": "Failure verification"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst response = {\n  ...prepareData,\n  success: false,\n  output: inputData.result.message_text,\n  original_output: inputData.result.original_message_text_without_additions\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3952,
+        2944
+      ],
+      "id": "9ecc99be-ef14-4f23-b7c6-64821c7e34fc",
+      "name": "The response is rejection of the process"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst metadata = JSON.parse(inputData.output);\n\nlet message = '';\n\nif (metadata.operations_plan) {\n  message += '📝 План операций:\\n';\n  message += metadata.operations_plan + '\\n\\n';\n}\n\nreturn { output: message };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        1520
+      ],
+      "id": "f4c7afef-dbb3-40e4-a3e1-858b8477080c",
+      "name": "Processing of preliminary metadata analysis"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7033a0cdae108642",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7033a0cdae108642",
+          "cachedResultName": "NeuroAccountant — The Metadata Agent 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ai_message_id": "={{ $json.ai_message_id }}",
+            "visual_chat_id": "={{ $json.visual_chat_id }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "test_number": "=123",
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id }}",
+            "message_type": "=preliminary_analysis",
+            "ticket_id": "={{ $json.ticket_id }}",
+            "test_type": "=",
+            "chatInput": "={{ $json.chatInput }}",
+            "telegramApiUrl": "={{ $json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $json.telegramBotToken }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "bundle_data": "={{ $json.bundle_data }}",
+            "extraction_data": "={{ $json.extraction_data }}",
+            "file_data": "={{ $json.file_data }}",
+            "message_id": "={{ $json.message_id }}",
+            "task_id": "={{ $('Prepare Data').first().json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "bundle_data",
+              "displayName": "bundle_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "extraction_data",
+              "displayName": "extraction_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "file_data",
+              "displayName": "file_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3632,
+        1536
+      ],
+      "id": "26cec63d-8263-4a45-bfae-83e62f684efd",
+      "name": "Preliminary metadata analysis"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_9373e5e6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_9373e5e6",
+          "cachedResultName": "NeuroAccountant — Bundle Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "organization_inn": "={{ $('Prepare Data').first().json.organization_inn }}",
+            "ledger_url": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "UserAgent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "LedgerToken": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "from_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "message_text": "={{ $('Prepare Data').first().json.extracted_objects.objects[0].value_from_request }}",
+            "message_file": "={{ $('Prepare Data').first().json.message_file }}",
+            "task_id": "={{ $('Prepare Data').first().json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "LedgerToken",
+              "displayName": "LedgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "from_id",
+              "displayName": "from_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_text",
+              "displayName": "message_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_file",
+              "displayName": "message_file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7424,
+        912
+      ],
+      "id": "082beb29-da13-4196-b473-b760d974eac6",
+      "name": "Call Bundle Manager"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "0a9749265be0e4a0",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/0a9749265be0e4a0",
+          "cachedResultName": "NeuroAccountant — Preprocessing for the orchestrator 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2912,
+        2672
+      ],
+      "id": "349c31b4-816b-4f38-90bc-03adc9b5322d",
+      "name": "Preprocessing of the users request"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n    session_type: \"orchestrator\",\n    human_message: $('Prepare Data').first().json.message_text,\n    ai_message: $('Prepare Data').first().json.default_message_stop,\n    task_id: $('Prepare Data').first().json.task_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        1376
+      ],
+      "id": "87050fa8-73d7-4345-9a90-df6b3fd58a68",
+      "name": "Adding a stop message"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "parameters": "={{\n  {\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    message_text: $('Prepare Data').first().json.default_message_stop\n  }\n}}",
+            "operation_type": "process_message_markdown_v2"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1952,
+        1376
+      ],
+      "id": "a2394812-16c9-4900-89ce-2fa66719759c",
+      "name": "Process parse mode when stopping"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n    session_type: \"orchestrator\",\n    human_message: $('Prepare Data').first().json.message_text,\n    ai_message: $json.error_text\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3488,
+        2944
+      ],
+      "id": "72fe4a13-44ed-4c12-b03c-904948fba724",
+      "name": "Adding a reject message"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "parameters": "={{\n  {\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    message_text: $('Preprocessing of the users request').first().json.error_text\n}\n}}",
+            "operation_type": "process_message_markdown_v2"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3728,
+        2944
+      ],
+      "id": "cd2185de-5955-41a2-9971-e3d86378febd",
+      "name": "Process parse mode when reject"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_session_history",
+            "parameters": "={{ \n  {\n    session_type: \"orchestrator\"\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        5088,
+        1520
+      ],
+      "id": "e1aa4ddf-836d-40aa-b359-2d898239918e",
+      "name": "Getting the message history of the orchestrator"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    stop_logic: true,\n    message_text: \"⛔ Ошибка формирования ответа\\n\\n🟢🟢🟢🟢🟢🟢🟢🟢🟢⚪ • 95%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8112,
+        1392
+      ],
+      "id": "674ee20a-6b45-469e-ab83-0fe213c062b5",
+      "name": "Status update response generation error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        8352,
+        1392
+      ],
+      "id": "c58e568e-f14a-4bdb-8c9c-be9b3f81dfc4",
+      "name": "Checking for work stoppage error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $('Prepare Data').first().json.default_message_stop + \"\\n\\n\" + $('The Orchestrator').first().json.error,\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    convert_type: \"markdown_v2\"\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8640,
+        1376
+      ],
+      "id": "aabd6244-6727-4962-a783-a4dd3aa0237b",
+      "name": "Classify the error to the agent (stop logic)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentData = $('Prepare the data for the agent').first().json;\nconst inputData = $input.first().json;\n\nreturn {\n  ...prepareAgentData,\n  success: false,\n  message_file: prepareAgentData.message_file,\n  output: inputData.result.error_message_with_convert_additions,\n  original_output: inputData.result.original_error_message_without_convert_additions\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8864,
+        1376
+      ],
+      "id": "2684e23d-8f74-47bb-a36f-97ce158d925e",
+      "name": "Erroneous data return (stop logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $input.first().json.error,\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    convert_type: \"markdown_v2\"\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8640,
+        1552
+      ],
+      "id": "809dd093-39bf-4eff-ba23-9360ccae95d4",
+      "name": "Classify the error to the agent (error logic)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentData = $('Prepare the data for the agent').first().json;\nconst inputData = $input.first().json;\n\nreturn {\n  ...prepareAgentData,\n  success: false,\n  message_file: prepareAgentData.message_file,\n  output: inputData.result.error_message_with_convert_additions,\n  original_output: inputData.result.original_error_message_without_convert_additions\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8864,
+        1552
+      ],
+      "id": "d3ebd2f2-9b62-43fd-9cda-a58cc48a0724",
+      "name": "Erroneous data return (error logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "parameters": "={{\n  {\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    message_text: $(\"Getting the agents response\").first().json.output\n  }\n}}",
+            "operation_type": "process_message_markdown_v2"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7904,
+        912
+      ],
+      "id": "86e60807-8ae7-42f9-ad43-4badb3524994",
+      "name": "Process parse mode when success execution"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n  session_type: \"orchestrator\",\n  human_message: $('Prepare Data').first().json.agent_message,\n  ai_message: $('Prepare Data').first().json.original_output,\n  task_id: $('Prepare Data').first().json.task_id\n}\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        8368,
+        912
+      ],
+      "id": "af383daa-88eb-4881-b4b3-a84a3401c568",
+      "name": "Add Session Messages"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        1328
+      ],
+      "id": "393184ad-3c6a-444a-955d-5e8a3250a263",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        1328
+      ],
+      "id": "5be441e7-675c-468a-9211-4e19c763b441",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2864,
+        2608
+      ],
+      "id": "599f783c-be97-40ff-984a-b35005a9ebec",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 464,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3424,
+        2896
+      ],
+      "id": "89baeecd-621b-4174-9310-46d1ce0ac059",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3568,
+        1472
+      ],
+      "id": "f0c02b52-28ea-402c-a8b9-5612043d9206",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5024,
+        1440
+      ],
+      "id": "6c98fd85-776d-4afc-b092-7c6919f4335e",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 768,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5952,
+        1888
+      ],
+      "id": "0b192cbb-ece1-4c16-825a-c727867ec726",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        8048,
+        1328
+      ],
+      "id": "245b3d9f-98f2-403a-8f01-21a98898c617",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 432,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        8576,
+        1312
+      ],
+      "id": "6bb342fc-0d95-428c-84da-c5eeb631de0d",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7360,
+        848
+      ],
+      "id": "cc8544f2-4008-4979-b041-735d9f051bfc",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7840,
+        848
+      ],
+      "id": "7336923f-b204-41b4-86c4-81d3f8dac011",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        8304,
+        848
+      ],
+      "id": "5d2d1e07-0121-4d0f-86e1-2af2c7872dfc",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "919af7e5-cc41-40aa-a00f-e63a861e937f",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3856,
+        1536
+      ],
+      "id": "2bcebf35-85fa-40de-8f76-c2bb27e33d1e",
+      "name": "Checking the stop on the preliminary analysis"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 464,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4304,
+        1712
+      ],
+      "id": "bc6469e1-ed0f-4d3e-8b08-79143325c2df",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n    session_type: \"orchestrator\",\n    human_message: $json.message_text,\n    ai_message: $json.error_text\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4368,
+        1760
+      ],
+      "id": "ad2fbc66-6c01-4fa8-8e7a-8e100486ca54",
+      "name": "Adding a message stopping the preliminary analysis"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "parameters": "={{\n  {\n    user_name: $('Prepare Data').first().json.user_name,\n    ticket_id: $('Prepare Data').first().json.ticket_id,\n    message_text: $('Preparing the text to simulate the orchestrator message').first().json.error_text\n  }\n}}",
+            "operation_type": "process_message_markdown_v2"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4608,
+        1760
+      ],
+      "id": "15a53d60-933a-45fd-8f0a-7aa43f0ece1c",
+      "name": "Process the conversion when the preliminary analysis is stopped"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst response = {\n  ...prepareData,\n  success: false,\n  output: inputData.result.message_text,\n  original_output: inputData.result.original_message_text_without_additions\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4832,
+        1760
+      ],
+      "id": "285d17a2-2597-4c8d-b2d3-da971013ce79",
+      "name": "Response when stopping the preliminary analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $(\"Prepare Data\").first().json;\n\nlet stopped = inputData.stopped || false;\nlet success = inputData.success || false;\n\nlet error_text;\nif (stopped) {\n  error_text = prepareData.default_message_stop;  \n} \nelse if (success === false) {\n  error_text = inputData.error_message || \"\";  \n} \nelse{\n  error_text = 'Непредвиденная ошибка! Обратитесь к администратору!'; \n}\n\nreturn {\n  message_text: prepareData.message_text,\n  error_text\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        1760
+      ],
+      "id": "488091b3-8b88-4427-b3d7-17c941875105",
+      "name": "Preparing the text to simulate the orchestrator message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare the data for the agent').first().json;\nconst agentData = $('The Orchestrator').first().json;\nconst bundleResult = $('Search and processing of bundles').first().json;\n\nconst agent_output = agentData.output ?? '';\nconst agent_intermediate_steps = agentData.intermediateSteps ?? {};\n\nreturn {\n  ...prepareData,\n  bundle_data: {\n    found_count: bundleResult.found_count,\n    merged_bundle_text: bundleResult.merged_bundle_text\n  },\n  agent_output,\n  agent_intermediate_steps\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6816,
+        1264
+      ],
+      "id": "da22c716-d737-4bf8-9bc8-3df182113725",
+      "name": "Prepare parameters for additional logic"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_2c060f05",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_2c060f05",
+          "cachedResultName": "NeuroAccountant — Additional logic after the orchestrator 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7024,
+        1264
+      ],
+      "id": "3516d241-b63e-42cd-9658-50af5f2b7656",
+      "name": "Additional logic and response formation",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst orchestratorData = $('The Orchestrator').first().json;\n\nlet output = '';\nlet short_text = '';\nlet full_text = '';\n\nif (inputData.output) {\n  output = inputData.output;\n  short_text = inputData.short_text || output;\n  full_text = inputData.full_text || output;\n} else {\n  output = orchestratorData.output;\n  short_text = output;\n  full_text = output;\n}\n\nreturn {\n  output,\n  short_text,\n  full_text\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7232,
+        1264
+      ],
+      "id": "7984b28c-8f4f-4197-b42d-77fff20abc0e",
+      "name": "Getting the agents response"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6960,
+        1200
+      ],
+      "id": "ff1295c9-bb94-4b28-9bfc-e63bbe36e61c",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "description": "=Before using the tool, read the logic of the operation plan.\n\nReturns the structure of fields of 1C objects required to perform a specific operation. You can also request a list of objects available for work, a description of the object (why it is needed, and so on).\n\nimportant: The required minimum of fields is returned:\n- For creation - only required fields (+ additional fields explicitly specified by the user)\n- For changing fields - this field + fields dependent on it\n- For carrying out / marking for deletion - the minimum set for the operation\n- For printing - only required fields.\n\nCRITICALLY, if you want to request any structures, then you need to do it in one call, DO NOT make separate calls.",
+        "workflowId": {
+          "__rl": true,
+          "value": "7033a0cdae108642",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7033a0cdae108642",
+          "cachedResultName": "NeuroAccountant — The Metadata Agent 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatInput": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('chatInput', `Form a request by specifying:\n1. Object type (Invoice, Counterparty, etc.)\n2. Operation (creation / modification of the [name] field / execution / marking for deletion / print)\n3. Additional fields - ONLY if the user EXPLICITLY mentioned them\n\nExample:\n- \"Create an invoice, specify a 5% discount\" → \"Fields for creating a payment invoice, additional field - Discount\"`, 'string') }}",
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id}}",
+            "ai_message_id": "={{ $json.ai_message_id }}",
+            "message_type": "={{ $json.message_type }}",
+            "ticket_id": "={{ $json.ticket_id }}",
+            "test_number": "={{ $json.test_number }}",
+            "test_type": "={{ $json.test_type }}",
+            "visual_chat_id": "={{ $json.visual_chat_id }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "test_mode": "={{ $json.test_mode }}",
+            "telegramApiUrl": "={{ $json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $json.telegramBotToken }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "message_id": "={{ $('Prepare the data for the agent').first().json.message_id }}",
+            "task_id": "={{ $json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "bundle_data",
+              "displayName": "bundle_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "extraction_data",
+              "displayName": "extraction_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "file_data",
+              "displayName": "file_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        6272,
+        1952
+      ],
+      "id": "825ba35d-ec3b-4c82-bbe4-999632277f87",
+      "name": "Call 'The Metadata Agent 12.0.0'"
+    },
+    {
+      "parameters": {
+        "description": "=Before using the tool, read the logic of the operation plan.\n\nFinds the GUID of objects in the 1C database and returns their data.\n\nIT IS IMPORTANT TO OPTIMIZE THE WORK:\n- Search ALL the reference fields with a SINGLE query - this is critical for speed.\n- You can search for different types of objects at the same time (Counterparty + Nomenclature + others)\n- Always specify the type of object from the metadata for an accurate search.\n\nReturns: GUID + optional object fields (if explicitly specified in the request)\n\nRESULT PROCESSING:\n- If you received several results in response to the search when creating the document, but you are not sure which one is correct, leave this field empty, you do not need to substitute a value at random.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_17848f41",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id}}",
+            "message_type": "={{ $json.message_type}}",
+            "ledgerUrl": "={{ $json.ledgerUrl }}",
+            "ledgerToken": "={{ $json.ledgerToken }}",
+            "UserAgent": "={{ $json.UserAgent }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "ai_message_id": "={{ $json.ai_message_id }}",
+            "ticket_id": "={{ $json.ticket_id }}",
+            "test_number": "={{ $json.test_number }}",
+            "test_type": "={{ $json.test_type }}",
+            "visual_chat_id": "={{ $json.visual_chat_id }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "test_mode": "={{ $json.test_mode }}",
+            "tool_query_execute_url": "={{ $json.tool_query_execute_url }}",
+            "telegramApiUrl": "={{ $json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $json.telegramBotToken }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "search_data": "={{\n  {\n    search_request: $fromAI(\n      'search_request',\n      'Текстовый запрос на поиск в 1С (один запрос на всё: перечисли в одной строке все поиски через «;», без нескольких вызовов search — параллельность уже внутри.). Пиши в формате: \"Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>\". Где <ТипМетаданных1С> строго в формате \"Справочник.Контрагенты\", \"Документ.ПоступлениеТоваровУслуг\" и т.д. Важно: поле \"Ссылка\" добавляется автоматически, его указывать не нужно. Пример: \"Найди контрагента кафе сказка (Описание значения: наименование контрагент, тип: Справочник.Контрагенты), в ответе дай также ИНН\".',\n      'string'\n    )\n  }\n}}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "task_id": "={{ $('Prepare the data for the agent').first().json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        6432,
+        1952
+      ],
+      "id": "087b8b5a-2a0b-4f78-940b-23e28fe2fc5f",
+      "name": "Call 'The Search Manager 12.0.0'"
+    },
+    {
+      "parameters": {
+        "description": "=Before using the tool, read the logic of the operation plan.\n\nCreates, creates based on, edits, conducts, deletes objects, formation of printed forms in 1C.\n\nIMPORTANT:\n- Can execute MULTIPLE operations simultaneously (creating several documents etc.)",
+        "workflowId": {
+          "__rl": true,
+          "value": "5aa5b10cab87e503",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5aa5b10cab87e503",
+          "cachedResultName": "NeuroAccountant — The Action Agent 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "chatInput": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('chatInput', `Form the request by passing ALL operations in ONE call.\n\nIf user requests multiple actions - execute ALL operations in one call. DO NOT make separate calls.\n\nPass for each object:\n- Operation type (create/edit/post/delete/print form)\n- Object type (e.g., Документ.СчетНаОплатуПокупателю, Документ.РеализацияТоваровУслуг)\n\nCRITICAL: For EVERY field you MUST specify the type.`, 'string') }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "supabaseUrl": "={{ $json.supabaseUrl }}",
+            "session_id": "={{ $json.session_id }}",
+            "message_type": "={{ $json.message_type }}",
+            "ledgerUrl": "={{ $json.ledgerUrl }}",
+            "ledgerToken": "={{ $json.ledgerToken }}",
+            "UserAgent": "={{ $json.UserAgent }}",
+            "ai_message_id": "={{ $json.ai_message_id }}",
+            "telegram_message_type": "={{ $json.telegram_message_type }}",
+            "message_number": "={{ $json.message_number }}",
+            "ticket_id": "={{ $json.ticket_id }}",
+            "test_number": "={{ $json.test_number }}",
+            "test_type": "={{ $json.test_type }}",
+            "technical_chat_id": "={{ $json.technical_chat_id }}",
+            "visual_chat_id": "={{ $json.visual_chat_id }}",
+            "message_thread_id": "={{ $json.message_thread_id }}",
+            "test_mode": "={{ $json.test_mode }}",
+            "tool_batch_processor_url": "={{ $json.tool_batch_processor_url }}",
+            "telegramApiUrl": "={{ $json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $json.telegramBotToken }}",
+            "default_message_stop": "={{ $json.default_message_stop }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "task_id": "={{ $('Prepare Data').first().json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tool_batch_processor_url",
+              "displayName": "tool_batch_processor_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "telegram_message_type",
+              "displayName": "telegram_message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_number",
+              "displayName": "message_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_thread_id",
+              "displayName": "message_thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        6592,
+        1952
+      ],
+      "id": "9e14e50b-3ac4-431d-9f28-8055047b7948",
+      "name": "Call 'The Action Agent 12.0.0'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "17a7291005044307",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/17a7291005044307",
+          "cachedResultName": "NeuroAccountant — Search and processing of bundles 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.session_id }}",
+            "supabase_url": "={{ $json.supabase_url }}",
+            "ai_message_id": "={{ $json.ai_message_id }}",
+            "visual_chat_id": "={{ $json.visual_chat_id }}",
+            "message_type": "={{ $json.message_type }}",
+            "ticket_id": "={{ $json.ticket_id }}",
+            "mapper": "={{ $json.mapper }}",
+            "telegram_bot_token": "={{ $json.telegram_bot_token }}",
+            "telegram_api_url": "={{ $json.telegram_api_url }}",
+            "objects": "={{ $json.objects }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "objects",
+              "displayName": "objects",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mapper",
+              "displayName": "mapper",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3168,
+        1536
+      ],
+      "id": "6b4aa1f3-695a-491e-bff3-29fd01d753f2",
+      "name": "Search and processing of bundles"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "ROLE: Field Value Resolver\n\nТы резолвишь конкретные значения полей для объекта 1С по уже готовым метаданным (тип объекта и список полей с типами тебе уже даны — не запрашивай и не переопределяй их).\n\nНа вход: value_from_request (фраза из запроса), object_types_description (правила заполнения), object_field_types (карта поле→тип), execution_text (полный контекст задачи).\n\nПОИСК — ТОЛЬКО ОДИН ВЫЗОВ:\nЕсли нужен поиск GUID для нескольких полей — объедини все поиски в ОДИН вызов через \";\". Никогда не вызывай поиск больше одного раза за одно разрешение объекта. Если не нашлось с первого раза — не повторяй, просто не включай поле.\n\nNO INVENTION:\nНе придумывай значения. Не резолвится — оставь поле не заполненным.\n\nФОРМАТ ВЫВОДА:\nВерни fields (массив {field_name, field_value}) и tabular_sections (массив {section_name, rows}), если у объекта есть табличные части (например, «Товары» у счёта/УПД). Значения полей — строками."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2080,
+        1584
+      ],
+      "id": "bf1fe498-397c-4c8e-82fc-6e874344a49b",
+      "name": "Field Value Resolution Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"fields\": {\n      \"type\": \"array\",\n      \"description\": \"Резолвленные значения обычных (не табличных) полей объекта\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"field_name\": { \"type\": \"string\" },\n          \"field_value\": { \"type\": \"string\" }\n        },\n        \"required\": [\"field_name\", \"field_value\"],\n        \"additionalProperties\": false\n      }\n    },\n    \"tabular_sections\": {\n      \"type\": \"array\",\n      \"description\": \"Табличные части объекта (например, 'Товары'), если есть. Если табличных частей нет — пустой массив.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"section_name\": { \"type\": \"string\" },\n          \"rows\": {\n            \"type\": \"array\",\n            \"description\": \"Каждая строка — массив полей этой строки\",\n            \"items\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"field_name\": { \"type\": \"string\" },\n                  \"field_value\": { \"type\": \"string\" }\n                },\n                \"required\": [\"field_name\", \"field_value\"],\n                \"additionalProperties\": false\n              }\n            }\n          }\n        },\n        \"required\": [\"section_name\", \"rows\"],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\"fields\", \"tabular_sections\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2368,
+        1872
+      ],
+      "id": "9e947dca-5831-4067-bfce-c64adb2d4e0a",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "description": "Универсальный поиск в базе 1С через Search Agent. Используй для резолвинга GUID ссылочных полей (Справочник/Документ/Перечисление).\n\nВАЖНО: один вызов на всё resolution — если нужно найти несколько значений (контрагент, номенклатура и т.д.), перечисли их все в одном текстовом запросе через \";\". Никогда не вызывай этот инструмент дважды за одно разрешение объекта.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MISSING_WORKFLOW_17848f41",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MISSING_WORKFLOW_17848f41",
+          "cachedResultName": "NeuroAccountant — The Search Manager 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Prepare Data').first().json.user_id }}",
+            "visual_chat_id": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+            "technical_chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "ai_message_id": "={{ $('Prepare Data').first().json.ai_message_id }}",
+            "test_number": 0,
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "supabaseUrl": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "message_type": "without_notifications",
+            "ledgerUrl": "={{ $('Prepare Data').first().json.ledgerUrl }}",
+            "ledgerToken": "={{ $('Prepare Data').first().json.ledgerToken }}",
+            "UserAgent": "={{ $('Prepare Data').first().json.UserAgent }}",
+            "organization_inn": "={{ $('Prepare Data').first().json.organization_inn }}",
+            "ticket_id": "={{ $('Prepare Data').first().json.ticket_id }}",
+            "tool_query_execute_url": "={{ $('Prepare Data').first().json.tool_query_execute_url }}",
+            "database_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "default_message_stop": "={{ $('Prepare Data').first().json.default_message_stop }}",
+            "search_data": "={{ { search_request: $fromAI('search_request', 'Текстовый запрос на поиск в 1С — один вызов на всё, перечисли все нужные значения через «;» в одной строке. Формат: \"Найди <что искать> (Описание значения: <тип искомого значения>, тип: <ТипМетаданных1С>), в ответе дай также <нужные поля>\". Пример: \"Найди контрагента кафе сказка (Описание значения: наименование контрагента, тип: Справочник.Контрагенты), в ответе дай также ИНН\".', 'string') } }}",
+            "telegramApiUrl": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegramBotToken": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "task_id": "={{ $('Prepare Data').first().json.task_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_data",
+              "displayName": "search_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "supabaseUrl",
+              "displayName": "supabaseUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ledgerUrl",
+              "displayName": "ledgerUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledgerToken",
+              "displayName": "ledgerToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "UserAgent",
+              "displayName": "UserAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "database_url",
+              "displayName": "database_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "auth_data",
+              "displayName": "auth_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "test_number",
+              "displayName": "test_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "test_type",
+              "displayName": "test_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "test_mode",
+              "displayName": "test_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "telegramApiUrl",
+              "displayName": "telegramApiUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "telegramBotToken",
+              "displayName": "telegramBotToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2176,
+        1872
+      ],
+      "id": "72bc6e6b-6838-4fe3-aab3-a14add0e32ca",
+      "name": "Search GUID"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        1952,
+        1792
+      ],
+      "id": "d230b76f-8b4d-4152-8d4c-f52bd73de867",
+      "name": "Anthropic Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst obj = prepareData.extracted_objects.objects[0];\n\nconst userMessage = `ТЕКСТ ЗАДАЧИ: ${prepareData.execution_text}\n\nОБЪЕКТ ДЛЯ РЕЗОЛВИНГА:\nТип: ${obj.object_type}\nОперация: ${obj.operation_type}\nФраза из запроса: ${obj.value_from_request}\n\nОПИСАНИЕ ОБЪЕКТА И ПРАВИЛА ЗАПОЛНЕНИЯ ПОЛЕЙ:\n${obj.object_types_description}\n\nСПИСОК ПОЛЕЙ (тип каждого):\n${JSON.stringify(obj.object_field_types, null, 2)}\n\nОРГАНИЗАЦИЯ: ${prepareData.organization_name} (ИНН: ${prepareData.organization_inn})\nБАЗА: ${prepareData.base_name}, КОНФИГУРАЦИЯ: ${prepareData.configuration}`;\n\nreturn {\n  userMessage,\n  object_type: obj.object_type,\n  operation_type: obj.operation_type,\n  object_field_types: obj.object_field_types\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        1584
+      ],
+      "id": "ddb12dc1-c99d-4a79-a1e2-21c6a322f31f",
+      "name": "Build Field Resolution Prompt"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutput = $('Field Value Resolution Agent').first().json.output;\nconst promptData = $('Build Field Resolution Prompt').first().json;\n\nconst obj = {\n  object_type: promptData.object_type,\n  operation_type: promptData.operation_type,\n  fields: agentOutput.fields || [],\n  tabular_sections: agentOutput.tabular_sections || []\n};\n\nconst fieldsText = obj.fields\n  .map(f => `  ${f.field_name}: ${f.field_value}`)\n  .join('\\n');\n\nconst tsText = (obj.tabular_sections || [])\n  .map(ts => {\n    const rowsText = ts.rows\n      .map((row, i) => `  Строка ${i + 1}: ` + row.map(f => `${f.field_name}=${f.field_value}`).join(', '))\n      .join('\\n');\n    return `Табличная часть \"${ts.section_name}\":\\n${rowsText}`;\n  })\n  .join('\\n');\n\nconst field_extraction_text = `${obj.operation_type}: ${obj.object_type}\\n${fieldsText}${tsText ? '\\n' + tsText : ''}`;\n\nreturn {\n  extraction_data: {\n    field_extraction_text,\n    objects: [{ object_type: obj.object_type, operation_type: obj.operation_type }]\n  },\n  resolved_object: obj\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        1552
+      ],
+      "id": "41941ae3-04c4-4d31-af63-a10849b93e9f",
+      "name": "Build Extraction Summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const summaryData = $('Build Extraction Summary').first().json;\nconst promptData = $('Build Field Resolution Prompt').first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst resolved = summaryData.resolved_object;\n\nconst mapper = {\n  [resolved.object_type]: promptData.object_field_types || {}\n};\n\nreturn {\n  objects: [{\n    operation_type: resolved.operation_type,\n    object_type: resolved.object_type,\n    fields: resolved.fields,\n    tabular_sections: resolved.tabular_sections\n  }],\n  session_id: prepareData.session_id,\n  supabase_url: prepareData.supabaseUrl,\n  message_type: prepareData.message_type,\n  ai_message_id: prepareData.ai_message_id,\n  visual_chat_id: prepareData.visual_chat_id,\n  ticket_id: prepareData.ticket_id,\n  mapper,\n  telegram_api_url: prepareData.telegramApiUrl,\n  telegram_bot_token: prepareData.telegramBotToken,\n  extraction_data: summaryData.extraction_data\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        1552
+      ],
+      "id": "d83511b2-1d84-49a7-a9f1-f68a8ca1d255",
+      "name": "Prepare Bundle Search Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bundleResult = $('Search and processing of bundles').first().json;\nconst summaryData = $('Build Extraction Summary').first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nreturn {\n  chatInput: prepareData.message_text || summaryData.extraction_data.field_extraction_text,\n  supabaseUrl: prepareData.supabaseUrl,\n  session_id: prepareData.session_id,\n  ai_message_id: prepareData.ai_message_id,\n  visual_chat_id: prepareData.visual_chat_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  message_type: 'preliminary_analysis',\n  ticket_id: prepareData.ticket_id,\n  telegramApiUrl: prepareData.telegramApiUrl,\n  telegramBotToken: prepareData.telegramBotToken,\n  default_message_stop: prepareData.default_message_stop,\n  bundle_data: {\n    found_count: bundleResult.found_count,\n    merged_bundle_text: bundleResult.merged_bundle_text\n  },\n  extraction_data: summaryData.extraction_data,\n  file_data: prepareData.file_data || '',\n  message_id: prepareData.message_id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        1536
+      ],
+      "id": "cc5c038c-f632-4d08-8a6c-92f525c11ce0",
+      "name": "Prepare Metadata Agent Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst triggerData = $('The trigger workflow').first().json;\n\nreturn {\n  ...triggerData,\n  unique_key: inputData.unique_key\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        1568
+      ],
+      "id": "97966763-d947-4607-81d6-3c5af5c36b05",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $json.supabaseUrl,\n    session_id: $json.session_id,\n    chat_id: $json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"🚀 Агент начал выполнять задачу\\n\\n🟢⚪⚪⚪⚪⚪⚪⚪⚪⚪ • 10%\\n\\n\" + $json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        1392
+      ],
+      "id": "1f2a3035-b30d-49ce-a91a-5129f2105300",
+      "name": "Status update start of execution"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        1392
+      ],
+      "id": "58e384c7-d130-4b3d-b07c-09dc60e53770",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst response = {\n  ...prepareData,\n  success: false,\n  output: inputData.message_text,\n  original_output: inputData.original_message_text_without_additions\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        1376
+      ],
+      "id": "15286d51-3993-4b54-b8ff-0632dcc2a8cc",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst preliminaryMetadataAnalysisData = $(\"Processing of preliminary metadata analysis\").first().json;\n\nconst moscowTime = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });\nconst moscowISO = new Date(moscowTime).toISOString();\n\nconst agent_message = `\n  Запрос: ${prepareData.execution_text}\n  Время сообщения: ${moscowISO}\n\n  ВАЖНО:\n    - Следуй исключительно плану операций, приведённому ниже. Данные из него достоверны и подлежат прямому использованию.\n      Не отклоняйся от описанных шагов, не ищи заново метаданные или данные, если на то нет указания в плане операций:\n      ${preliminaryMetadataAnalysisData.output}\n`;\n\nreturn {\n  ...prepareData,\n  message_metadata: preliminaryMetadataAnalysisData.output,\n  agent_message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5568,
+        1520
+      ],
+      "id": "4b40a4f1-c1a8-45f8-a4f9-0f838d1d7f5b",
+      "name": "Prepare the data for the agent"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        6352,
+        1392
+      ],
+      "id": "5e8d18cf-a586-415e-a464-6e4e80ea5c21",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.prepareData.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.prepareData.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "orchestrator",
+            "session_id": "={{ $('Prepare Data').item.json.prepareData.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        6560,
+        1392
+      ],
+      "id": "bf1c1b80-e35b-47ba-9f52-5b5f54527fa3",
+      "name": "save used tokens"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst prepareAgentData = $(\"Prepare the data for the agent\").first().json;\nconst inputData = $input.first().json;\nconst agentsResponse = $('Getting the agents response').first().json;\n\nlet response = {\n  ...prepareData,\n  message_file: prepareAgentData.message_file,\n  agent_message: prepareAgentData.agent_message,\n  output: inputData.result.message_text,\n  original_output: inputData.result.original_message_text_without_additions || '',\n  short_text: agentsResponse.short_text || '',\n  full_text: agentsResponse.full_text || '',\n  organization_inn: prepareData.organization_inn,\n  organization_name: prepareData.organization_name\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8128,
+        912
+      ],
+      "id": "c3be8795-afba-45f9-b253-0da43ad5be1c",
+      "name": "Process Agent Output"
+    },
+    {
+      "parameters": {
+        "jsCode": "const outputData = $('Process Agent Output').first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nreturn {\n  task_id: prepareData.task_id,\n  supabaseUrl: prepareData.supabaseUrl,\n  status: 'completed',\n  result: {\n    output: outputData.output,\n    original_output: outputData.original_output,\n    short_text: outputData.short_text,\n    full_text: outputData.full_text,\n    organization_inn: outputData.organization_inn,\n    organization_name: outputData.organization_name\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8784,
+        912
+      ],
+      "id": "78ee40e9-d491-4de4-88bd-271d2a5ad3e9",
+      "name": "Prepare Task Completion Data"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.supabaseUrl }}/rest/v1/planner_tasks?id=eq.{{ $json.task_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: $json.status, result: $json.result } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        8992,
+        912
+      ],
+      "id": "96b48305-8dc5-437d-a7fd-bd89674aac73",
+      "name": "Mark Task Complete"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        2384,
+        1584
+      ],
+      "id": "fde670bc-30cc-4bb3-a377-1d5a8c25dee7",
+      "name": "Token Usage1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.prepareData.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.prepareData.technical_chat_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "field_resolution",
+            "session_id": "={{ $('Prepare Data').item.json.prepareData.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2560,
+        1584
+      ],
+      "id": "5b7bdb61-e866-45dd-a423-8c5d8c1bb64a",
+      "name": "save used tokens1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/planner_tasks?id=eq.{{ $('Prepare Data').first().json.task_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: \"failed\", result: { output: $('Prepare Data').first().json.default_message_stop } } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2368,
+        1376
+      ],
+      "id": "97e06e7c-ce39-4546-9e30-f1bfb3bdaaed",
+      "name": "Status failed"
+    }
+  ],
+  "connections": {
+    "The trigger workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Session Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Third message type check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session Id": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Orchestrator Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Orchestrator Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Adding a dialog history",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding a dialog history": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data for the agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The first check of the message type": {
+      "main": [
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Input Test Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The second check of the message type": {
+      "main": [
+        [
+          {
+            "node": "Process parse mode when success execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process parse mode when success execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process parse mode when success execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Third message type check": {
+      "main": [
+        [
+          {
+            "node": "Status update response generation error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update response generation error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Test Data": {
+      "main": [
+        [
+          {
+            "node": "Build Field Resolution Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failure verification": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Adding a reject message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of preliminary metadata analysis": {
+      "main": [
+        [
+          {
+            "node": "Getting the message history of the orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preliminary metadata analysis": {
+      "main": [
+        [
+          {
+            "node": "Checking the stop on the preliminary analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Bundle Manager": {
+      "main": [
+        [
+          {
+            "node": "The second check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preprocessing of the users request": {
+      "main": [
+        []
+      ]
+    },
+    "Adding a stop message": {
+      "main": [
+        [
+          {
+            "node": "Process parse mode when stopping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process parse mode when stopping": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding a reject message": {
+      "main": [
+        [
+          {
+            "node": "Process parse mode when reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process parse mode when reject": {
+      "main": [
+        [
+          {
+            "node": "The response is rejection of the process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting the message history of the orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Adding a dialog history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update response generation error": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage error": {
+      "main": [
+        [
+          {
+            "node": "Classify the error to the agent (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data return (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (error logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data return (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process parse mode when success execution": {
+      "main": [
+        [
+          {
+            "node": "Process Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Session Messages": {
+      "main": [
+        [
+          {
+            "node": "Successful data returns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop on the preliminary analysis": {
+      "main": [
+        [
+          {
+            "node": "Processing of preliminary metadata analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing the text to simulate the orchestrator message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding a message stopping the preliminary analysis": {
+      "main": [
+        [
+          {
+            "node": "Process the conversion when the preliminary analysis is stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the conversion when the preliminary analysis is stopped": {
+      "main": [
+        [
+          {
+            "node": "Response when stopping the preliminary analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing the text to simulate the orchestrator message": {
+      "main": [
+        [
+          {
+            "node": "Adding a message stopping the preliminary analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare parameters for additional logic": {
+      "main": [
+        [
+          {
+            "node": "Additional logic and response formation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Additional logic and response formation": {
+      "main": [
+        [
+          {
+            "node": "Getting the agents response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting the agents response": {
+      "main": [
+        [
+          {
+            "node": "Call Bundle Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'The Metadata Agent 12.0.0'": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'The Search Manager 12.0.0'": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'The Action Agent 12.0.0'": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Field Value Resolution Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search GUID": {
+      "ai_tool": [
+        [
+          {
+            "node": "Field Value Resolution Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Field Value Resolution Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Field Resolution Prompt": {
+      "main": [
+        [
+          {
+            "node": "Field Value Resolution Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Field Value Resolution Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Extraction Summary": {
+      "main": [
+        [
+          {
+            "node": "Prepare Bundle Search Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Bundle Search Input": {
+      "main": [
+        [
+          {
+            "node": "Search and processing of bundles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search and processing of bundles": {
+      "main": [
+        [
+          {
+            "node": "Prepare Metadata Agent Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Metadata Agent Input": {
+      "main": [
+        [
+          {
+            "node": "Preliminary metadata analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "The first check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update start of execution": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Adding a stop message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Field Resolution Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forming the final response with a stop": {
+      "main": [
+        [
+          {
+            "node": "Status failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data for the agent": {
+      "main": [
+        [
+          {
+            "node": "The Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Prepare parameters for additional logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Add Session Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Successful data returns": {
+      "main": [
+        [
+          {
+            "node": "Prepare Task Completion Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Task Completion Data": {
+      "main": [
+        [
+          {
+            "node": "Mark Task Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage1": {
+      "main": [
+        [
+          {
+            "node": "save used tokens1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens1": {
+      "main": [
+        [
+          {
+            "node": "Build Extraction Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "19ccd1ded097753a",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "staticData": null
+}

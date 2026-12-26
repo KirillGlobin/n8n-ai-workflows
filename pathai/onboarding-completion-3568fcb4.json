@@ -1,0 +1,537 @@
+{
+  "id": "3568fcb48a4199bd",
+  "name": "Onboarding Completion",
+  "nodes": [
+    {
+      "id": "d8389e35-7941-48f7-9533-381db4847c2d",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8180998f-a388-4110-88bd-91efba0db768",
+      "name": "get answer 14",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "30563a1c-0789-4f62-8cc1-4cbe88e67b0b",
+      "name": "prapare step 14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "jsCode": "const student = $('get answer 14').first().json;\nconst answers = student.onboarding_answers || {};\nconst selected = answers['step_14'] || [];\n\nreturn {\n  student_id: $('When Executed by Another Workflow').first().json.student_id,\n  main_request: selected.join(', '),\n};"
+      }
+    },
+    {
+      "id": "47ff962f-a1a1-4fe1-b3ca-f30746912f7d",
+      "name": "save step 14",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "main_request",
+              "fieldValue": "={{ $json.main_request }}"
+            },
+            {
+              "fieldId": "onboarding_step",
+              "fieldValue": "14"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "17ec093e-8dd1-4ef0-b73c-ed759ef7709f",
+      "name": "get full profile",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "students",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7467d0c9-ea4d-4a6b-953e-56522005406d",
+      "name": "send processing",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "⏳ Спасибо,  анализирую твои ответы",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "5fbbff89-54a5-4504-9468-32209e79d835",
+      "name": "get processing message id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "jsCode": "return {\n  chat_id: $('When Executed by Another Workflow').first().json.chat_id,\n  processing_message_id:\n  $input.first().json.result.message_id ,\n  student_id: $('When Executed by Another Workflow').first().json.student_id,\n};"
+      }
+    },
+    {
+      "id": "80f325b5-2273-4310-b5c7-68e379b69b30",
+      "name": "build insight prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        112
+      ],
+      "parameters": {
+        "jsCode": "const s = $('get full profile').first().json;\n\nconst emotionMap = {\n  curiosity: 'любопытство и воодушевление',\n  anxiety: 'лёгкая тревога или растерянность',\n  calm: 'спокойствие',\n  pressure: 'давление и страх ошибиться',\n  none: 'пока не думал об этом всерьёз'\n};\nconst workplaceMap = {\n  office: 'офис с техникой',\n  studio: 'творческая мастерская',\n  nature: 'природа и экспедиции',\n  people: 'работа с людьми',\n  remote: 'удалённо из любой точки',\n  stage: 'сцена или камера',\n  workshop: 'мастерская или производство',\n  team: 'главное — команда'\n};\nconst moneyMap = {\n  money_first: 'скорее высокий доход',\n  meaning_first: 'скорее смысл и любимое дело',\n  balance: 'баланс денег и смысла'\n};\nconst influenceMap = {\n  positive: 'есть вдохновляющий пример в семье',\n  negative: 'есть пример которому не хочет следовать',\n  expectations: 'есть ожидания но ищет свой путь',\n  independent: 'семья почти не влияет',\n  unsure: 'сложно сказать'\n};\nconst pressureMap = {\n  strong_pressure: 'сильное давление — мешает',\n  soft_pressure: 'есть ожидания но старается не привязываться',\n  supportive: 'близкие примут любой выбор',\n  free: 'полная поддержка',\n  none: 'не задумывался об этом'\n};\n\nconst subjects  = Array.isArray(s.favorite_subjects) ? s.favorite_subjects : [];\nconst skills    = Array.isArray(s.strong_skills)     ? s.strong_skills     : [];\nconst freeTime  = Array.isArray(s.free_time)         ? s.free_time         : [];\nconst values    = Array.isArray(s.work_values)       ? s.work_values       : [];\nconst mainReq   = Array.isArray(s.main_request)      ? s.main_request      : [s.main_request];\nconst cciNarrative = (s.cci_narrative || '').trim();\n\nconst prompt = `Ты эксперт по профориентационной психологии и карьерному консультированию подростков.\n\nПроанализируй данные онбординга ученика и сделай две вещи:\n1. Составь структурированный внутренний профиль для AI-консультанта\n2. Напиши финальное сообщение для ученика которое начинает диалог\n\nДАННЫЕ ОНБОРДИНГА:\nКласс: ${s.grade || 'не указан'}\nЭмоциональное состояние: ${emotionMap[s.emotional_state] || s.emotional_state || 'не указано'}\nЛюбимые предметы: ${subjects.join(', ') || 'не указаны'}\nСильные стороны: ${skills.join(', ') || 'не указаны'}\nСвободное время: ${freeTime.join(', ') || 'не указано'}\nИдеальное рабочее место: ${workplaceMap[s.ideal_workplace] || s.ideal_workplace || 'не указано'}\nРоль в команде: ${s.group_role || 'не указана'}\nЦенности в работе: ${values.join(', ') || 'не указаны'}\nДеньги vs смысл: ${moneyMap[s.money_vs_meaning] || s.money_vs_meaning || 'не указано'}\nВлияние семьи: ${influenceMap[s.family_influence] || s.family_influence || 'не указано'}\nДавление: ${pressureMap[s.family_pressure] || s.family_pressure || 'не указано'}\nИзвестные профессии: ${s.known_professions || 'не указаны'}\nВАЖНО про известные профессии:\n- Если ученик назвал конкретную роль (AI engineer, инженер по ИИ, ML engineer и т.п.) — в final_message ПЕРВОЕ из 2-3 направлений должно быть именно она (назови явно).\n- Не заменяй её общими «разработка», «DevOps», «системная аналитика» без прямой связи с его словами.\n- Если поле пустое — не выдумывай узкую специализацию.\nГлавный запрос: ${mainReq.join(', ') || 'не указан'}\n${cciNarrative ? 'НАРРАТИВНЫЙ ОТВЕТ (герой детства и что в нём восхищало — техника карьерного консультирования Сэвикаса, ученик не смог назвать конкретную профессию, поэтому этот ответ — главный источник психологической глубины): ' + cciNarrative : ''}\n${cciNarrative ? 'ВАЖНО про нарративный ответ: не пересказывай его буквально. Интерпретируй — какой архетип/сценарий стоит за выбором этого героя (например: герой-одиночка который сам всего добился → ценность независимости и мастерства; герой-защитник → тяга помогать и брать ответственность; исследователь/учёный → любопытство и системное мышление). Используй эту интерпретацию в ТИП ЛИЧНОСТИ и в final_message.' : ''}\n\nТРЕБОВАНИЯ:\n\ncompiled_context — профиль для AI консультанта, от третьего лица:\nЭМОЦИОНАЛЬНЫЙ ПРОФИЛЬ: [текущее состояние, что это означает для работы консультанта]\nТИП ЛИЧНОСТИ: [тип по Holland RIASEC на основе данных${cciNarrative ? ', с учётом интерпретации нарративного ответа' : ''}]\nСИЛЬНЫЕ СТОРОНЫ: [конкретные сильные стороны с примерами из данных]\nЦЕННОСТИ И МОТИВАЦИЯ: [что движет, баланс денег и смысла]\nКОНТЕКСТ: [класс, семейная ситуация, давление]\nПРОТИВОРЕЧИЯ: [найди 1-2 реальных внутренних противоречия или напряжения в данных ученика — например «хочет помогать людям, но выбирает одиночную роль в команде» или «говорит про свободу, но испытывает сильное семейное давление». Если правда противоречий нет — напиши «не обнаружено», не выдумывай натянутые]\nОТПРАВНАЯ ТОЧКА: [известные профессии, главный запрос]\nСТИЛЬ ОБЩЕНИЯ: [5-7 конкретных правил как общаться с этим учеником]\n\nfinal_message — одно финальное сообщение для ученика:\n- Обращайся на \"ты\"\n- 3-4 абзаца, без воды\n- Первый абзац: что ты заметил о нём — конкретно, 1-2 детали из данных${cciNarrative ? ' (можно опереться на нарративный ответ, не цитируя его дословно)' : ''}\n- Второй абзац: что это говорит о нём как о человеке — честно и тепло. Если нашёл противоречие — можно мягко назвать его как что-то живое и нормальное, не как проблему\n- Третий абзац: 2-3 направления которые могут подойти — с коротким обоснованием почему\n- Финальная строка: один вопрос который начинает диалог\n- Последняя строка отдельно: \"Если захочешь узнать что я умею — /help\"\n- Тон: умный старший друг, не консультант\n- Запрещено: \"замечательно\", \"отлично\", \"прекрасно\", \"уникальный\"\n- Не начинай с \"Привет\"\n\nОтветь строго в JSON без пояснений и без markdown блоков:\n{\"compiled_context\": \"...\", \"final_message\": \"...\"}`;\n\nreturn {\n  chat_id:    $('When Executed by Another Workflow').first().json.chat_id,\n  student_id: $('When Executed by Another Workflow').first().json.student_id,\n  user_prompt: prompt\n};"
+      }
+    },
+    {
+      "id": "ec750460-35ad-47b9-a36a-b9b5f928e93e",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1792,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('build insight prompt').first().json.user_prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $('build insight prompt').first().json.system_prompt }}"
+            }
+          ]
+        },
+        "batching": {}
+      }
+    },
+    {
+      "id": "5fb71ef3-98bd-43ec-a948-9c541e384fef",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "787b2766-6eb1-4a3e-b90e-49d9a9050bbc",
+      "name": "format insight",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.text;\nraw = raw.replace(/```json|```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch(e) {\n  const match = raw.match(/\\{[\\s\\S]*\\}/);\n  parsed = match ? JSON.parse(match[0]) : { compiled_context: raw, final_message: raw };\n}\n\nconst proc = $('get processing message id').first().json;\nconst mid = proc.processing_message_id;\nreturn {\n  compiled_context:      parsed.compiled_context || '',\n  final_message:         parsed.final_message    || '',\n  chat_id:               proc.chat_id || $('When Executed by Another Workflow').first().json.chat_id,\n  processing_message_id: mid != null && mid !== '' ? String(mid) : '',\n  student_id:            $('When Executed by Another Workflow').first().json.student_id,\n};\n"
+      }
+    },
+    {
+      "id": "4cb87300-59c8-4339-a26d-7c784b192a68",
+      "name": "send insight",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('format insight').first().json.chat_id }}",
+        "messageId": "={{ String($('format insight').first().json.processing_message_id || '') }}",
+        "text": "={{ $json.final_message }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      }
+    },
+    {
+      "id": "2db21fb0-4250-4f52-80cd-b9f1bc3524ef",
+      "name": "mark onboarded",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        112
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('format insight').first().json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "onboarded",
+              "fieldValue": "true"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "69b1c65b-5d4e-496c-9e7b-f1a574ec770e",
+      "name": "init context message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        112
+      ],
+      "parameters": {
+        "jsCode": "const s = $('get full profile').first().json;\nconst student_id = $('format insight').first().json.student_id;\nconst chat_id = $('format insight').first().json.chat_id;\n\nconst profile = {\n  grade: s.grade,\n  emotional_state: s.emotional_state,\n  favorite_subjects: s.favorite_subjects,\n  strong_skills: s.strong_skills,\n  free_time: s.free_time,\n  ideal_workplace: s.ideal_workplace,\n  group_role: s.group_role,\n  work_values: s.work_values,\n  money_vs_meaning: s.money_vs_meaning,\n  task_horizon: s.task_horizon,\n  family_influence: s.family_influence,\n  family_pressure: s.family_pressure,\n  known_professions: s.known_professions,\n  main_request: s.main_request\n};\n\nreturn {\n  chat_id,\n  student_id,\n  career_state:  JSON.stringify({ shortlist: [], rejected: [], current_focus: null, open_questions: [] }),\n  insights:      JSON.stringify([]),\n  emotional_log: JSON.stringify([]),\n};"
+      }
+    },
+    {
+      "id": "ea15ea80-7b62-405d-9f0b-a687ff38b01e",
+      "name": "init student context",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        112
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $json.student_id }}"
+            },
+            {
+              "fieldId": "career_state",
+              "fieldValue": "={{ $json.career_state }}"
+            },
+            {
+              "fieldId": "insights",
+              "fieldValue": "={{ $json.insights }}"
+            },
+            {
+              "fieldId": "emotional_log",
+              "fieldValue": "={{ $json.emotional_log }}"
+            },
+            {
+              "fieldId": "compiled_context",
+              "fieldValue": "={{ $('format insight').first().json.compiled_context }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "861155f2-d08b-4c11-88de-99d793bf6c56",
+      "name": "init career plan",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3264,
+        112
+      ],
+      "parameters": {
+        "tableId": "career_plans",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "student_id",
+              "fieldValue": "={{ $('format insight').first().json.student_id }}"
+            },
+            {
+              "fieldId": "plan_content"
+            },
+            {
+              "fieldId": "shortlist",
+              "fieldValue": "=[]"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "get answer 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get answer 14": {
+      "main": [
+        [
+          {
+            "node": "prapare step 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prapare step 14": {
+      "main": [
+        [
+          {
+            "node": "save step 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save step 14": {
+      "main": [
+        [
+          {
+            "node": "get full profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get full profile": {
+      "main": [
+        [
+          {
+            "node": "send processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send processing": {
+      "main": [
+        [
+          {
+            "node": "get processing message id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get processing message id": {
+      "main": [
+        [
+          {
+            "node": "build insight prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build insight prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "format insight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format insight": {
+      "main": [
+        [
+          {
+            "node": "send insight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send insight": {
+      "main": [
+        [
+          {
+            "node": "mark onboarded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mark onboarded": {
+      "main": [
+        [
+          {
+            "node": "init context message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "init context message": {
+      "main": [
+        [
+          {
+            "node": "init student context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "init student context": {
+      "main": [
+        [
+          {
+            "node": "init career plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "_description": "Extracted completion/profile-generation phase of Student onboarding into standalone workflow",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

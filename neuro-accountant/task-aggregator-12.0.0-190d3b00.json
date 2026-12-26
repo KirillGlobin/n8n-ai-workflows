@@ -1,0 +1,864 @@
+{
+  "id": "190d3b0082e6c519",
+  "name": "Task Aggregator 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "9153f05c-d711-406b-a401-fada7a37efa4",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst body = inputData.body || inputData;\n\nreturn {\n  session_id: body.session_id,\n  ai_message_id: body.ai_message_id,\n  visual_chat_id: body.visual_chat_id,\n  technical_chat_id: body.technical_chat_id,\n  ticket_id: body.ticket_id,\n  supabaseUrl: body.supabaseUrl,\n  ledgerUrl: body.ledgerUrl,\n  ledgerToken: body.ledgerToken,\n  UserAgent: body.UserAgent,\n  telegramApiUrl: body.telegramApiUrl,\n  telegramBotToken: body.telegramBotToken,\n  default_message_stop: body.default_message_stop,\n  message_text: body.message_text,\n  user_id: body.user_id,\n  message_thread_id: body.message_thread_id,\n  message_id: body.message_id,\n  message_number: body.message_number,\n  telegram_message_type: body.telegram_message_type\n};"
+      },
+      "id": "7fca1696-6ac8-4466-9135-ffd547e6e659",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nreturn {\n  ...prepareData,\n  poll_start_time: Date.now()\n};"
+      },
+      "id": "71309def-7cf9-4f4d-b4e1-c4d8fa718f5b",
+      "name": "Prepare Polling Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/planner_tasks?session_id=eq.{{ $('Prepare Data').first().json.session_id }}&select=id,status,result,organization_inn,updated_at",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {}
+      },
+      "id": "a73f516d-042f-436b-8e19-9303d6f6a84d",
+      "name": "Get Tasks Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const TIMEOUT_MS = 20 * 60 * 1000;\nconst now = Date.now();\n\nconst tasks = $('Get Tasks Status').all().map(i => i.json).filter(t => t && t.id);\nconst FINAL_STATUSES = ['completed', 'failed'];\n\nconst timedOut = [];\nconst activeTasks = [];\n\ntasks.forEach(t => {\n  const isFinal = FINAL_STATUSES.includes(t.status);\n  const updatedAt = new Date(t.updated_at).getTime();\n  const isRunningTooLong = !isFinal && (now - updatedAt > TIMEOUT_MS);\n\n  if (isRunningTooLong) {\n    timedOut.push({ ...t, timeout_reason: 'timeout_over_20_minutes' });\n    return;\n  }\n\n  activeTasks.push(t);\n});\n\nconst hasUnfinishedTasks = activeTasks.some(t => !FINAL_STATUSES.includes(t.status));\n\nreturn {\n  tasks: activeTasks,\n  tasks_count: activeTasks.length,\n  has_unfinished_tasks: hasUnfinishedTasks,\n  timed_out_tasks: timedOut,\n  timed_out_count: timedOut.length\n};"
+      },
+      "id": "b6456c3b-9e1e-4727-a551-5724237cd99d",
+      "name": "Process Tasks Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.timed_out_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d6b95a48-f3e4-474f-af03-f430ace7c040",
+      "name": "Has Timed Out Tasks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/planner_tasks?id=in.({{ $json.timed_out_tasks.map(t => t.id).join(',') }})",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f8f38fbf-2454-4266-9fd7-856e74cf09e4",
+      "name": "Mark Timed Out Tasks as Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $('Process Tasks Status').first().json.has_unfinished_tasks }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c5",
+              "leftValue": "={{ ($('Process Tasks Status').first().json.tasks_count > 0 || (Date.now() - $('Prepare Polling Data').first().json.poll_start_time) > 1200000) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "17bb1150-8150-4f4c-b305-7e9911ae6350",
+      "name": "Checking for Outstanding Tasks",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst activeTasks = $('Process Tasks Status').first().json.tasks;\nconst timedOutTasks = $('Process Tasks Status').first().json.timed_out_tasks || [];\n\nconst allTasks = [...activeTasks, ...timedOutTasks];\n\nconst blocks = allTasks.map((t, i) => {\n  const r = t.result || {};\n  const status = t.timeout_reason ? 'ОСТАНОВЛЕНО' : (t.status === 'failed' ? 'ОШИБКА' : 'УСПЕХ');\n  const body = t.timeout_reason\n    ? 'Задача превысила время ожидания (более 20 минут) и была остановлена. Возможно, во время выполнения была нажата кнопка остановки агента, либо операция заняла аномально много времени.'\n    : (r.output || r.full_text || (t.status === 'failed' ? 'Задача завершилась с ошибкой, деталей нет.' : 'Нет данных.'));\n  return `--- Результат ${i + 1} (${status}, организация: ${r.organization_name || t.organization_inn || 'не указана'}) ---\\n${body}`;\n}).join('\\n\\n');\n\nreturn {\n  ...prepareData,\n  tasks_blocks: blocks,\n  tasks_count: allTasks.length\n};"
+      },
+      "id": "d1a0dfba-4623-4937-99a8-02f308ccba84",
+      "name": "Prepare Synthesis Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.tasks_blocks }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "ROLE: Итоговый синтезатор ответа пользователю\n\nТебе дают результаты нескольких независимо выполненных задач (создание документов в 1С) за один пользовательский запрос. Каждый блок помечен статусом (УСПЕХ/ОШИБКА/ОСТАНОВЛЕНО) и организацией, и уже содержит подробности от исполнителя (номер документа, реквизиты, статус, предупреждения гарда, ссылку в 1С).\n\nЗАДАЧА: Собери ОДИН связный отчёт, структурированный по документам — по образцу ниже.\n\nФОРМАТ (строго придерживайся этой структуры на каждый документ):\n\n[Одна общая вводная строка — сколько документов создано/проведено, если все успешны; либо честная сводка, если есть ошибки]\n\n📄 [Тип документа] №[номер]\nДата: [дата]\nОрганизация: [организация]\nПокупатель/Контрагент: [контрагент]\nДоговор: [если применимо]\nНазначение: [если применимо]\n\nТовары:\n1. [Наименование] — [кол-во] шт × [цена] руб. = [сумма] руб.\n2. ...\n\nИтого: [сумма] руб.[, в т.ч. НДС X%]\nСтатус: [✅ Проведён / не проведён / другое]\n\nРезультат проверки гардом:\n[✅ корректен ИЛИ ⚠️ найдены предупреждения — списком через дефис, каждое предупреждение с новой строки]\n\nОткрыть документ в 1С ([ссылка])\n\n---\n[повтори блок для каждого следующего документа]\n\nПРАВИЛА:\n- Ни одна задача не должна быть пропущена, включая упавшие с ошибкой или остановленные — для них вместо блока документа честно укажи, что произошло, без деталей формата выше.\n- Для задач со статусом ОСТАНОВЛЕНО — сообщи, что операция была остановлена/превысила время ожидания, и результат неизвестен (документ мог быть создан, а мог и нет — нужно проверить вручную в 1С).\n- Сохраняй ВСЕ конкретные факты из каждого блока-источника: номера документов, суммы, GUID-ссылки, полный список предупреждений гарда. Не сокращай и не обобщай их.\n- Не выдумывай ничего, чего нет в источниках — если поле (например, «Назначение») отсутствует в блоке-источнике, просто пропусти эту строку.\n- Пиши по-русски, естественным тоном, без канцелярита.\n\nФОРМАТ ВЫВОДА:\n- Пиши обычным, читаемым текстом, БЕЗ какого-либо экранирования символов — просто нормальный русский текст с пунктуацией\n- *текст* для акцентов (не **текст**)\n- Ссылки в формате [текст](url)\n- НЕ добавляй обратные слэши перед точками, дефисами и другими символами — экранирование делается автоматически отдельным шагом после тебя\n\nВерни JSON с двумя полями:\n- full_text: полный отчёт по формату выше\n- short_text: сокращённая версия (2-4 предложения, только главное — что создано, статусы, без деталей по каждому товару), тот же формат экранирования"
+        }
+      },
+      "id": "8af4954e-2ed1-4d70-8486-014c05c4ab77",
+      "name": "Synthesis Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "36d56ac1-8cd2-4e1e-97e2-9c1fa466f8ab",
+      "name": "Synthesis Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2032,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"full_text\": { \"type\": \"string\" },\n    \"short_text\": { \"type\": \"string\" }\n  },\n  \"required\": [\"full_text\", \"short_text\"],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "c89b357e-87bd-48e1-b494-7642ea6f812a",
+      "name": "Synthesis Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        336
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4b0f65c9-29bf-40c4-9c69-f22d0a5e6b4e",
+      "name": "Token Usage Synthesis",
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "cachedResultName": "dev_used_tokens_temp"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "synthesis",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "d57fe332-fb95-4f8f-83f9-b5f1caeb690a",
+      "name": "save used tokens synthesis",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function escapeMarkdownV2(text) {\n  if (!text) return text;\n  let result = text;\n  const BACKSLASH = String.fromCharCode(92);\n\n  const boldParts = [];\n  result = result.replace(/\\*(.+?)\\*/g, (m, p1) => {\n    boldParts.push(p1);\n    return `\\x00BOLD${boldParts.length - 1}\\x00`;\n  });\n\n  const links = [];\n  result = result.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (m, text, url) => {\n    links.push({ text, url });\n    return `\\x00LINK${links.length - 1}\\x00`;\n  });\n\n  result = result.replace(/[_*[\\]()~`>#+=|{}.!-]/g, (m) => BACKSLASH + m);\n\n  boldParts.forEach((content, i) => {\n    const escapedContent = escapeMarkdownV2(content);\n    result = result.replace(`\\x00BOLD${i}\\x00`, `*${escapedContent}*`);\n  });\n\n  links.forEach(({ text, url }, i) => {\n    const escapedText = escapeMarkdownV2(text);\n    result = result.replace(`\\x00LINK${i}\\x00`, `[${escapedText}](${url})`);\n  });\n\n  return result;\n}\n\nconst agentOutput = $('Synthesis Agent').first().json.output;\n\nreturn {\n  ...$('Prepare Synthesis Prompt').first().json,\n  full_text: escapeMarkdownV2(agentOutput.full_text),\n  short_text: escapeMarkdownV2(agentOutput.short_text)\n};"
+      },
+      "id": "0871f5d7-6eea-451e-bafb-f9176918b41f",
+      "name": "Escape MarkdownV2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "agent_responses",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "session_id",
+              "fieldValue": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "fieldId": "chat_id",
+              "fieldValue": "={{ $('Prepare Data').first().json.visual_chat_id }}"
+            },
+            {
+              "fieldId": "message_id",
+              "fieldValue": "={{ $('Prepare Data').first().json.ai_message_id }}"
+            },
+            {
+              "fieldId": "user_request",
+              "fieldValue": "={{ $('Prepare Data').first().json.message_text }}"
+            },
+            {
+              "fieldId": "short_text",
+              "fieldValue": "={{ $json.short_text }}"
+            },
+            {
+              "fieldId": "full_text",
+              "fieldValue": "={{ $json.full_text }}"
+            }
+          ]
+        }
+      },
+      "id": "95057b57-3038-479c-8420-77e42ea952b6",
+      "name": "Save Agent Response",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Prepare Data').first().json.ai_message_id }}",
+        "replyMarkup": "inlineKeyboard",
+        "text": "={{ $('Escape MarkdownV2').item.json.short_text }}",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Подробнее ▼",
+                    "additionalFields": {
+                      "callback_data": "={{ 'expand_msg:' + $('Prepare Data').first().json.ai_message_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "MarkdownV2"
+        }
+      },
+      "id": "e5c1c178-5795-41b6-b57f-948429070de1",
+      "name": "Send Final Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3264,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.ledgerUrl.replace('Neuro', '') }}Bots/AddMessageNeuroTechnical",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "UserAgent",
+              "value": "={{ $('Prepare Data').first().json.UserAgent }}"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $('Prepare Data').first().json.ledgerToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"query\": {\n    \"chat_id\": $json.result.chat.id,\n    \"message_id\": $json.result.message_id,\n    \"from\": {\n      \"id\": $json.result.from.id,\n      \"is_bot\": $json.result.from.is_bot,\n      \"first_name\": $json.result.from.first_name,\n      \"username\": $json.result.from.username\n    },\n    \"date\": $json.result.date,\n    \"text\": $json.result.text\n  }\n} }}",
+        "options": {}
+      },
+      "id": "a1dfcbd4-408b-4fa1-90fc-ba5d7b091b53",
+      "name": "Add Message Neuro Technical",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3488,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/rpc/add_messages_to_shared_session",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "name": "p_user_message",
+              "value": "={{ $('Prepare Data').first().json.message_text }}"
+            },
+            {
+              "name": "p_ai_message",
+              "value": "={{ $('Escape MarkdownV2').first().json.full_text }}"
+            },
+            {
+              "name": "p_human_telegram_message_id",
+              "value": "={{ String($('Prepare Data').first().json.message_id) }}"
+            },
+            {
+              "name": "p_human_telegram_reply_message_id"
+            },
+            {
+              "name": "p_ai_telegram_message_id",
+              "value": "={{ String($('Prepare Data').first().json.ai_message_id) }}"
+            },
+            {
+              "name": "p_ai_telegram_reply_message_id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "983a110c-cfb6-4f53-9788-f14099b3aeff",
+      "name": "Add Messages to Shared Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3712,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/rpc/clear_stop_flag",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ea36081a-235e-41e9-a97f-96b3276dea95",
+      "name": "Clear Stop Flag",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3936,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.supabaseUrl }}/rest/v1/conversation_histories",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "name": "telegram_message_id",
+              "value": "={{ $('Prepare Data').first().json.message_id }}"
+            },
+            {
+              "name": "user_request",
+              "value": "={{ $('Prepare Data').first().json.message_text }}"
+            },
+            {
+              "name": "agent_response",
+              "value": "={{ $('Escape MarkdownV2').first().json.full_text }}"
+            },
+            {
+              "name": "source_tasks",
+              "value": "={{ $('Process Tasks Status').first().json.tasks.map(t => t.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c8985a23-1c49-4f4e-b3ef-db88cc9351f5",
+      "name": "Write Conversation History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4160,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst tasks = $('Process Tasks Status').first().json.tasks;\nconst firstTask = tasks[0] || {};\nconst firstResult = firstTask.result || {};\n\nreturn {\n  chat_id: prepareData.technical_chat_id,\n  message_id: prepareData.message_id,\n  supabase_url: prepareData.supabaseUrl,\n  session_id: prepareData.session_id,\n  organization_inn: firstTask.organization_inn || firstResult.organization_inn || '',\n  organization_name: firstResult.organization_name || ''\n};"
+      },
+      "id": "1285dcd1-6f0d-4413-a44d-9a6769950c70",
+      "name": "Prepare Token Finalization Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4384,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "e9d93677b0c30027",
+          "cachedResultName": "NeuroAccountant — Finalize request token totals 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $json.chat_id }}",
+            "message_id": "={{ $json.message_id }}",
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "organization_name": "={{ $json.organization_name }}"
+          }
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "39f9b016-084f-4617-a2c5-a37345aaca7a",
+      "name": "Call 'Finalize request token totals 12.0'",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4608,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "b11b1bbc-11af-4725-8011-b5bcbc8bc95c",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Polling Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Polling Data": {
+      "main": [
+        [
+          {
+            "node": "Get Tasks Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tasks Status": {
+      "main": [
+        [
+          {
+            "node": "Process Tasks Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Tasks Status": {
+      "main": [
+        [
+          {
+            "node": "Has Timed Out Tasks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Timed Out Tasks?": {
+      "main": [
+        [
+          {
+            "node": "Mark Timed Out Tasks as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking for Outstanding Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Timed Out Tasks as Failed": {
+      "main": [
+        [
+          {
+            "node": "Checking for Outstanding Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for Outstanding Tasks": {
+      "main": [
+        [
+          {
+            "node": "Prepare Synthesis Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Synthesis Prompt": {
+      "main": [
+        [
+          {
+            "node": "Synthesis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesis Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage Synthesis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesis Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Synthesis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesis Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Synthesis Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage Synthesis": {
+      "main": [
+        [
+          {
+            "node": "save used tokens synthesis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens synthesis": {
+      "main": [
+        [
+          {
+            "node": "Escape MarkdownV2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escape MarkdownV2": {
+      "main": [
+        [
+          {
+            "node": "Save Agent Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Agent Response": {
+      "main": [
+        [
+          {
+            "node": "Send Final Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Final Message": {
+      "main": [
+        [
+          {
+            "node": "Add Message Neuro Technical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Message Neuro Technical": {
+      "main": [
+        [
+          {
+            "node": "Add Messages to Shared Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Messages to Shared Session": {
+      "main": [
+        [
+          {
+            "node": "Clear Stop Flag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Stop Flag": {
+      "main": [
+        [
+          {
+            "node": "Write Conversation History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Conversation History": {
+      "main": [
+        [
+          {
+            "node": "Prepare Token Finalization Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Token Finalization Data": {
+      "main": [
+        [
+          {
+            "node": "Call 'Finalize request token totals 12.0'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Tasks Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

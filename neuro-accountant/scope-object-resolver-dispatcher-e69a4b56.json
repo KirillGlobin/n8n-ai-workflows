@@ -1,0 +1,1216 @@
+{
+  "id": "e69a4b56ce513c38",
+  "name": "Scope Object Resolver Dispatcher",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        784,
+        304
+      ],
+      "id": "3ee14811-8d53-4ee4-beb0-fe5851620106",
+      "name": "The cycle of getting available objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        512
+      ],
+      "id": "a7bc17a8-dd68-49d1-8f0a-aed650ab90c4",
+      "name": "Step input data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database}}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_extracted_objects",
+            "parameters": "={{ \n  {\n    configuration_id: $json.configuration\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        512
+      ],
+      "id": "49447ec2-2edb-4142-b837-56b660f0bedb",
+      "name": "Get extracted objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst organization_scopes = prepareData.organization_scopes || [];\n\nconst uniqueConfigurations = [\n  ...new Set(\n    organization_scopes\n      .map(scope => String(scope.configuration || '').trim())\n      .filter(Boolean)\n  )\n];\n\nreturn uniqueConfigurations.map(configuration => ({\n  json: {\n    configuration\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        304
+      ],
+      "id": "1f17d7b5-485f-495a-b550-8c0420202ce8",
+      "name": "Prepare data for obtaining available configuration objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json || {};\nconst stepInputData = $('Step input data').first().json || {};\n\nconst configuration = String(stepInputData.configuration || '').trim();\n\nif (inputData.success !== true) {\n  return {\n    success: false,\n    configuration,\n    objects: [],\n    objects_count: 0,\n    objects_text: '',\n    error: inputData.error || inputData.message || 'Не удалось получить список объектов конфигурации.'\n  };\n}\n\nconst items = Array.isArray(inputData.result?.items)\n  ? inputData.result.items\n  : [];\n\nconst objects = items.map((item) => {\n  const title_object = String(item.title_object || '').trim();\n\n  const synonyms_object = Array.isArray(item.synonyms_object)\n    ? item.synonyms_object\n        .map(s => String(s || '').trim())\n        .filter(Boolean)\n    : [];\n\n  return {\n    title_object,\n    synonyms_object\n  };\n}).filter(item => item.title_object);\n\nconst objects_text = [\n  `Конфигурация: ${configuration}`,\n  '',\n  'Доступные объекты 1С:',\n  ...objects.map((object, index) => {\n    const synonyms = object.synonyms_object.length > 0\n      ? object.synonyms_object.join(', ')\n      : 'нет синонимов';\n\n    return `${index + 1}. ${object.title_object}; синонимы: ${synonyms}`;\n  })\n].join('\\n');\n\nreturn {\n  success: true,\n  configuration,\n  objects,\n  objects_count: objects.length,\n  objects_text\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        512
+      ],
+      "id": "809687a1-0c3e-46e8-bf63-e0d72698f6d8",
+      "name": "Object processing"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(item => item.json || {});\n\nconst configurations = items.map(item => {\n  const configuration = String(item.configuration || '').trim();\n  const success = item.success === true;\n\n  const objects = Array.isArray(item.objects)\n    ? item.objects.map(object => ({\n        title_object: String(object.title_object || '').trim(),\n        synonyms_object: Array.isArray(object.synonyms_object)\n          ? object.synonyms_object.map(s => String(s || '').trim()).filter(Boolean)\n          : []\n      })).filter(object => object.title_object)\n    : [];\n\n  const objects_text = String(item.objects_text || '').trim();\n\n  return {\n    configuration,\n    success,\n    objects,\n    objects_count: objects.length,\n    objects_text,\n    error: success ? null : (item.error || item.message || 'Не удалось получить объекты конфигурации.')\n  };\n}).filter(item => item.configuration);\n\nconst all_success = configurations.every(item => item.success === true);\n\nconst configurations_text = configurations.map((item, index) => {\n  if (item.objects_text) {\n    return item.objects_text;\n  }\n\n  const lines = [\n    `Конфигурация: ${item.configuration}`,\n    '',\n    'Доступные объекты 1С:',\n    ...item.objects.map((object, objectIndex) => {\n      const synonyms = object.synonyms_object.length > 0\n        ? object.synonyms_object.join(', ')\n        : 'нет синонимов';\n\n      return `${objectIndex + 1}. ${object.title_object}; синонимы: ${synonyms}`;\n    })\n  ];\n\n  if (!item.success && item.error) {\n    lines.push('', `Ошибка: ${item.error}`);\n  }\n\n  return lines.join('\\n');\n}).join('\\n\\n---\\n\\n');\n\nreturn {\n  success: all_success,\n  configurations,\n  configurations_count: configurations.length,\n  configurations_text\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        288
+      ],
+      "id": "019d5f73-092c-4d15-9f17-34c8bff61441",
+      "name": "Configuration and object processing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9a2174f7-948e-4c5c-991e-ae1ae4ca8644",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        288
+      ],
+      "id": "ee7482a2-c764-4161-a305-f7af792f3d0e",
+      "name": "Checking the receipt of configuration data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database}}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_operation_types"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        272
+      ],
+      "id": "cd6adce2-5885-438a-bab0-97f4d2b131d1",
+      "name": "Get operation types"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json || {};\nconst result = inputData.result || {};\n\nconst operations = Object.entries(result).map(([operation_type, description]) => ({\n  operation_type,\n  description: String(description || '').trim()\n}));\n\nconst operations_text = operations.map((operation, index) => {\n  return [\n    `${index + 1}. ${operation.operation_type}`,\n    operation.description\n  ].join('\\n');\n}).join('\\n\\n');\n\nreturn {\n  success: operations.length > 0,\n  operations,\n  operations_count: operations.length,\n  operations_text\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        256
+      ],
+      "id": "5cf90e6a-4fb6-4097-a7e3-6a3f63865c84",
+      "name": "Process the data of available operations"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "953c8924-8612-4371-86ce-913e0f356697",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1856,
+        272
+      ],
+      "id": "ebdfddb4-bd65-4d86-a308-542ca8303f57",
+      "name": "Checking the availability of available types of operations"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json || {};\nconst configData = $('Configuration and object processing').first().json || {};\nconst operationsData = $('Process the data of available operations').first().json || {};\n\nconst organizationScopes = Array.isArray(prepareData.organization_scopes)\n  ? prepareData.organization_scopes\n  : [];\n\nconst configurations = Array.isArray(configData.configurations)\n  ? configData.configurations\n  : [];\n\nconst operations = Array.isArray(operationsData.operations)\n  ? operationsData.operations\n  : [];\n\nconst configByName = new Map(\n  configurations\n    .filter(config => config && config.configuration)\n    .map(config => [String(config.configuration).trim(), config])\n);\n\nfunction normalizeObjects(objects) {\n  if (!Array.isArray(objects)) return [];\n\n  return objects\n    .map(object => ({\n      title_object: String(object.title_object || '').trim(),\n      synonyms_object: Array.isArray(object.synonyms_object)\n        ? object.synonyms_object.map(s => String(s || '').trim()).filter(Boolean)\n        : []\n    }))\n    .filter(object => object.title_object);\n}\n\nfunction objectsToText(configuration, objects) {\n  const normalized = normalizeObjects(objects);\n\n  return [\n    `Конфигурация: ${configuration}`,\n    '',\n    'Доступные объекты 1С:',\n    ...normalized.map((object, index) => {\n      const synonyms = object.synonyms_object.length > 0\n        ? object.synonyms_object.join(', ')\n        : 'нет синонимов';\n\n      return `${index + 1}. ${object.title_object}; синонимы: ${synonyms}`;\n    })\n  ].join('\\n');\n}\n\nfunction operationsToText(operations) {\n  return operations.map((operation, index) => {\n    return [\n      `${index + 1}. ${operation.operation_type}`,\n      String(operation.description || '').trim()\n    ].join('\\n');\n  }).join('\\n\\n');\n}\n\nconst operations_text = operationsData.operations_text || operationsToText(operations);\n\nreturn organizationScopes.map((scope, index) => {\n  const configuration = String(scope.configuration || '').trim();\n  const config = configByName.get(configuration) || null;\n  const objects = normalizeObjects(config?.objects || []);\n\n  const available_objects_text = config?.objects_text\n    || objectsToText(configuration, objects);\n\n  const fragment = {\n    id: scope.id || `org_scope_${index + 1}`,\n    text: String(scope.text || '').trim(),\n    message_file: String(scope.message_file || '').trim(),\n\n    organization_name: String(scope.organization_name || '').trim(),\n    organization_inn: String(scope.organization_inn || '').trim(),\n    base_name: String(scope.base_name || '').trim(),\n    configuration,\n\n    available_objects: objects,\n    available_objects_count: objects.length,\n    available_objects_text,\n\n    available_operations: operations,\n    available_operations_count: operations.length,\n    available_operations_text: operations_text\n  };\n\n  const fragment_text = [\n    `Фрагмент: ${fragment.id}`,\n    `Организация: ${fragment.organization_name}`,\n    `ИНН: ${fragment.organization_inn}`,\n    `База: ${fragment.base_name}`,\n    `Конфигурация: ${fragment.configuration}`,\n    '',\n    'Текст фрагмента:',\n    fragment.text,\n    '',\n    'Данные файлов:',\n    fragment.message_file || 'Вложения не прикреплены.'\n  ].join('\\n');\n\n  const agent_input_text = [\n    'ФРАГМЕНТ ЗАПРОСА',\n    fragment_text,\n    '',\n    'ДОСТУПНЫЕ ОБЪЕКТЫ 1С ДЛЯ КОНФИГУРАЦИИ ФРАГМЕНТА',\n    available_objects_text,\n    '',\n    'ДОСТУПНЫЕ ТИПЫ ОПЕРАЦИЙ',\n    operations_text\n  ].join('\\n\\n');\n\n  return {\n    json: {\n      success: true,\n      ...fragment,\n      fragment_text,\n      agent_input_text\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        256
+      ],
+      "id": "04d3bfac-bbbf-4c39-9fe3-ff25467c32cb",
+      "name": "Preparing data for extracting objects from fragments"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        288
+      ],
+      "id": "2c2af2dc-b1ea-4958-bd26-3b333718d6e7",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "id": "bcaf7fa6-dab5-4d86-9775-6a14798d1c5b",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9ef0aef2-26fb-49b6-9cda-0af3e440d38c",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "30800b31-7a9d-4a56-9588-9b65c9587c5d",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -208,
+        256
+      ],
+      "id": "1b02292c-c78e-4ead-a2ea-4285e37c9476",
+      "name": "Message Type Separator"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_telegram}}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_telegram%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    stop_logic: true,\n    message_text: \"🔎 Определение объектов и операций во фрагментах...\\n\\n🟢🟢⚪⚪⚪⚪⚪⚪⚪⚪ • 15%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        64
+      ],
+      "id": "c6b8c64b-3c38-4134-abf1-c43560a798e3",
+      "name": "Status update start of execution"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        64
+      ],
+      "id": "7c184774-294e-447c-91f1-eee83a900e25",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: true,\n  error: ``\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        48
+      ],
+      "id": "e8bdd575-46a8-4a87-ad5c-ac29de84f201",
+      "name": "Stopping the session"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: false,\n  error: `Произошла ошибка при получении доступных объектов конфигурации!`\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        512
+      ],
+      "id": "69392d3b-8e37-4eb0-8100-976b6a829b06",
+      "name": "Error getting available configuration objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  stopped: false,\n  error: `Произошла ошибка при получении доступных типов операций!`\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        512
+      ],
+      "id": "b335acb9-a776-4267-8739-71f0077b0023",
+      "name": "Error getting the available types of operations"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2496,
+        256
+      ],
+      "id": "757654da-0dd5-4ebd-befb-e36175b23d00",
+      "name": "The subworkflow startup cycle"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nreturn {\n  ...inputData,\n  ...prepareData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2736,
+        464
+      ],
+      "id": "b573569b-5e24-4ae9-869b-462fd8dbad3b",
+      "name": "Step Data"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_planner_scope_resolutions }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "done": false,
+            "session_id": "={{ $json.session_id }}",
+            "scope_id": "={{ $json.id}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "scope_id",
+              "displayName": "scope_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "done",
+              "displayName": "done",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2768,
+        688
+      ],
+      "id": "4f7bfbae-e7f9-4cfe-b7b8-cafad5422c95",
+      "name": "Adding a temporary entry"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_scope_oblect_resolver }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_scope_oblect_resolver%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2768,
+        1024
+      ],
+      "id": "036c3a50-4246-4020-b121-d87116f1e3a2",
+      "name": "Scope Object Resolver"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        592
+      ],
+      "id": "20a916a9-ee00-4408-9b05-739c16cd8921",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        240
+      ],
+      "id": "1ecc2579-1952-4555-8b64-b13a4f6e5e98",
+      "name": "Waiting 5 seconds"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(item => item.json || {});\n\nconst session_id = items[0]?.session_id || null;\nconst launched_tasks_count = items.length;\n\nconst now = new Date();\nconst current_date = now.toISOString();\n\nreturn {\n  session_id,\n  launched_tasks_count,\n  current_date\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2736,
+        240
+      ],
+      "id": "c33b72e3-7ea9-47b2-a684-1ad3934adfe4",
+      "name": "Response processing"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_planner_scope_resolutions }}",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3168,
+        240
+      ],
+      "id": "b590ee12-0866-4d81-acee-0c6b76d7259b",
+      "name": "Checking for unfulfilled tasks",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = $input.all().map(item => item.json || {});\nconst executeData = $('Response processing').first().json || {};\n\nconst start_date_time = executeData.current_date;\nconst timeout_ms = 2 * 60 * 1000;\n\nconst startTime = start_date_time ? new Date(start_date_time).getTime() : Date.now();\nconst nowTime = Date.now();\n\nconst elapsed_ms = nowTime - startTime;\nconst timeout_reached = elapsed_ms >= timeout_ms;\n\nconst normalized_tasks = tasks.map(task => {\n  const isDone = task.done === true;\n\n  if (isDone) {\n    return {\n      id: task.id,\n      session_id: task.session_id,\n      scope_id: task.scope_id,\n      done: true,\n      result: task.result ?? null,\n      createdAt: task.createdAt,\n      updatedAt: task.updatedAt\n    };\n  }\n\n  if (timeout_reached) {\n    return {\n      id: task.id,\n      session_id: task.session_id,\n      scope_id: task.scope_id,\n      done: true,\n      result: 'timeout',\n      createdAt: task.createdAt,\n      updatedAt: task.updatedAt\n    };\n  }\n\n  return {\n    id: task.id,\n    session_id: task.session_id,\n    scope_id: task.scope_id,\n    done: false,\n    result: task.result ?? null,\n    createdAt: task.createdAt,\n    updatedAt: task.updatedAt\n  };\n});\n\nconst remaining_tasks = normalized_tasks.filter(task => task.done !== true);\nconst completed_tasks = normalized_tasks.filter(task => task.done === true);\n\nreturn {\n  all_tasks_done: remaining_tasks.length === 0,\n  timeout_reached,\n  elapsed_ms,\n  elapsed_seconds: Math.floor(elapsed_ms / 1000),\n  remaining_tasks_count: remaining_tasks.length,\n  completed_tasks_count: completed_tasks.length,\n  total_tasks_count: normalized_tasks.length,\n  results: normalized_tasks\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        240
+      ],
+      "id": "6311922f-63ef-4dd0-8628-576920ed74c5",
+      "name": "Processing of unfulfilled tasks"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "713f9017-f724-48b3-b298-55428baed682",
+              "leftValue": "={{ $json.all_tasks_done }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3584,
+        240
+      ],
+      "id": "a0f3f8ac-a5a9-4a16-b72e-f299482fb495",
+      "name": "Checking the completion of all tasks"
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasksData = $('Processing of unfulfilled tasks').last().json || {};\n\nfunction parseResult(result) {\n  if (result == null) return null;\n\n  if (typeof result === 'object') {\n    return result;\n  }\n\n  if (typeof result === 'string') {\n    if (result === 'timeout') {\n      return {\n        success: false,\n        error: 'timeout'\n      };\n    }\n\n    try {\n      return JSON.parse(result);\n    } catch (error) {\n      return {\n        success: false,\n        error: `Failed to parse result: ${error.message}`,\n        raw_result: result\n      };\n    }\n  }\n\n  return result;\n}\n\nconst results = (tasksData.results || []).map(task => ({\n  ...task,\n  result: parseResult(task.result)\n}));\n\nreturn {\n  ...tasksData,\n  success: true,\n  stopped: false,\n  error: '',\n  results\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        224
+      ],
+      "id": "87bd7db9-b8fe-4a76-8c3e-5a21edae35e7",
+      "name": "Process the result and return the response"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_planner_scope_resolutions }}",
+          "mode": "id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Response processing').first().json.session_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4032,
+        224
+      ],
+      "id": "a680b090-5d8c-4681-b589-b26da2c92783",
+      "name": "Deleting tasks from the temporary table"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Step Data').first().json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        864
+      ],
+      "id": "7ecc9518-d8cf-4485-b022-f9f6fceb0364",
+      "name": "Prepare resolver"
+    }
+  ],
+  "connections": {
+    "The cycle of getting available objects": {
+      "main": [
+        [
+          {
+            "node": "Configuration and object processing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Step input data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step input data": {
+      "main": [
+        [
+          {
+            "node": "Get extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Object processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for obtaining available configuration objects": {
+      "main": [
+        [
+          {
+            "node": "The cycle of getting available objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object processing": {
+      "main": [
+        [
+          {
+            "node": "The cycle of getting available objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration and object processing": {
+      "main": [
+        [
+          {
+            "node": "Checking the receipt of configuration data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the receipt of configuration data": {
+      "main": [
+        [
+          {
+            "node": "Get operation types",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error getting available configuration objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get operation types": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of available types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the data of available operations": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for extracting objects from fragments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of available types of operations": {
+      "main": [
+        [
+          {
+            "node": "Process the data of available operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error getting the available types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for extracting objects from fragments": {
+      "main": [
+        [
+          {
+            "node": "The subworkflow startup cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Message Type Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Type Separator": {
+      "main": [
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update start of execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data for obtaining available configuration objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data for obtaining available configuration objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update start of execution": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Stopping the session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data for obtaining available configuration objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The subworkflow startup cycle": {
+      "main": [
+        [
+          {
+            "node": "Response processing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Step Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step Data": {
+      "main": [
+        [
+          {
+            "node": "Adding a temporary entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scope Object Resolver": {
+      "main": [
+        [
+          {
+            "node": "The subworkflow startup cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding a temporary entry": {
+      "main": [
+        [
+          {
+            "node": "Prepare resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting 5 seconds": {
+      "main": [
+        [
+          {
+            "node": "Checking for unfulfilled tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response processing": {
+      "main": [
+        [
+          {
+            "node": "Waiting 5 seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for unfulfilled tasks": {
+      "main": [
+        [
+          {
+            "node": "Processing of unfulfilled tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing of unfulfilled tasks": {
+      "main": [
+        [
+          {
+            "node": "Checking the completion of all tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the completion of all tasks": {
+      "main": [
+        [
+          {
+            "node": "Deleting tasks from the temporary table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting 5 seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deleting tasks from the temporary table": {
+      "main": [
+        [
+          {
+            "node": "Process the result and return the response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare resolver": {
+      "main": [
+        [
+          {
+            "node": "Scope Object Resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

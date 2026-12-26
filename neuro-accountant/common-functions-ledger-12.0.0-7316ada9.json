@@ -1,0 +1,2195 @@
+{
+  "id": "7316ada9b078d3ce",
+  "name": "Common functions (ledger) 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "ledger_token"
+            },
+            {
+              "name": "ledger_agent"
+            },
+            {
+              "name": "operation_type"
+            },
+            {
+              "name": "parameters",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -3056,
+        320
+      ],
+      "id": "370e2998-15a5-4304-a4ae-a932eada7b35",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const workflowData = $input.first().json;\n\nconst ledger_url = workflowData.ledger_url;\nconst ledger_token = workflowData.ledger_token;\nconst ledger_agent = workflowData.ledger_agent;\nconst operation_type = workflowData.operation_type;\nconst parameters = workflowData.parameters || {};\n\nconst stop_logic = parameters.stop_logic ?? false;\nconst return_execution_time = parameters.return_execution_time ?? false;\n\nlet response = {\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  operation_type,\n  stop_logic,\n  return_execution_time,\n  ...parameters,\n};\n\nif (stop_logic) {\n  response.supabase_url = response.supabase_url ?? \"\";\n  response.session_id = response.session_id ?? \"\";\n  response.reason =\n    response.reason ??\n    \"Работа остановлена пользователем, немедленно завершайте работу!\";\n}\n\nif (return_execution_time) {\n  response.start_time = Date.now();\n}\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2864,
+        320
+      ],
+      "id": "2d487207-f985-4177-89a7-593207d300fb",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "query_execute",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bd28ddbf-7b3b-46a6-b5ee-7b8750e4ab61"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "query execute"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6058e5f2-085b-4447-a8cf-1b550b2c09b8",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "batch_process",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "batch process"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "50ab72c8-8737-4c96-ad7e-ba2677f79b26",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "add_message_neuro_technical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "add message neuro technical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aea2955d-4ef6-487f-aafe-31d6130ecae2",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "get_object_data",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "get object data"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "99fa1307-58ab-4421-95a9-91a1e785a0b2",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "mark_object_deletion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mark object deletion"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8d844f38-44af-4f4e-9138-f20ac59b20b4",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "clear_object_fields",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "clear object fields"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e0000e7f-7a02-47be-a29e-44b3c73b78d0",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "conduct_document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "conduct document"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "23e599bd-5901-471f-b9c7-2db3e7c58c42",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "print_document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "print document"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3ae630e2-7426-4a92-a6cb-ace4279f897b",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "check_objects",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "check objects"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "af6dbe97-fab4-4f5e-9a54-c58814dc52d8",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "get_organizations_by_user_and_chat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "get organizations by user and chat"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1376,
+        176
+      ],
+      "id": "7f81d62c-cde0-411d-9e43-af269251a408",
+      "name": "Allocator of types of operations"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ee78a78c-9014-4eb2-ab61-1be3d969c865",
+              "leftValue": "={{ $json.stop_logic }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2656,
+        320
+      ],
+      "id": "8f7f16a3-5cba-4c4a-8ef5-bff6276c48e7",
+      "name": "Checking the need to stop"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "949b9136-2652-4347-a720-7dae64758583",
+              "leftValue": "={{ $json.supabase_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e8170e98-ea9b-4713-93de-ca384162c9d4",
+              "leftValue": "={{ $json.session_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2352,
+        480
+      ],
+      "id": "408aa77d-fb45-40a7-9c36-0e6980f437ad",
+      "name": "Checking required fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst reason =\n  \"Не заполнены нобходимые поля при логике остановки: supabase_url или session_id!\";\nconst stopped = null;\n\nreturn {\n  success,\n  reason,\n  stopped\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2144,
+        576
+      ],
+      "id": "138dbba7-02fd-4e5b-b55a-fda27651cd35",
+      "name": "The required fields are not enough to return the response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "check_stop"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -2144,
+        384
+      ],
+      "id": "12f765e4-7bc1-4a45-a929-84dc4ec0556d",
+      "name": "A call to check the user's stop"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst success = false;\nconst stopped = true;\nconst reason = prepareData.reason;\n\nreturn {\n  success,\n  reason,\n  stopped,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1728,
+        480
+      ],
+      "id": "35d4c5d5-779b-427b-af52-ce441cf39ed0",
+      "name": "Returning a response the work was stopped by the user"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a5e67157-5ce4-48f6-8920-5b370f7b1ee0",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9c74ee9d-583f-48be-87e6-fb37415be57b",
+              "leftValue": "={{ $json.result }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1936,
+        384
+      ],
+      "id": "649f2891-929c-4752-8484-6a24210c0a6b",
+      "name": "Checking the stop by the user (stop logic)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2208,
+        320
+      ],
+      "id": "67589a69-5b32-4563-89ce-d1364749c4fe",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst method_url = `${prepareData.ledger_url}/query/execute_query`;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\nconst convert_to_text = prepareData.convert_to_text || false;\nconst query = prepareData.query;\nconst object_meta = prepareData.object_meta ?? null;\n\nreturn {\n  method_url,\n  ledger_token,\n  ledger_agent,\n  convert_to_text,\n  query,\n  object_meta\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        176
+      ],
+      "id": "3e8d4485-6060-4f48-a843-3e8a16701e4d",
+      "name": "Prepare query execute"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -704,
+        176
+      ],
+      "id": "f860a927-0c77-449d-8550-5e7476c64dc9",
+      "name": "Ledger Query Execute",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nlet response = {\n  success: false,\n  reason: 'Ошибка при обращении к функции ledger!'\n}\n\nif (prepareData.stop_logic == true) response.stopped = false;\n\nif (prepareData.return_execution_time == true) response.execution_time = Date.now() - prepareData.start_time;\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1280
+      ],
+      "id": "7f02c3ba-fd14-4916-bd28-b25c0b3fe0b8",
+      "name": "Processing unsuccessful"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nlet response = {\n  success: true,\n  result: inputData\n}\n\nif (prepareData.stop_logic == true) response.stopped = false;\n\nif (prepareData.return_execution_time == true) response.execution_time = Date.now() - prepareData.start_time;\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1120
+      ],
+      "id": "48f65167-de2b-4c68-8fca-d636c6793905",
+      "name": "Processing successful"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d41754e7-1c1f-4b45-8429-a59a88c7133f",
+              "leftValue": "={{ $('Prepare query execute').first().json.convert_to_text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        80
+      ],
+      "id": "7eafdf7c-5217-4ebf-921e-65bce4e92286",
+      "name": "Checking if conversion to text is necessary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst success = inputData.success;\nlet resultText = '';\n\nif (success) {\n  const queryResults = inputData.data.query_results;\n  const totalQueries = inputData.data.total_queries;\n\n  resultText = `Выполнено запросов: ${totalQueries}\\n\\n`;\n\n  queryResults.forEach((result, index) => {\n    if (!result.Успех) {\n      resultText += `Запрос ${index + 1}: Ошибка\\n`;\n      resultText += `Текст ошибки: ${result.ТекстОшибки}\\n\\n`;\n      return;\n    }\n\n    const data = result.Данные;\n    resultText += `Запрос ${index + 1}: Успешно\\n`;\n\n    resultText += `Колонки:\\n`;\n    data.columns.forEach((col) => {\n      resultText += `  ${col.name} (${col.type})\\n`;\n    });\n\n    resultText += `Строк получено: ${data.row_count}\\n`;\n\n    if (data.has_more_rows) {\n      resultText += `Есть ещё строки (лимит: ${data.max_rows_limit})\\n`;\n    }\n\n    if (data.rows && data.rows.length > 0) {\n      resultText += `\\nДанные:\\n`;\n      data.rows.forEach((row, rowIndex) => {\n        resultText += `Строка ${rowIndex + 1}:\\n`;\n        Object.keys(row).forEach((key) => {\n          const value = row[key];\n          \n          if (value && typeof value === \"object\" && !Array.isArray(value)) {\n            resultText += `  ${key}:\\n`;\n            Object.keys(value).forEach(subKey => {\n              resultText += `    ${subKey}: ${value[subKey]}\\n`;\n            });\n          } \n            \n          else if (Array.isArray(value)) {\n            resultText += `  ${key}: ${JSON.stringify(value)}\\n`;\n          }\n\n          else {\n            resultText += `  ${key}: ${value}\\n`;\n          }\n        });\n        resultText += `\\n`;\n      });\n    }\n\n    resultText += `\\n`;\n  });\n} else {\n  resultText = `Ошибка выполнения запроса: ${inputData.message || \"Неизвестная ошибка\"}.`;\n}\n\nreturn {\n  success,\n  output: resultText\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "50eca77c-f72a-479c-b2ee-ce4b492bf5a4",
+      "name": "Conversion to text"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst method_url = `${prepareData.ledger_url}/documents/batch_process`;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst query = prepareData.query;\n\nreturn {\n  method_url,\n  ledger_token,\n  ledger_agent,\n  query\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        464
+      ],
+      "id": "cf139cae-c9dc-46cd-8560-c859ff84f8cc",
+      "name": "Prepare batch process"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -704,
+        464
+      ],
+      "id": "ca5e5ae4-228c-4af9-8ea0-efc443380a79",
+      "name": "Ledger Batch Process",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst method_url = `${prepareData.ledger_url.replace('Neuro', '')}Bots/AddMessageNeuroTechnical`;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst query = prepareData.query;\n\nreturn {\n  method_url,\n  ledger_token,\n  ledger_agent,\n  query\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        736
+      ],
+      "id": "6faadc4f-6222-4387-ac58-f5938cb84786",
+      "name": "Prepare add message neuro technical"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -704,
+        736
+      ],
+      "id": "f32ad1cf-2fe2-4334-bc07-96f13a917551",
+      "name": "Add message neuro technical",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nlet response = {\n  ...inputData\n}\n\nif (inputData.success == false) {\n  try {\n    // Пытаемся распарсить message как JSON\n    response.message = JSON.parse(inputData.message);\n  } catch (e) {\n    // Если это не JSON, оставляем как есть\n    response.message = inputData.message;\n  }\n}\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        368
+      ],
+      "id": "f12d3bf7-afad-46a9-be9a-f6a2b546e70c",
+      "name": "Process the response (tool batch process)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst ledger_url = prepareData.ledger_url;\nconst ledger_token = prepareData.ledger_token ?? prepareData.LedgerToken;\nconst ledger_agent = prepareData.ledger_agent ?? prepareData.UserAgent;\nconst supabase_url = prepareData.supabase_url;\nconst configuration_id = prepareData.configuration_id;\n\nconst value = prepareData.value;\nconst type = prepareData.type;\nconst metadata_type = prepareData.metadata_type;\n\nconst object_title = `${type}.${metadata_type}`;\n\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.chat_id;\nconst organization_inn = prepareData.organization_inn;\n\nconst query = {\n  queries: [\n    {\n      query_text: `ВЫБРАТЬ * ИЗ ${type}.${metadata_type} КАК ${type}${metadata_type} ГДЕ ${type}${metadata_type}.Ссылка = &Ссылка`, \n      query_parameters: [\n        {\n          name: 'Ссылка',\n          value,\n          type,\n          metadata_type\n        }\n      ]\n    }\n  ],\n  organization_inn,\n  from_id: user_id,\n  chat_id\n};\n\nreturn {\n  supabase_url,\n  configuration_id,\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  object_title,\n  query\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        1024
+      ],
+      "id": "f39e3dc2-7afa-4394-bccb-4eb331e67b52",
+      "name": "Prepare get object data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "operation_type": "query_execute",
+            "parameters": "={{ ({ query: $json.query }) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        1024
+      ],
+      "id": "636b3125-bdba-4275-8c20-564945947bb4",
+      "name": "Query Execute"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "parameters": "={{\n  {\n    object_title: $json.object_title,\n    configuration_id: $json.configuration_id\n  }\n}}",
+            "operation_type": "get_available_object_fields"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        1280
+      ],
+      "id": "c698d2a6-b029-40b3-911c-2c1e4c1aca3b",
+      "name": "Get available object fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nfunction isQueryBlock(v) {\n  return (\n    v !== null &&\n    typeof v === 'object' &&\n    !Array.isArray(v) &&\n    Array.isArray(v.rows) &&\n    Array.isArray(v.columns)\n  );\n}\n\nfunction stripToRows(value) {\n  if (value === null || typeof value !== 'object') return value;\n\n  if (isQueryBlock(value)) {\n    return value.rows.map((row) => simplifyRow(row));\n  }\n\n  if (Array.isArray(value)) {\n    return value.map((item) => stripToRows(item));\n  }\n\n  return value;\n}\n\nfunction simplifyRow(row) {\n  if (row === null || typeof row !== 'object' || Array.isArray(row)) {\n    return row;\n  }\n\n  const out = {};\n  for (const [key, val] of Object.entries(row)) {\n    if (isQueryBlock(val)) {\n      out[key] = val.rows.map((r) => simplifyRow(r));\n    } else {\n      out[key] = val;\n    }\n  }\n  return out;\n}\n\nconst rawRows =\n  inputData?.result?.data?.query_results?.[0]?.Данные?.rows ?? [];\n\nconst rows = rawRows.map((row) => simplifyRow(row));\n\nreturn {\n  object_data: rows\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        1008
+      ],
+      "id": "60ccb994-c908-424d-937a-f3d13c51e3f9",
+      "name": "Process the completed request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "59adbb98-d8af-45dc-a212-7b2149b87abe",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -496,
+        1024
+      ],
+      "id": "79350708-893a-414a-9142-064e8f596075",
+      "name": "Checking the success of the request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "59adbb98-d8af-45dc-a212-7b2149b87abe",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -496,
+        1280
+      ],
+      "id": "55eeae43-b2f5-4136-80a5-265346567082",
+      "name": "Checking the availability of available fields"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        64,
+        1136
+      ],
+      "id": "68088ce1-384a-4756-9593-e5ceb70d0454",
+      "name": "Combine the query and the available fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst object_data      = inputData.object_data;\nconst available_fields = inputData.available_fields;\n\nconst PRIMITIVE_TYPES = new Set(['Строка', 'Число', 'Булево', 'Дата']);\n\nconst noFilter = !available_fields\n  || available_fields.length === 0\n  || available_fields.every(f => !f || Object.keys(f).length === 0);\n\nconst simpleFields  = new Set();\nconst tabularFields = {};\nconst fieldTypeMap  = {};\n\nif (!noFilter) {\n  for (const { field_title, field_type } of available_fields) {\n    if (!field_title) continue;\n    fieldTypeMap[field_title] = field_type;\n\n    if (field_title.startsWith('ТабличнаяЧасть.')) {\n      const [, tableName, fieldName] = field_title.split('.');\n      if (!tabularFields[tableName]) tabularFields[tableName] = new Set();\n      tabularFields[tableName].add(fieldName);\n    } else {\n      simpleFields.add(field_title);\n    }\n  }\n}\n\nfunction inferType(value) {\n  if (typeof value === 'boolean') return 'Булево';\n  if (typeof value === 'number')  return 'Число';\n  if (typeof value === 'string')  return 'Строка';\n  return null;\n}\n\nfunction wrapValue(value, fieldType) {\n  if (PRIMITIVE_TYPES.has(fieldType)) {\n    return { value, type: fieldType };\n  }\n  return value;\n}\n\nfunction processNoFilter(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    return value.map(item =>\n      typeof item === 'object' && item !== null ? processRowNoFilter(item) : item\n    );\n  }\n  if (typeof value === 'object') return value; // ссылки — пропускаем как есть\n  const type = inferType(value);\n  return type ? { value, type } : value;\n}\n\nfunction processRowNoFilter(row) {\n  const out = {};\n  for (const [key, val] of Object.entries(row)) {\n    if (val === null || val === undefined) continue;\n    out[key] = processNoFilter(val);\n  }\n  return out;\n}\n\nfunction filterRow(row) {\n  const out = {};\n\n  for (const field of simpleFields) {\n    if (field in row) {\n      const type = fieldTypeMap[field] ?? inferType(row[field]);\n      out[field] = wrapValue(row[field], type);\n    }\n  }\n\n  for (const [tableName, fields] of Object.entries(tabularFields)) {\n    if (Array.isArray(row[tableName])) {\n      out[tableName] = row[tableName].map((tabRow) => {\n        const filteredTabRow = {};\n        for (const fieldName of fields) {\n          if (fieldName in tabRow) {\n            const fullKey = `ТабличнаяЧасть.${tableName}.${fieldName}`;\n            const type = fieldTypeMap[fullKey] ?? inferType(tabRow[fieldName]);\n            filteredTabRow[fieldName] = wrapValue(tabRow[fieldName], type);\n          }\n        }\n        return filteredTabRow;\n      });\n    }\n  }\n\n  return out;\n}\n\nconst rows = (Array.isArray(object_data) ? object_data : []).map(\n  row => noFilter ? processRowNoFilter(row) : filterRow(row)\n);\n\nreturn { object_data: rows };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        1136
+      ],
+      "id": "7b1bec35-4291-4063-b5c4-2fcce17fd200",
+      "name": "Leave only available fields",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn {\n  available_fields: inputData.result.fields\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        1264
+      ],
+      "id": "dfe8117b-fb62-4eeb-ac8d-9510424499ff",
+      "name": "Process the available fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst ledger_url = prepareData.ledger_url;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.chat_id;\nconst organization_inn = prepareData.organization_inn;\n\nconst object_title = prepareData.object_title;\nconst object_type = prepareData.object_type;\nconst object_guid = prepareData.object_guid;\n\nconst [type, metadataType] = object_title.split(\".\");\n\nconst query = {\n  execution_queue: [\n    {\n      queue_index: 0,\n      method: \"delete\",\n      object_type: object_type,\n      object_reference: {\n        value: object_guid,\n        type: type,\n        metadata_type: metadataType,\n      },\n    },\n  ],\n  from_id: user_id,\n  chat_id: chat_id,\n  organization_inn: organization_inn,\n  ОбменДанными: true,\n};\n\nreturn {\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  query,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        1552
+      ],
+      "id": "c8bcda5c-1950-49bc-b57e-f3c260999e18",
+      "name": "Prepare mark object deletion"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "operation_type": "batch_process",
+            "parameters": "={{\n  {\n    query: $json.query\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        1552
+      ],
+      "id": "2c61d5ca-f5e7-44c5-88e9-1a72091ca074",
+      "name": "Marking a document for deletion",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        960
+      ],
+      "id": "5d44b652-fb7e-4617-b850-3af294267d95",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        1216
+      ],
+      "id": "d3f013ad-b189-4599-b541-5021cf9abfc6",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        1488
+      ],
+      "id": "799f8f20-3d4e-48f0-ad84-f67b721fbcc8",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        1760
+      ],
+      "id": "85b56642-f5ab-41bb-9ec9-b48ae26f638d",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst ledger_url = prepareData.ledger_url;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.chat_id;\nconst organization_inn = prepareData.organization_inn;\n\nconst object_title = prepareData.object_title;\nconst object_type = prepareData.object_type;\nconst object_guid = prepareData.object_guid;\n\nconst clear_header_fields = prepareData.clear_header_fields ?? [];\nconst clear_table_fields = prepareData.clear_table_fields ?? [];\n\n// object_title: \"Документ.СчетНаОплатуПокупателю\"\nconst [type, metadataType] = (object_title || '').split('.');\n\n// 1) Собираем header_fields\nconst header_fields = {};\nfor (const fieldName of clear_header_fields) {\n  if (!fieldName) continue;\n  header_fields[fieldName] = {\n    value: \"Неопределено\",\n    type: \"Неопределено\"\n  };\n}\n\n// 2) Собираем table_operations (группировка по section_name)\nconst table_operations = {};\nfor (const item of clear_table_fields) {\n  const sectionName = item?.section_name;\n  const rowNumber = item?.row_number;\n  const fields = item?.fields ?? [];\n\n  if (!sectionName) continue;\n  if (!Number.isInteger(rowNumber) || rowNumber < 1) continue;\n  if (!Array.isArray(fields) || fields.length === 0) continue;\n\n  const rowFields = {};\n  for (const fieldName of fields) {\n    if (!fieldName) continue;\n    rowFields[fieldName] = {\n      value: \"Неопределено\",\n      type: \"Неопределено\"\n    };\n  }\n\n  if (Object.keys(rowFields).length === 0) continue;\n\n  if (!table_operations[sectionName]) {\n    table_operations[sectionName] = [];\n  }\n\n  table_operations[sectionName].push({\n    operation: \"update\",\n    \"НомерСтроки\": rowNumber,\n    fields: rowFields\n  });\n}\n\n// 3) Базовая операция update\nconst operation = {\n  queue_index: 0,\n  method: \"update\",\n  object_type: object_type,\n  object_reference: {\n    value: object_guid,\n    type: type, // \"Документ\" / \"Справочник\"\n    metadata_type: metadataType // например \"СчетНаОплатуПокупателю\"\n  }\n};\n\n// Добавляем только если есть что чистить\nif (Object.keys(header_fields).length > 0) {\n  operation.header_fields = header_fields;\n}\nif (Object.keys(table_operations).length > 0) {\n  operation.table_operations = table_operations;\n}\n\nconst query = {\n  execution_queue: [operation],\n  from_id: user_id,\n  chat_id: chat_id,\n  organization_inn: organization_inn,\n  ОбменДанными: true\n};\n\nreturn {\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  query\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        1824
+      ],
+      "id": "6c262f36-f8fa-42a0-9b40-2a1d55db034e",
+      "name": "Prepare clear object fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "operation_type": "batch_process",
+            "parameters": "={{\n  {\n    query: $json.query\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        1824
+      ],
+      "id": "cb53f295-5bdf-4be8-a3cd-baf52bda23f5",
+      "name": "Clear object fields",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        2032
+      ],
+      "id": "087bd6ce-6398-4853-ab14-6b4ea644cba4",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst ledger_url = prepareData.ledger_url;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.chat_id;\nconst organization_inn = prepareData.organization_inn;\n\nconst object_array = prepareData.object_array;\n\nconst execution_queue = object_array.map((doc, index) => {\n  const [type, metadataType] = doc.object_title.split(\".\");\n  return {\n    queue_index: index,\n    method: \"conduct\",\n    object_type: doc.object_type,\n    object_reference: {\n      value: doc.object_guid,\n      type: type,\n      metadata_type: metadataType,\n    },\n  };\n});\n\nconst query = {\n  execution_queue,\n  from_id: user_id,\n  chat_id: chat_id,\n  organization_inn: organization_inn,\n  ОбменДанными: true,\n};\n\nreturn { ledger_url, ledger_token, ledger_agent, query };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        2096
+      ],
+      "id": "8cf9dda3-f449-4c9b-93ca-026508d2c5d6",
+      "name": "Prepare conduct document"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "operation_type": "batch_process",
+            "parameters": "={{\n  {\n    query: $json.query\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        2096
+      ],
+      "id": "b37ec3c6-e74d-439a-9be8-7556fb53dc4f",
+      "name": "Conduct document",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        2304
+      ],
+      "id": "5d179474-0285-4edf-a111-d98c76e9b5c6",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst ledger_url = prepareData.ledger_url;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.chat_id;\nconst organization_inn = prepareData.organization_inn;\n\nconst object_array = prepareData.object_array;\n\nconst execution_queue = object_array.map((doc, index) => {\n  const [type, metadataType] = doc.object_title.split(\".\");\n  return {\n    queue_index: index,\n    method: \"print\",\n    object_type: doc.object_type,\n    object_reference: {\n      value: doc.object_guid,\n      type: type,\n      metadata_type: metadataType,\n    },\n    ...(doc.additional_fields || {}),\n  };\n});\n\nconst query = {\n  execution_queue,\n  from_id: user_id,\n  chat_id: chat_id,\n  organization_inn: organization_inn,\n  ОбменДанными: true,\n};\n\nreturn { ledger_url, ledger_token, ledger_agent, query };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        2368
+      ],
+      "id": "e91458ca-0c10-42cc-8660-7f026a1dec57",
+      "name": "Prepare print document"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7316ada9b078d3ce",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7316ada9b078d3ce",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "operation_type": "batch_process",
+            "parameters": "={{\n  {\n    query: $json.query\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        2368
+      ],
+      "id": "e6eabefe-529f-4454-8506-fa3f4629aea3",
+      "name": "Print document",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst method_url = `${prepareData.ledger_url}/Info/CheckObjects`;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nconst query = prepareData.query;\n\nreturn {\n  method_url,\n  ledger_token,\n  ledger_agent,\n  query\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        2640
+      ],
+      "id": "90774934-132a-4a1d-bdf0-ef7d1781eb1c",
+      "name": "Prepare check objects"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -704,
+        2640
+      ],
+      "id": "771cfd5a-6350-4048-a984-7b6618f7f68a",
+      "name": "Check objects",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst prepareData = $('Prepare query execute').first().json;\nconst object_meta = prepareData.object_meta;\n\nif (!Array.isArray(object_meta) || object_meta.length === 0) {\n  return inputData;\n}\n\n// Карта: title_object → Set допустимых имён полей\nconst metaMap = new Map();\nfor (const meta of object_meta) {\n  if (meta.title_object && Array.isArray(meta.fields)) {\n    metaMap.set(\n      meta.title_object,\n      new Set(meta.fields.map((f) => f.field_title)),\n    );\n  }\n}\n\nfunction isReferenceLike(v) {\n  return (\n    v !== null &&\n    typeof v === 'object' &&\n    !Array.isArray(v) &&\n    typeof v.uuid === 'string' &&\n    typeof v.type === 'string'\n  );\n}\n\nfunction filterRecord(obj, allowed) {\n  if (obj === null || typeof obj !== 'object') return obj;\n\n  if (Array.isArray(obj)) {\n    return obj.map((item) =>\n      item !== null && typeof item === 'object' && !Array.isArray(item)\n        ? filterRecord(item, allowed)\n        : item,\n    );\n  }\n\n  const out = {};\n  for (const key of Object.keys(obj)) {\n    if (!allowed.has(key)) continue;\n\n    let v = obj[key];\n\n    if (Array.isArray(v)) {\n      v = v.map((item) => {\n        if (item === null || typeof item !== 'object' || Array.isArray(item)) {\n          return item;\n        }\n        if (isReferenceLike(item)) return item;\n        return filterRecord(item, allowed);\n      });\n    } else if (v !== null && typeof v === 'object' && !Array.isArray(v)) {\n      if (!isReferenceLike(v)) {\n        v = filterRecord(v, allowed);\n      }\n    }\n\n    out[key] = v;\n  }\n  return out;\n}\n\nfunction filterДанные(данные, allowed) {\n  if (!данные || !Array.isArray(данные.columns)) {\n    return данные;\n  }\n\n  const filteredColumns = данные.columns.filter((c) => allowed.has(c.name));\n  const keep = new Set(filteredColumns.map((c) => c.name));\n\n  const filteredRows = (данные.rows || []).map((row) => {\n    const slim = filterRecord(row, allowed);\n    const out = {};\n    for (const key of Object.keys(slim)) {\n      if (keep.has(key)) out[key] = slim[key];\n    }\n    return out;\n  });\n\n  return {\n    ...данные,\n    columns: filteredColumns,\n    rows: filteredRows,\n  };\n}\n\n/** По строкам результата определяем тип Ссылки и находим соответствующий набор полей из object_meta */\nfunction getAllowedFields(данные) {\n  const rows = данные?.rows;\n  if (!Array.isArray(rows) || rows.length === 0) return null;\n\n  for (const row of rows) {\n    const ref = row?.Ссылка;\n    if (\n      ref !== null &&\n      typeof ref === 'object' &&\n      !Array.isArray(ref) &&\n      typeof ref.type === 'string'\n    ) {\n      const allowed = metaMap.get(ref.type);\n      if (allowed) return allowed;\n    }\n  }\n  return null;\n}\n\nlet filteredInputData = inputData;\n\nif (inputData?.data?.query_results?.length) {\n  filteredInputData = {\n    ...inputData,\n    data: {\n      ...inputData.data,\n      query_results: inputData.data.query_results.map((qr) => {\n        const allowed = getAllowedFields(qr.Данные);\n        if (!allowed) return qr;\n        return {\n          ...qr,\n          Данные: filterДанные(qr.Данные, allowed),\n        };\n      }),\n    },\n  };\n}\n\nreturn filteredInputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        80
+      ],
+      "id": "dca9aa13-e835-49ac-a43c-020d945294f5",
+      "name": "Processing based on available fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst method_url = `${prepareData.ledger_url.replace(\"/Neuro\", \"\")}/Bots/ChatOrganizations?from_id=${prepareData.user_id}&chat_id=${prepareData.chat_id}`;\nconst ledger_token = prepareData.ledger_token;\nconst ledger_agent = prepareData.ledger_agent;\n\nlet method = \"GET\";\nlet headers = {\n  \"Content-Type\": \"application/json\",\n  Token: ledger_token,\n  UserAgent: ledger_agent,\n};\n\nreturn {\n  method_url,\n  method,\n  headers\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        2816
+      ],
+      "id": "f4ea823f-c320-4a24-80e3-7bcad80a3771",
+      "name": "Prepare get organizations by user and chat"
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "options": {}
+      },
+      "id": "8a9033d4-f0cf-43be-88b3-6768599acd1f",
+      "name": "Get the INN of the organization",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -704,
+        2816
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "connections": {
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Checking the need to stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the need to stop": {
+      "main": [
+        [
+          {
+            "node": "Allocator of types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking required fields": {
+      "main": [
+        [
+          {
+            "node": "A call to check the user's stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The required fields are not enough to return the response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A call to check the user's stop": {
+      "main": [
+        [
+          {
+            "node": "Checking the stop by the user (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Allocator of types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Returning a response the work was stopped by the user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allocator of types of operations": {
+      "main": [
+        [
+          {
+            "node": "Prepare query execute",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare batch process",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare add message neuro technical",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare get object data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare mark object deletion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare clear object fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare conduct document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare print document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare check objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare get organizations by user and chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare query execute": {
+      "main": [
+        [
+          {
+            "node": "Ledger Query Execute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ledger Query Execute": {
+      "main": [
+        [
+          {
+            "node": "Processing based on available fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking if conversion to text is necessary": {
+      "main": [
+        [
+          {
+            "node": "Conversion to text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversion to text": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare batch process": {
+      "main": [
+        [
+          {
+            "node": "Ledger Batch Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ledger Batch Process": {
+      "main": [
+        [
+          {
+            "node": "Process the response (tool batch process)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare add message neuro technical": {
+      "main": [
+        [
+          {
+            "node": "Add message neuro technical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add message neuro technical": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the response (tool batch process)": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare get object data": {
+      "main": [
+        [
+          {
+            "node": "Query Execute",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get available object fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Execute": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get available object fields": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of available fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of the request": {
+      "main": [
+        [
+          {
+            "node": "Process the completed request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of available fields": {
+      "main": [
+        [
+          {
+            "node": "Process the available fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the completed request": {
+      "main": [
+        [
+          {
+            "node": "Combine the query and the available fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine the query and the available fields": {
+      "main": [
+        [
+          {
+            "node": "Leave only available fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leave only available fields": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the available fields": {
+      "main": [
+        [
+          {
+            "node": "Combine the query and the available fields",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Prepare mark object deletion": {
+      "main": [
+        [
+          {
+            "node": "Marking a document for deletion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare clear object fields": {
+      "main": [
+        [
+          {
+            "node": "Clear object fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare conduct document": {
+      "main": [
+        [
+          {
+            "node": "Conduct document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare print document": {
+      "main": [
+        [
+          {
+            "node": "Print document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare check objects": {
+      "main": [
+        [
+          {
+            "node": "Check objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check objects": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing based on available fields": {
+      "main": [
+        [
+          {
+            "node": "Checking if conversion to text is necessary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare get organizations by user and chat": {
+      "main": [
+        [
+          {
+            "node": "Get the INN of the organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the INN of the organization": {
+      "main": [
+        [
+          {
+            "node": "Processing successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "19ccd1ded097753a",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

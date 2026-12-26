@@ -1,0 +1,535 @@
+{
+  "id": "a199e712c07c3be5",
+  "name": "student commands tool",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "command"
+            },
+            {
+              "name": "class_code"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cmd-trigger",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "plan",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "plan"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "joinclass",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "joinclass"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cmd-switch",
+      "name": "Route command"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "cmd-get-ctx",
+      "name": "Get context",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -128
+      ],
+      "id": "cmd-get-plan",
+      "name": "Get career plan",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -128
+      ],
+      "id": "cmd-get-journey",
+      "name": "Get journey",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        -128
+      ],
+      "id": "cmd-get-probe",
+      "name": "Get active probe",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const studentId = $('When Executed by Another Workflow').first().json.student_id;\nconst ctx = $('Get context').first().json || {};\nconst plan = $('Get career plan').first().json || {};\nconst journey = $('Get journey').first().json || {};\nconst probe = $('Get active probe').first().json || {};\n\nlet shortlist = [];\ntry {\n  const raw = plan.shortlist;\n  shortlist = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');\n} catch (e) { shortlist = []; }\n\nlet profession = (probe.profession || '').trim();\nif (!profession) profession = (journey.current_focus_profession || '').trim();\nif (!profession && shortlist[0]) profession = (shortlist[0].profession || shortlist[0] || '').trim();\n\nreturn {\n  student_id: studentId,\n  action: 'list',\n  profession,\n  compiled_context: ctx.compiled_context || '',\n  shortlist: JSON.stringify(shortlist),\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        -128
+      ],
+      "id": "cmd-resolve-plan",
+      "name": "Resolve plan inputs"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "4575980b297097f7",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/4575980b297097f7",
+          "cachedResultName": "The Apprentice — progress agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Resolve plan inputs').first().json.student_id }}",
+            "action": "={{ $('Resolve plan inputs').first().json.action }}",
+            "profession": "={{ $('Resolve plan inputs').first().json.profession }}",
+            "compiled_context": "={{ $('Resolve plan inputs').first().json.compiled_context }}",
+            "shortlist": "={{ $('Resolve plan inputs').first().json.shortlist }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "profession",
+              "displayName": "profession",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "compiled_context",
+              "displayName": "compiled_context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "shortlist",
+              "displayName": "shortlist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_feedback",
+              "displayName": "user_feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1552,
+        -128
+      ],
+      "id": "cmd-call-progress",
+      "name": "Call progress_coach"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Get career plan').first().json || {};\nlet shortlist = [];\ntry {\n  const raw = plan.shortlist;\n  shortlist = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');\n} catch (e) { shortlist = []; }\n\nif (!shortlist.length) {\n  return { text: '🔖 Сохранённые профессии\\n\\nПока пусто. Напиши какая профессия интересует — добавлю в список.' };\n}\n\nlet msg = '🔖 Сохранённые профессии\\n\\n';\nshortlist.forEach((p, i) => {\n  msg += `${i + 1}. ${p.profession}`;\n  if (p.reason) msg += ` — ${p.reason}`;\n  msg += '\\n';\n});\nmsg += '\\nНапиши название профессии чтобы узнать больше.';\nreturn { text: msg.trim() };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        240
+      ],
+      "id": "cmd-format-saved",
+      "name": "Format saved"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst res = items.find(r => r.user_message) || items[items.length - 1] || {};\nlet msg = res.user_message || res.output || res.text || '';\nif (!msg && res.needs_generate) {\n  msg = 'Собираю план… если ответа нет, напиши «составь план по [профессия]».';\n}\nif (!msg) {\n  msg = 'Не удалось показать план. Напиши профессию (например AI engineer) или «составь план» в чате.';\n}\nreturn { text: msg };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -128
+      ],
+      "id": "cmd-plan-text",
+      "name": "Plan to text"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('When Executed by Another Workflow').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1984,
+        0
+      ],
+      "id": "cmd-send-tg",
+      "name": "Send Telegram"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/join_class_by_invite",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_student_id\": \"{{ $('When Executed by Another Workflow').first().json.student_id }}\",\n  \"p_code\": \"{{ $('When Executed by Another Workflow').first().json.class_code }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        400
+      ],
+      "id": "cmd-rpc-join",
+      "name": "RPC join class"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nlet text;\nif (r.ok) text = `✅ Ты в классе «${r.class_name}». Учитель видит только анонимную статистику, пока не включишь доступ в /share.`;\nelse if (r.error === 'invalid_code') text = '❌ Код класса не найден. Формат: /joinclass CLS-XXXXX';\nelse text = '❌ Не удалось вступить в класс.';\nreturn { text };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        400
+      ],
+      "id": "cmd-fmt-join",
+      "name": "Format join"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Route command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route command": {
+      "main": [
+        [
+          {
+            "node": "Get context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RPC join class",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get context": {
+      "main": [
+        [
+          {
+            "node": "Get career plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get career plan": {
+      "main": [
+        [
+          {
+            "node": "Get journey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get journey": {
+      "main": [
+        [
+          {
+            "node": "Get active probe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get active probe": {
+      "main": [
+        [
+          {
+            "node": "Resolve plan inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve plan inputs": {
+      "main": [
+        [
+          {
+            "node": "Call progress_coach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call progress_coach": {
+      "main": [
+        [
+          {
+            "node": "Plan to text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan to text": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format saved": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RPC join class": {
+      "main": [
+        [
+          {
+            "node": "Format join",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format join": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

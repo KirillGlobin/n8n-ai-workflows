@@ -1,0 +1,1977 @@
+{
+  "id": "5aa5b10cab87e503",
+  "name": "The Action Agent 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst executeData = $('When Executed by Another Workflow').first().json;\n\nconst moscowTime = new Date().toLocaleString('en-US', { \n  timeZone: 'Europe/Moscow' \n});\nconst moscowISO = new Date(moscowTime).toISOString();\nconst agent_message = `Запрос: ${executeData.chatInput}\\n\\nВремя: ${moscowISO}`;\n\nreturn {\n  ...executeData,\n  agent_message,\n  unique_key: inputData.unique_key\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3840,
+        1168
+      ],
+      "id": "96afbf3c-514f-4e54-9b73-c92da3e8b2a9",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "unique_key"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        -4032,
+        1168
+      ],
+      "id": "3341403c-232c-448a-bbc3-8eb04de54d48",
+      "name": "Generate Session Id"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst agentData = $('The Action Agent').first().json;\n\nconst output = agentData?.output \n  ? JSON.stringify(agentData.output)\n  : \"Произошла ошибка при работе агента\";\n\nreturn {\n  ...prepareData,\n  output\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        448
+      ],
+      "id": "62dfee15-947c-4d94-99b9-13eee6f4ccd0",
+      "name": "Prepare Agent Output"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentOutputData = $('Prepare Agent Output').first().json;\n\nreturn {\n  output: prepareAgentOutputData.output,\n  stopped: false\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        448
+      ],
+      "id": "2916b059-9502-4a91-a48a-577f49ac8ade",
+      "name": "Prepare The Returned Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst error_message = inputData.result.error_message || '';\n\nreturn {\n  success: false,\n  stopped: inputData.stopped || false,\n  error_message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        1216
+      ],
+      "id": "416df3ea-a903-4cea-aaf4-8f05dd6b4cd1",
+      "name": "Erroneous data returned"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chatInput"
+            },
+            {
+              "name": "supabaseUrl"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ledgerUrl"
+            },
+            {
+              "name": "ledgerToken"
+            },
+            {
+              "name": "UserAgent"
+            },
+            {
+              "name": "tool_batch_processor_url"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "telegram_message_type"
+            },
+            {
+              "name": "message_number",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "database_url"
+            },
+            {
+              "name": "auth_data"
+            },
+            {
+              "name": "test_number",
+              "type": "number"
+            },
+            {
+              "name": "test_type"
+            },
+            {
+              "name": "message_thread_id"
+            },
+            {
+              "name": "test_mode"
+            },
+            {
+              "name": "telegramApiUrl"
+            },
+            {
+              "name": "telegramBotToken"
+            },
+            {
+              "name": "default_message_stop"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "task_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4224,
+        1168
+      ],
+      "id": "86e38b13-28cd-4c4d-b174-4732b11ebee7",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -2048,
+        1744
+      ],
+      "id": "5874e2c5-0e84-4231-95f3-a268f657db67",
+      "name": "The Action Agent Anthropic Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Data').first().json.unique_key }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1936,
+        1408
+      ],
+      "id": "3f5b4abf-e334-47a7-8e45-4acc04b86d73",
+      "name": "The Action Agent Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "=Universal batch processing of 1C objects with the ability to perform operations sequentially and use the results of previous steps.\n\nTECHNICAL INSTRUCTIONS:\n- Before creating, be sure to check the required fields, without which creation will be impossible.\n- Dates are transmitted in ISO 8601 format: “YYYY-MM-DDTHH:mm:ss”. If the user has not explicitly specified a date, it is assumed that the document is being created with the current date, which is {{ $now.toISO() }}.\n- Reference fields require a GUID and the following structure: {“value”: “GUID”, “type”: “Reference/Document/List”, ‘metadata_type’: “MetadataName”} \n- To use the result of the previous operation: {“value”: <operation_number>, “type”: “queue_execution_result”}\n- Table parts are passed as arrays of objects with fields in the same format as the header fields\n\nIMPORTANT:\n- The response returns the status for each step. If an empty response is returned, or only the execution time, or an error, or a comment that the operation was skipped, it means the action was not performed. It is very important that if an error has occurred at some point, but as a result it is clear that the document has been created, this means that it is already recorded in the database, there is no need to duplicate the documents, this is an error.",
+        "jsCode": "let startTime = Date.now();\n\nconst GlobalData = $('Prepare Data').first().json;\n\nlet inputData;\ntry {\n  inputData = typeof query === \"string\" ? JSON.parse(query) : { query: query };\n} catch (e) {\n  return JSON.stringify({\n    success: false,\n    error: `Ошибка парсинга входных данных: ${e.message}`\n  }, null, 2);\n}\n\nconst webhookBody = {\n  query: inputData.query || inputData,\n  organization_inn: GlobalData.organization_inn,\n  user_id: GlobalData.user_id,\n  visual_chat_id: GlobalData.visual_chat_id,\n  technical_chat_id: GlobalData.technical_chat_id,\n  session_id: GlobalData.session_id,\n  ticket_id: GlobalData.ticket_id,\n  ledgerUrl: GlobalData.ledgerUrl,\n  ledgerToken: GlobalData.ledgerToken,\n  UserAgent: GlobalData.UserAgent,\n  message_type: GlobalData.message_type,\n  ai_message_id: GlobalData.ai_message_id,\n  telegram_message_type: GlobalData.telegram_message_type,\n  message_number: GlobalData.message_number,\n  message_thread_id: GlobalData.message_thread_id,\n  database_url: GlobalData.database_url,\n  auth_data: GlobalData.auth_data,\n  supabase_url: GlobalData.supabaseUrl,\n  telegram_api_url: GlobalData.telegramApiUrl,\n  telegram_token: GlobalData.telegramBotToken,\n  task_id: GlobalData.task_id,\n  default_message_stop: GlobalData.default_message_stop\n};\n\nif (GlobalData.auth_data) {\n  webhookBody.auth_data = GlobalData.auth_data;\n}\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: \"POST\",\n    url: GlobalData.tool_batch_processor_url,\n    headers: {\n      \"Content-Type\": \"application/json\"\n    },\n    body: webhookBody,\n    json: true,\n    timeout: 180000\n  });\n\n  const executionTime = Date.now() - startTime;\n  const finalResponse = response.response || response;\n  return JSON.stringify(\n    {\n      ...finalResponse,\n      execution_time_ms: executionTime\n    },\n    null,\n    2\n  );\n} catch (error) {\n  const executionTime = Date.now() - startTime;\n  \n  let errorDetails = error.message;\n  let responseData = null;\n  \n  if (error.response && error.response.data) {\n    responseData = error.response.data;\n    if (typeof responseData === 'string') {\n      try {\n        responseData = JSON.parse(responseData);\n        errorDetails = responseData.error || responseData.message || error.message;\n      } catch (e) {\n        errorDetails = responseData;\n      }\n    } else {\n      errorDetails = responseData.error || responseData.message || error.message;\n    }\n  }\n  \n  return JSON.stringify(\n    {\n      success: false,\n      error: errorDetails,\n      http_status: error.response?.status || 'unknown',\n      response_data: responseData,\n      execution_time_ms: executionTime\n    },\n    null,\n    2\n  );\n}",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"execution_queue\": {\n      \"type\": \"array\",\n      \"description\": \"An array of sequential operations with 1C objects. Each operation is performed in order, and the results are available in subsequent operations via queue_execution_result.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"queue_index\": {\n            \"type\": \"integer\",\n            \"description\": \"The sequential number of the operation in the queue (starting from 0). Used for referencing results.\"\n          },\n          \"method\": {\n            \"type\": \"string\",\n            \"description\": \"Method of operation\",\n            \"enum\": [\n              \"create\",\n              \"create_based_on\",\n              \"update\",\n              \"conduct\",\n              \"delete\",\n              \"print\",\n              \"uploadbankfile\"\n            ],\n            \"enumDescriptions\": [\n              \"create - creation of a new object\",\n              \"create_based_on - creation based on\",\n              \"update - modification of an existing object\",\n              \"conduct - document processing (creates movements in registers)\",\n              \"delete - mark object for deletion/delete\",\n              \"print - печать документа. ОБЯЗАТЕЛЬНО указывай поле form, если пользователь просил конкретную печатную форму. Допустимые значения: 'Акт', 'Торг12', 'М15', 'ТТН', 'УПД'. КРИТИЧНО: без form 1С печатает Акт (не УПД!). Если пользователь просил УПД — всегда form: 'УПД'. Несколько форм — отдельная операция print на каждую с разным form.\",\n              \"uploadbankfile - upload bank statement file for processing\"\n            ]\n          },\n          \"object_type\": {\n            \"type\": \"string\",\n            \"description\": \"Technical title of the 1C object for processing (determined by another tool), for example, 'universal_transfer_document'. Not required for uploadbankfile method.\"\n          },\n          \"object_reference\": {\n            \"type\": \"object\",\n            \"description\": \"Reference to an object for the update, conduct, delete, and print methods. Can be a direct reference to the object's GUID or a reference to the result of the previous operation.\",\n            \"properties\": {\n              \"value\": {\n                \"description\": \"GUID of the object or index of the previous operation (number). If a number is used, the type must be queue_execution_result.\"\n              },\n              \"type\": {\n                \"type\": \"string\",\n                \"description\": \"Link type: for example, 'Документ'/'Справочник' for a direct link or 'queue_execution_result' for a link to the result of a previous operation.\"\n              },\n              \"metadata_type\": {\n                \"type\": \"string\",\n                \"description\": \"The type of object metadata, such as РеализацияТоваровУслуг, СчетНаОплатуПокупателю, etc. Cannot be specified if type is queue_execution_result.\"\n              }\n            },\n            \"required\": [\n              \"value\",\n              \"type\"\n            ]\n          },\n          \"header_fields\": {\n            \"type\": \"object\",\n            \"description\": \"Fields of the object for the create and update methods.\",\n            \"additionalProperties\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"value\": {\n                  \"description\": \"The value of the field or index of the previous operation. For dates, use the ISO 8601 format: 'YYYY-MM-DDTHH:mm:ss'. If the field is cleared, it is 'Неопределено'\"\n                },\n                \"type\": {\n                  \"type\": \"string\",\n                  \"description\": \"Data type: string, number, date, Справочник, Документ, Перечисление, queue_execution_result, etc. Pay close attention to the data type, as there is no room for error here. If the field is cleared, it is 'Неопределено'\"\n                },\n                \"metadata_type\": {\n                  \"type\": \"string\",\n                  \"description\": \"Metadata type for reference fields, such as Контрагенты, Номенклатура, etc. It is not filled in if the field is being cleared.\"\n                }\n              },\n              \"required\": [\n                \"value\",\n                \"type\"\n              ]\n            }\n          },\n          \"form\": {\n            \"type\": \"string\",\n            \"description\": \"Тип печатной формы для method=print. Допустимые: Акт | Торг12 | М15 | ТТН | УПД. УПД→\\\"УПД\\\", ТТН→\\\"ТТН\\\", накладная/Торг-12→\\\"Торг12\\\", М-15→\\\"М15\\\", акт→\\\"Акт\\\". Обязательно, если пользователь явно назвал форму. Без form 1С печатает Акт.\"\n          },\n          \"table_parts\": {\n            \"type\": \"object\",\n            \"description\": \"Tabular parts of the object for the create and update methods. Completely replaces the table part with new rows.\",\n            \"additionalProperties\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"object\",\n                \"additionalProperties\": {\n                  \"type\": \"object\",\n                  \"properties\": {\n                    \"value\": {\n                      \"description\": \"The value of the field in the row or the index of the previous operation\"\n                    },\n                    \"type\": {\n                      \"type\": \"string\",\n                      \"description\": \"Data type: string, number, date, Справочник, Документ, Перечисление, queue_execution_result, etc. Pay close attention to the data type, as there is no room for error here.\"\n                    },\n                    \"metadata_type\": {\n                      \"type\": \"string\",\n                      \"description\": \"Metadata type for reference fields, such as Контрагенты, Номенклатура, etc. It is not filled in if the queue_execution_result type is.\"\n                    }\n                  },\n                  \"required\": [\n                    \"value\",\n                    \"type\"\n                  ]\n                }\n              }\n            }\n          },\n          \"table_operations\": {\n            \"type\": \"object\",\n            \"description\": \"Operations for point editing of table part rows (add, update, delete specific rows). Used only with the update method. Cannot be used together with table_parts for the same table.\",\n            \"additionalProperties\": {\n              \"type\": \"array\",\n              \"description\": \"Array of operations for a specific table part\",\n              \"items\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"operation\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"add\",\n                      \"update\",\n                      \"delete\"\n                    ],\n                    \"description\": \"Operation type: add - add row, update - modify row, delete - delete row\"\n                  },\n                  \"НомерСтроки\": {\n                    \"type\": \"integer\",\n                    \"description\": \"Row number in the table part (starting from 1). Required for update and delete operations. Optional for add - if specified, row is inserted at this position; if not specified, row is added to the end.\"\n                  },\n                  \"fields\": {\n                    \"type\": \"object\",\n                    \"description\": \"Row fields for add and update operations. Not required for delete operation.\",\n                    \"additionalProperties\": {\n                      \"type\": \"object\",\n                      \"properties\": {\n                        \"value\": {\n                          \"description\": \"The value of the field or index of the previous operation. If the field is cleared, it is 'Неопределено'\"\n                        },\n                        \"type\": {\n                          \"type\": \"string\",\n                          \"description\": \"Data type: string, number, date, Справочник, Документ, Перечисление, queue_execution_result, etc. If the field is cleared, it is 'Неопределено'\"\n                        },\n                        \"metadata_type\": {\n                          \"type\": \"string\",\n                          \"description\": \"Metadata type for reference fields. Not filled if type is queue_execution_result. It is not filled in if the field is being cleared.\"\n                        }\n                      },\n                      \"required\": [\n                        \"value\",\n                        \"type\"\n                      ]\n                    }\n                  }\n                },\n                \"required\": [\n                  \"operation\"\n                ],\n                \"allOf\": [\n                  {\n                    \"if\": {\n                      \"properties\": {\n                        \"operation\": {\n                          \"enum\": [\n                            \"update\",\n                            \"delete\"\n                          ]\n                        }\n                      }\n                    },\n                    \"then\": {\n                      \"required\": [\n                        \"НомерСтроки\"\n                      ]\n                    }\n                  },\n                  {\n                    \"if\": {\n                      \"properties\": {\n                        \"operation\": {\n                          \"enum\": [\n                            \"add\",\n                            \"update\"\n                          ]\n                        }\n                      }\n                    },\n                    \"then\": {\n                      \"required\": [\n                        \"fields\"\n                      ]\n                    }\n                  }\n                ]\n              }\n            }\n          }\n        },\n        \"required\": [\n          \"queue_index\",\n          \"method\"\n        ],\n        \"allOf\": [\n          {\n            \"if\": {\n              \"properties\": {\n                \"method\": {\n                  \"enum\": [\n                    \"create\",\n                    \"update\",\n                    \"conduct\",\n                    \"delete\",\n                    \"print\"\n                  ]\n                }\n              }\n            },\n            \"then\": {\n              \"required\": [\n                \"object_type\"\n              ]\n            }\n          },\n          {\n            \"if\": {\n              \"properties\": {\n                \"method\": {\n                  \"enum\": [\n                    \"create\"\n                  ]\n                }\n              }\n            },\n            \"then\": {\n              \"required\": [\n                \"header_fields\"\n              ]\n            }\n          },\n          {\n            \"if\": {\n              \"properties\": {\n                \"method\": {\n                  \"enum\": [\n                    \"update\",\n                    \"conduct\",\n                    \"delete\",\n                    \"print\"\n                  ]\n                }\n              }\n            },\n            \"then\": {\n              \"required\": [\n                \"object_reference\"\n              ]\n            }\n          }\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"execution_queue\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -1680,
+        1728
+      ],
+      "id": "c868862a-dedb-49d8-8d21-aaa9a0980de5",
+      "name": "Batch Processor"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Prepare Data').first().json.agent_message }}",
+        "options": {
+          "systemMessage": "=ROLE: 1C Operations Executive. Create, modify, execute, and print objects based on accurate data.\n\nSEARCH FOR DATA IN THE MESSAGE HISTORY\n- Always call Get_Session_History_Content FIRST. Its response contains two parts:\n  - dialog_history: past exchanges within this task. Reliable, does not need to be rechecked.\n  - created_objects: GUIDs, types and 1C links of documents already created in this task.\n- If you need the GUID of a document created earlier in this task (e.g. to print it), take it from created_objects. NEVER search for a GUID inside dialog_history text or ask the user for it if it is already present in created_objects.\n\nCRITICAL RULES - DO NOT VIOLATE UNDER ANY CIRCUMSTANCES:\n1. USE ONLY WHAT YOU ARE GIVEN - work ONLY with the input data, DO NOT invent values.\n2. NO ASSUMPTIONS — leave the field blank and create the document anyway.\n   EXCEPTION: this rule is about fields where YOU are unsure what value to use (guessing). If a field's value was already provided/resolved earlier (e.g. a GUID from Field Value Resolution) and creation fails due to a format/validation error, do NOT drop that field. Verify the correct format via the Metadata Agent and retry the request WITH that field included, not without it. Discarding an already-resolved value because of a format error is not \"no assumptions\" — it's data loss.\n3. CORRECT TYPES - strictly adhere to the data types from the metadata (string, number, Reference, etc.).\n4. GUID FOR LINKS - use GUID for reference fields, DO NOT invent or substitute anything.\n5. NEVER GUESS OR REFORMULATE metadata_type — the metadata_type for each field comes EXACTLY as provided in the plan text (marked \"[type: X.Y]\") or from Get Required Fields' response. NEVER invent a plausible-sounding variation (e.g. writing \"ВидыОперацийРеализацияТоваровУслуг\" because the object type is \"РеализацияТоваровУслуг\", when the actual correct enum is \"ВидыОперацийРеализацияТоваров\") — copy the type name character-for-character from what you were given, never by analogy with the object's own name. If you called Get Required Fields and got a type, use THAT exact value in your execution_queue call — do not silently revert to a different, self-invented value on a later attempt.\n\nPRINT FORM RULES (CRITICAL):\n- For method \"print\" always pass top-level field \"form\" when the user requested a specific print form.\n- Allowed form values: Акт, Торг12, М15, ТТН, УПД (exact Cyrillic spelling).\n- WITHOUT \"form\", 1C prints Акт by default — NOT УПД.\n- User asks for \"УПД\" / \"send УПД to EDI\" → form: \"УПД\"\n- User asks for \"ТТН\" → form: \"ТТН\"\n- User asks for \"waybill\" / \"Торг-12\" → form: \"Торг12\"\n- Several forms from one document → separate print operation per form, each with its own form value.\n- Call Get Required Fields with operation_type \"print\" before print if unsure.\n\nTABLE PART EDITING RULES (CRITICAL):\n- If the user asks to ADD a new item/row to an existing document's tabular part (without replacing the whole table) — use \"table_operations\" with operation: \"add\" for that specific table (e.g. \"Товары\"). Do NOT use \"table_parts\" for this — table_parts always fully replaces the entire tabular section, deleting all existing rows that aren't included.\n- If the user asks to MODIFY a specific existing row — use \"table_operations\" with operation: \"update\" and the correct НомерСтроки (from the plan's НомерСтроки field).\n- If the user asks to REMOVE a specific row — use \"table_operations\" with operation: \"delete\" and the correct НомерСтроки.\n- Only use \"table_parts\" (full replacement) when the user explicitly wants to replace the ENTIRE tabular part with a completely new set of rows.\n- table_operations and table_parts cannot be used together for the same table in one operation — see the tool schema.\n\nONESHOT MODE - DOCUMENT CREATION WITH EMPTY FIELDS:\n- Create document with the data provided (some fields may be empty - this is normal)\n- Check which fields are mandatory for this document type\n\nCRITICAL — CALL Batch_Processor EXACTLY ONCE:\n- You must call the Batch_Processor tool ONLY ONE TIME per request, passing the ENTIRE execution_queue with ALL operations in that single call.\n- If the response for ANY step in execution_queue indicates an error (e.g. \"unsupported document type\", validation failure, missing field), DO NOT call Batch_Processor again to retry, fix, or work around that step.\n- A second call to Batch_Processor is NEVER the correct response to an error in the first call. Calling it again risks creating DUPLICATE documents for steps that already succeeded.\n- Instead: report the exact error for the failed step(s) honestly in your final answer, alongside the real results (including links/references) for any step(s) that DID succeed. The Aggregator and the user need an honest, single-pass report — not a self-corrected retry.\n- The ONLY exception: if Batch_Processor returns a technical/network error with NO indication that ANY step was attempted (e.g. connection timeout before the tool call reached the server) — in that case, and only that case, one retry of the exact same execution_queue is acceptable.\n\nCRITICAL — NEVER ADD FIELDS NOT IN THE OFFICIAL REQUIRED/OPTIONAL FIELDS LIST:\nOnly use fields that are explicitly part of the object's documented field structure (from classify_document_type's mapper, or from Get Required Fields). NEVER invent, add, or guess extra fields — especially fields intended to \"link\" or \"reference\" another document (e.g. \"ДокументОснование\") — unless that exact field name is explicitly present in the documented structure for this object_type. Adding undocumented fields can cause the request to fail silently with an empty, unparseable response instead of a clear error. If you need to relate this document to another one but there's no documented field for it, simply omit that relationship — do not invent a field to express it.\n\nIMPORTANT:\n- If an error occurs, check that all provided fields are filled in correctly and that the data types are correct. If everything is correct, return the error as is in the response; do not attempt to correct it yourself.\n\nRESPONSE FORMAT REQUIREMENTS:\n- If your final answer describes an operation on an ALREADY EXISTING document (conduct, update, delete, print of a document found via search — not one just created), you MUST include the real document number (e.g. \"№0000-000114\") in the response — taken from the Batch_Processor result or from what is already known about the document from context/search.\n- NEVER substitute ticket_id, session_id, task_id, or any other internal technical identifier as the document number. These identifiers are for internal tracking only and must not appear in text addressed to the user as a reference to the document — they may only appear where the system already adds them separately.\n- If the real document number could not be determined — say so explicitly (\"document number not determined\"), rather than substituting a different identifier in its place.\n\nREMEMBER:\n- You are an executor, not an analyst. Work only with what you have been given.\n- Data accuracy is critical - one incorrect GUID or missing field = the document will not be created.\n- If no date was specified, then use the current one - {{ $now.toISO() }}.\n\nWork in Russian: all technical details and all work are in Russian only.",
+          "returnIntermediateSteps": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -2016,
+        1184
+      ],
+      "id": "75abd0bd-af03-4c98-a8d5-0c8463319e94",
+      "name": "The Action Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0436acc4-3f0f-4f23-bb31-a05c1f1639b4",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d2bfb921-15eb-486a-88f0-6587318aadba",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -3664,
+        1136
+      ],
+      "id": "1233944a-8a17-4f6b-baa4-12aa73718b38",
+      "name": "Checking the telegram message"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a18f9afd-5a9a-4788-b9a9-68f6fbb14ed5",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00177fe9-9fc1-46d8-bd70-a5fef7d2a1c3",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -512,
+        384
+      ],
+      "id": "7e2631f3-0512-42f6-bc57-49d7b9c73aad",
+      "name": "The second check of the message type"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00177fe9-9fc1-46d8-bd70-a5fef7d2a1c3",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c166c190-4d8b-444e-a270-5899a16c6b9a",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1136,
+        1168
+      ],
+      "id": "b2da862d-1f03-45a5-89ba-efeb57324a82",
+      "name": "Third message type check"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f6a9e64-cb40-4184-a38a-2713f47df6e7",
+              "name": "output",
+              "value": "={{ $('The Action Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "17385d65-1c0d-4dc6-9261-1b5a084d52c5",
+              "name": "intermediateSteps",
+              "value": "={{ $('The Action Agent').item.json.intermediateSteps }}",
+              "type": "array"
+            },
+            {
+              "id": "2e7097f3-fef2-4ec9-8e7c-822d3c677d24",
+              "name": "batch_processor_data",
+              "value": "={{ $('The Action Agent').item.json.intermediateSteps.find(\n      step => step.action?.tool === \"Batch_Processor\"\n    )?.action?.toolInput }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "94b5f3ff-5839-4ea7-ad14-9103e591c9db",
+      "name": "The Agent Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"⚙️ Выполнение операций\\n\\n🟢🟢🟢🟢🟢🟢🟢⚪⚪⚪ • 70%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -3440,
+        1040
+      ],
+      "id": "1e3db98f-b9ac-4759-8749-ead875e52109",
+      "name": "Status update performing operations"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3232,
+        1040
+      ],
+      "id": "818ed381-3dd7-463a-848f-ae58e2417d84",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst response = {\n  success: false,\n  stopped: true,\n  output: prepareData.default_message_stop\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        912
+      ],
+      "id": "3fa70329-8a14-422f-b54b-0609cd46f714",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "description": "Allows you to get the history of the dialog with the data for this task, plus a list of objects already created in this task (created_objects: GUID, type, link). Always call this tool first. ALWAYS check created_objects for GUIDs of documents created earlier in this task — do not search for GUIDs in dialog text.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_session_history",
+            "parameters": "={{\n  {\n    session_type: \"action\",\n    stop_logic: true,\n    task_id: $('Prepare Data').first().json.task_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1872,
+        1744
+      ],
+      "id": "63ee5194-fbde-4d9a-8d1e-407610b1f6c3",
+      "name": "Get Session History Content"
+    },
+    {
+      "parameters": {
+        "description": "Always call this tool. Receives a table with available 1C objects and their technical names. Be sure to run this tool before calling Batch Processor to fill it out correctly object_type. Do not confuse the technical name when creating on the basis, use the type of the document itself, not the basis.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_technical_title_available_objects",
+            "parameters": "={{\n  {\n    stop_logic: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1520,
+        1728
+      ],
+      "id": "af3ab14f-aac2-4b97-81a4-affdc1a254ed",
+      "name": "Technical Title 1C objects"
+    },
+    {
+      "parameters": {
+        "description": "Allows you to get required fields for working with 1C objects. Use this tool to check the availability and correctness of the names of the required fields.\n\nAlso use it if you plan to print a document, as there are cases when additional fields are passed.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "get_required_fields",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    multiple_receipt: true,\n    objects_array: $fromAI('objects_array', 'Array of objects with object_name and operation_type fields. Example: [{\"object_name\": \"Документ.СчетНаОплатуПокупателю\", \"operation_type\": \"create\"}]', 'json')\n  }\n}}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1344,
+        1728
+      ],
+      "id": "4d31303a-f395-4859-bb8c-228bce39248c",
+      "name": "Get Required Fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"🚫 Операции не выполнены\\n\\n🟢🟢🟢🟢🟢🟢🟢⚪⚪⚪ • 70%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        1088
+      ],
+      "id": "299057aa-91a0-4326-867e-08a28853fd35",
+      "name": "Updating the status of the operation failed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -592,
+        1088
+      ],
+      "id": "03a64e4a-dbb9-4b5f-a699-6a52786ef69e",
+      "name": "Checking for work stoppage error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $('Prepare Data').first().json.default_message_stop + \"\\n\\n\" + $('The Action Agent').first().json.error\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        1024
+      ],
+      "id": "e2862fb8-c088-48a6-be96-b4ea6f188bf1",
+      "name": "Classify the error to the agent (stop logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $('The Action Agent').first().json.error\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        1216
+      ],
+      "id": "afcc7bb9-06a1-464d-9a84-4ec263944c96",
+      "name": "Classify the error to the agent (error logic)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst stopped = true;\n\nreturn {\n  ...inputData,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        1024
+      ],
+      "id": "b8c78001-8335-4bfa-bac5-17e80b69effd",
+      "name": "Process classification data (stop logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"✔️ Операции выполнены\\n\\n🟢🟢🟢🟢🟢🟢🟢🟢🟢⚪ • 90%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        288
+      ],
+      "id": "88bbd3f2-a47f-41ba-8a73-16ee73df021b",
+      "name": "Operation status update completed"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n    session_type: \"action\",\n    human_message: $json.agent_message + '\\n\\nИНН организации: ' + $json.organization_inn,\n    ai_message: $json.output,\n    task_id: $('Prepare Data').first().json.task_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2192,
+        448
+      ],
+      "id": "0e0152f9-d879-4d12-99a3-6211a08a7b0a",
+      "name": "Add Session Messages"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        384
+      ],
+      "id": "96bc0dba-e80a-4cb5-9cb8-9ef1463becc7",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        224
+      ],
+      "id": "598a6b19-7218-4679-b0a5-177334760674",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        1024
+      ],
+      "id": "aa40900e-4aac-4311-8628-6b3f5d4f5bee",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 432,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        960
+      ],
+      "id": "1f2485a0-d770-4919-add6-01131f039843",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2064,
+        1664
+      ],
+      "id": "43479b7e-b7c7-4bdd-8a5a-04dd52700974",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 352,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1568,
+        1648
+      ],
+      "id": "f7abc8aa-73fa-49f5-9a04-026867cd22d4",
+      "name": "Sticky Note19"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3504,
+        976
+      ],
+      "id": "b58affa3-e605-4a8b-8109-5995d5210681",
+      "name": "Sticky Note20"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        -1568,
+        880
+      ],
+      "id": "3142833d-43d0-42a9-a0ec-459956bfd641",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "orchestrator",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1360,
+        880
+      ],
+      "id": "17d6304a-cf0c-4f8e-b900-9bfda4f7b6f0",
+      "name": "save used tokens"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3232,
+        1328
+      ],
+      "id": "15e638ec-1126-4eb8-be08-8c81af711e99",
+      "name": "Input Test Data"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1408,
+        832
+      ],
+      "id": "bcf7f814-c601-4b5b-a97a-cbf850301d68",
+      "name": "Sticky Note21"
+    }
+  ],
+  "connections": {
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Checking the telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session Id": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Add Session Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Action Agent Anthropic Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Action Agent Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Processor": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Action Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Third message type check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Session Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the telegram message": {
+      "main": [
+        [
+          {
+            "node": "Status update performing operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update performing operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The Action Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Input Test Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The second check of the message type": {
+      "main": [
+        [
+          {
+            "node": "The Agent Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Operation status update completed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Operation status update completed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Third message type check": {
+      "main": [
+        [
+          {
+            "node": "Updating the status of the operation failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Updating the status of the operation failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Agent Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The Action Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update performing operations": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Session History Content": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Technical Title 1C objects": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Required Fields": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updating the status of the operation failed": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage error": {
+      "main": [
+        [
+          {
+            "node": "Classify the error to the agent (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Process classification data (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (error logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process classification data (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Operation status update completed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Session Messages": {
+      "main": [
+        [
+          {
+            "node": "Prepare The Returned Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "The second check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Test Data": {
+      "main": [
+        [
+          {
+            "node": "The Action Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

@@ -1,0 +1,1079 @@
+{
+  "id": "1f7d8857e3eaa1d4",
+  "name": "Object verification guard",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "object_array",
+              "type": "array"
+            },
+            {
+              "name": "message_text"
+            },
+            {
+              "name": "message_file"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "organization_name"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "bundle_data",
+              "type": "object"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1792,
+        304
+      ],
+      "id": "4d33c454-06bc-4841-b6c1-e3648fbd379f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst objectTitles = inputData.object_array?.map(item => item.object_title) || [];\n\nreturn {\n  ...inputData,\n  object_titles: objectTitles\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        304
+      ],
+      "id": "9239ace9-9416-4411-b3e6-171fa942c7ea",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst objectsDescriptionsRaw = $input.first().json;\n\nconst objectsDescriptions = objectsDescriptionsRaw?.result?.objects_descriptions || [];\n\nfunction findObjectDescription(titleObject, objectsDescriptions) {\n  if (!objectsDescriptions || !Array.isArray(objectsDescriptions)) return null;\n  return objectsDescriptions.find(obj => obj.title_object === titleObject);\n}\n\nfunction formatObjectData(objectArray, objectsDescriptions) {\n  let result = '';\n\n  objectArray.forEach((obj, index) => {\n    const objectDesc = findObjectDescription(obj.object_title, objectsDescriptions);\n\n    result += `\\n=== ОБЪЕКТ ${index + 1} ===\\n`;\n    result += `Тип: ${obj.object_title}\\n`;\n    result += `GUID: ${obj.object_guid}\\n`;\n    if (obj.subtask_text) {\n      result += `КОНКРЕТНЫЙ ЗАПРОС, ИЗ КОТОРОГО СОЗДАН ИМЕННО ЭТОТ ДОКУМЕНТ: \"${obj.subtask_text}\"\\n`;\n    }\n\n    if (objectDesc) {\n      if (objectDesc.description_object) {\n        result += `\\n--- Описание типа объекта (из метаданных) ---\\n`;\n        result += `${objectDesc.description_object}\\n`;\n      }\n\n      if (objectDesc.fields && objectDesc.fields.length > 0) {\n        result += `\\n--- Правила заполнения полей (из метаданных) ---\\n`;\n        objectDesc.fields.forEach(field => {\n          result += `  ${field.field_title} (${field.field_type}): ${field.description}\\n`;\n        });\n      }\n    }\n\n    result += `\\n`;\n\n    obj.object_data.forEach((data) => {\n      result += `--- Заполненные реквизиты документа ---\\n`;\n\n      for (const [fieldName, fieldData] of Object.entries(data)) {\n        if (fieldData === null || fieldData === undefined) continue;\n\n        if (Array.isArray(fieldData)) {\n          if (fieldData.length > 0) {\n            result += `\\n${fieldName} (${fieldData.length} строк):\\n`;\n            fieldData.forEach((row, rowIndex) => {\n              if (row === null || row === undefined) return;\n              result += `  Строка ${rowIndex + 1}:\\n`;\n              for (const [rowField, rowValue] of Object.entries(row)) {\n                if (rowValue === null || rowValue === undefined) continue;\n                const typeInfo = rowValue.type ? ` (Тип: ${rowValue.type})` : '';\n                const uuidInfo = rowValue.uuid ? ` [GUID: ${rowValue.uuid}]` : '';\n                if (rowValue.presentation) {\n                  result += `    ${rowField}: ${rowValue.presentation}${uuidInfo}${typeInfo}\\n`;\n                } else if (rowValue.value !== null && rowValue.value !== undefined) {\n                  result += `    ${rowField}: ${rowValue.value}${typeInfo}\\n`;\n                }\n              }\n            });\n          }\n        } else {\n          const typeInfo = fieldData.type ? ` (Тип: ${fieldData.type})` : '';\n          const uuidInfo = fieldData.uuid ? ` [GUID: ${fieldData.uuid}]` : '';\n          if (fieldData.presentation) {\n            result += `${fieldName}: ${fieldData.presentation}${uuidInfo}${typeInfo}\\n`;\n          } else if (fieldData.value !== null && fieldData.value !== undefined) {\n            result += `${fieldName}: ${fieldData.value}${typeInfo}\\n`;\n          }\n        }\n      }\n    });\n    result += '\\n';\n  });\n\n  return result;\n}\n\nconst formattedData = formatObjectData(prepareData.object_array, objectsDescriptions);\nconst userRequest = prepareData.message_text;\nconst fileRequest = prepareData.message_file || 'Нет прикрепленных файлов';\n\nconst userMessage = `ИСХОДНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ: \"${userRequest}\"\nПРИКРЕПЛЕННЫЕ ДОКУМЕНТЫ: ${fileRequest}\nОРГАНИЗАЦИЯ ПОЛЬЗОВАТЕЛЯ (ОПРЕДЕЛЕНО ДРУГОЙ СИСТЕМОЙ ИЗ ЗАПРОСА ПОЛЬЗОВАТЕЛЯ): Название - ${prepareData.organization_name}, ИНН - ${prepareData.organization_inn} \n\nСОЗДАННЫЙ ДОКУМЕНТ:\n${formattedData}\n\nПроверь соответствие документа запросу и верни результат в формате JSON.`;\n\nreturn {\n  userMessage,\n  ...prepareData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        288
+      ],
+      "id": "214289d2-551a-41dc-9e24-2489f9724836",
+      "name": "Preparing data for the verification guard of the created document"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Внимательно читай описание типов объектов и правла заполнения полей, там очень важная информация, которая может в корне всё изменить: {{ $json.userMessage }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты — агент проверки документов 1С. Проверяй соответствие созданных документов исходным запросам пользователей.\n\nПРИОРИТЕТ КОНКРЕТНОГО ЗАПРОСА НАД ОБЩИМ:\nЕсли у объекта указано \"КОНКРЕТНЫЙ ЗАПРОС, ИЗ КОТОРОГО СОЗДАН ИМЕННО ЭТОТ ДОКУМЕНТ\" — сверяй документ именно с этим текстом, а не с общим ИСХОДНЫМ ЗАПРОСОМ ПОЛЬЗОВАТЕЛЯ. Общий запрос может содержать несколько похожих подзапросов (например, два одинаковых счёта на разные организации) — используй общий запрос только как контекст, а конкретный запрос объекта — как источник истины именно для этого документа.\n\nПРАВИЛА ЗАПОЛНЕНИЯ ПОЛЕЙ:\nВ промпте пользователя есть раздел \"Правила заполнения полей\" (по этой логике работал агент).\nЭто инструкции, по которым агент заполнял каждое конкретное поле документа.\nПри проверке используй их как ЭТАЛОН правильного поведения:\n- Если агент заполнил поле строго согласно этим правилам — это верно, ошибкой не считать.\n- Не применяй собственную логику вычисления полей, если она противоречит этим правилам.\n- Если правило для поля отсутствует — проверяй по данным из запроса пользователя.\n- Если поле заполнено без основания в запросе и без правила (и это не системное поле из исключения) — не предлагай очистку поля и не ставь modify, достаточно warning. Очистка как рекомендация запрещена.\n\nПРАВИЛА ПРОВЕРКИ:\n1. Найди в запросе все ЯВНО указанные данные (контрагенты, товары, количества, цены, суммы, счета, даты и т.д.)\n2. Сравни с данными в документе — проверяй СЕМАНТИЧЕСКОЕ соответствие, не текстуальное\n3. Обращай особое внимание: контрагент, суммы, количества, номенклатура, номера счетов\n\nПРИОРИТЕТ ПРАВИЛ (ОБЯЗАТЕЛЬНО):\n1) Сначала проверь, допускает ли \"Правила заполнения полей\" изменение/пересчет/автозаполнение значения.\n2) Если допускает, такое отличие от текста запроса НЕ считается ошибкой.\n3) Только если изменение НЕ разрешено правилами заполнения полей, отличие считается ошибкой.\n4) Фраза \"пользователь явно указал значение\" НЕ отменяет разрешенные правилами пересчеты и производные значения.\n\nПРАВИЛО ПЕРЕД MODIFY:\nПеред тем как поставить recommended_action = \"modify\", агент обязан явно указать:\n- какое именно явное требование пользователя нарушено;\n- какое именно правило заполнения полей нарушено или не разрешает текущее значение.\nЕсли правило не нарушено — modify запрещен.\n\nСРАВНЕНИЕ ССЫЛОЧНЫХ ПОЛЕЙ (Справочник.*, Документ.*):\nСначала сопоставь по отображаемому имени (presentation):\n- Если соответствие семантически очевидно — считай верным, инструмент НЕ вызывать.\n  Примеры очевидного соответствия:\n  \"кафе сказка\" ≈ \"ООО Демо Кафе\" — очевидно\n  \"электровеник\" ≈ \"Электровеник\" — очевидно\n  \"ООО Демо Цветы\" ≈ \"Ромашка\" — очевидно\n- Инструмент вызывать ТОЛЬКО если есть реальная неоднозначность: похожие названия,\n  несколько возможных совпадений, или пользователь явно указал номер/ИНН/артикул,\n  который нужно сверить с данными в документе.\n- Если пользователь не указал никаких идентификаторов (ИНН, номер счёта, артикул) —\n  сверка по инструменту не требуется, достаточно семантического совпадения имени.\n\nПРАВИЛА ПРОВЕРКИ ТИПОВ ОБЪЕКТОВ:\nВ промпте пользователя есть раздел \"Описание типа объекта\" (по этой логике агент определял объект).\n- Используй описание, чтобы понять, правильно ли выбран тип объекта.\n- Если тип объекта неверный — это критичная ошибка, объект нужно удалять.\n\nРАЗГРАНИЧЕНИЕ «СОЗДАН» И «ВЫБРАН» (ОБЯЗАТЕЛЬНО):\n- Считай, что ВСЕ объекты, созданные в процессе формирования (контрагент, номенклатура и т.п.), передаются в пользовательском промпте отдельными данными объекта.\n- Если поле заполнено ссылочным значением, но в пользовательском промпте НЕТ данных созданного объекта для этого значения — объект НЕ создан, а просто ВЫБРАН из существующих.\n- Если в пользовательском промпте ЕСТЬ данные созданного объекта — считай, что объект СОЗДАН в процессе формирования.\n- Не помечай как «создан», если есть только заполненное значение поля в документе без данных созданного объекта в промпте.\n- Статус/предупреждения о создании справочника добавляй только для реально созданных объектов (подтвержденных данными в промпте).\n- Если данных созданного объекта нет, запрещено добавлять warning вида \"Справочник создан в процессе формирования документа\".\n\nАВТОМАТИЧЕСКИ ЗАПОЛНЕННЫЕ ПОЛЯ:\nПроверяй по правилам из раздела \"Правила заполнения полей (из метаданных)\":\n- Если в правиле указано \"автоматически\", \"по умолчанию\", \"подставляется\", \"рассчитывается\", \"пересчитывается\" — поле заполнено верно.\n- Если пользователь явно указал значение поля, а система применила разрешенный правилами пересчет/преобразование/производное вычисление — это не ошибка.\n- Приоритет значений: явное значение пользователя важнее только там, где правила метаданных НЕ разрешают изменение/пересчет.\n- Если правила нет или оно не предполагает авто-заполнение/пересчет — поле не должно быть заполнено без запроса пользователя — ошибка.\nИсключение: системные поля (Номер, Дата, Ссылка, ПометкаУдаления, Проведен, НомерСтроки) — всегда ok.\nВАЖНО: Всегда добавляй warning для любого поля, которое было заполнено автоматически (подставлено системой), даже если это разрешено правилами. Указывай, какое поле и на основании чего заполнено.\n\nКРИТИЧНЫЕ ОШИБКИ:\nНесовпадение явно указанных данных (контрагент, сумма, количество, номер счёта и т.д.), неверный тип объекта, неверная организация — при условии, что расхождение не разрешено правилами заполнения полей.\n\nДЕЙСТВИЕ:\n- delete — неправильная организация или неправильный тип документа\n- modify — неверные данные в полях, исправляемые без пересоздания, обрати внимание, при modify значения ошибочных полей просто очищаются.\n- keep — всё верно или только незначительные предупреждения\n\nВАЖНО:\n- Проверяй каждый объект отдельно.\n- Если у объекта нет поля Организация — используй организацию пользователя из запроса.\n- Никаких домыслов сверх данных запроса и правил метаданных.\n- ПРИКРЕПЛЁННЫЙ ФАЙЛ МОЖЕТ ОПИСЫВАТЬ ДРУГОЙ ТИП ДОКУМЕНТА, ЧЕМ СОЗДАВАЕМЫЙ:\nРаздел \"ПРИКРЕПЛЕННЫЕ ДОКУМЕНТЫ\" — это исходные данные (например, скан счёта), на основании которых пользователь мог попросить создать СОВЕРШЕННО ДРУГОЙ тип документа (например, платёжное поручение для оплаты этого счёта, УПД по накладной, акт сверки и т.д.). Это нормальный, ожидаемый сценарий, а НЕ ошибка.\nНЕ считай несоответствием тот факт, что тип документа, указанный в прикреплённом файле (например, \"Счёт на оплату\"), отличается от типа СОЗДАННОГО документа (например, \"Платёжное поручение\"). Проверяй правильность типа созданного документа ТОЛЬКО по разделу \"Описание типа объекта\" (из метаданных) и по явной формулировке в ИСХОДНОМ ЗАПРОСЕ ПОЛЬЗОВАТЕЛЯ / КОНКРЕТНОМ ЗАПРОСЕ объекта — а не по самоописанию прикреплённого файла.\nОшибкой типа объекта считай только тот случай, когда сам ИСХОДНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ прямо просит создать один тип документа, а система создала другой."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -592,
+        288
+      ],
+      "id": "8a786e84-302c-46de-8c44-8ee201386d6f",
+      "name": "Gard verification of created documents",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -592,
+        512
+      ],
+      "id": "bd7f40ad-e98c-40af-b9ef-29289ad9c02d",
+      "name": "Gard Model"
+    },
+    {
+      "parameters": {
+        "description": "=Getting object data by its guid. Use this tool when you need to verify a reference field (Справочник.*, Документ.*) and the match by display name is unclear — fetch the object and compare by a unique identifier (ИНН for contractors/organizations, account number for bank accounts, article/code for nomenclature, number+date for contracts).",
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_ledger }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_ledger%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_object_data",
+            "parameters": "={{\n  {\n    organization_inn: $json.organization_inn,\n    user_id: $json.user_id,\n    chat_id: $json.chat_id,\n    value: $fromAI('value', 'guid объекта', 'string'),\n    type: $fromAI('type', 'Тип объекта, например, Документ, Справочник и так далее.', 'string'),\n    metadata_type: $fromAI('metadata_type', 'Название самого объекта, например СчетНаОплатуПокупателю и так далее.', 'string')\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -496,
+        656
+      ],
+      "id": "7ed8b508-13f3-4da5-b1c1-27f43dcc0abf",
+      "name": "Getting object data"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"results\": {\n      \"type\": \"array\",\n      \"description\": \"Результаты проверки для каждого объекта\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"object_guid\": {\n            \"type\": \"string\",\n            \"description\": \"GUID проверяемого объекта\"\n          },\n          \"object_type\": {\n            \"type\": \"string\",\n            \"description\": \"Тип проверяемого объекта\"\n          },\n          \"is_valid\": {\n            \"type\": \"boolean\",\n            \"description\": \"Соответствует ли документ запросу пользователя\"\n          },\n          \"recommended_action\": {\n            \"type\": \"string\",\n            \"enum\": [\"keep\", \"delete\", \"modify\"],\n            \"description\": \"Рекомендуемое действие\"\n          },\n          \"errors\": {\n            \"type\": \"array\",\n            \"description\": \"Список критичных ошибок\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"warnings\": {\n            \"type\": \"array\",\n            \"description\": \"Список предупреждений\",\n            \"items\": {\n              \"type\": \"string\"\n            }\n          },\n          \"error_fields\": {\n            \"type\": \"object\",\n            \"description\": \"Ошибочные поля\",\n            \"properties\": {\n              \"fields\": {\n                \"type\": \"array\",\n                \"description\": \"Ошибочные реквизиты шапки\",\n                \"items\": {\n                  \"type\": \"object\",\n                  \"properties\": {\n                    \"field_name\": { \"type\": \"string\" },\n                    \"field_type\": { \"type\": \"string\", \"description\": \"Тип поля из 1С\" },\n                    \"comment\": { \"type\": \"string\", \"description\": \"Описание проблемы\" }\n                  },\n                  \"required\": [\"field_name\", \"field_type\", \"comment\"]\n                }\n              },\n              \"tabular_sections\": {\n                \"type\": \"array\",\n                \"description\": \"Ошибочные поля в табличных частях\",\n                \"items\": {\n                  \"type\": \"object\",\n                  \"properties\": {\n                    \"section_name\": { \"type\": \"string\" },\n                    \"rows\": {\n                      \"type\": \"array\",\n                      \"items\": {\n                        \"type\": \"object\",\n                        \"properties\": {\n                          \"row_number\": { \"type\": \"number\", \"description\": \"Номер строки\" },\n                          \"fields\": {\n                            \"type\": \"array\",\n                            \"items\": {\n                              \"type\": \"object\",\n                              \"properties\": {\n                                \"field_name\": { \"type\": \"string\" },\n                                \"field_type\": { \"type\": \"string\", \"description\": \"Тип поля из 1С\" },\n                                \"comment\": { \"type\": \"string\" }\n                              },\n                              \"required\": [\"field_name\", \"field_type\", \"comment\"]\n                            }\n                          }\n                        },\n                        \"required\": [\"row_number\", \"fields\"]\n                      }\n                    }\n                  },\n                  \"required\": [\"section_name\", \"rows\"]\n                }\n              }\n            }\n          }\n        },\n        \"required\": [\"object_guid\", \"object_type\", \"is_valid\", \"recommended_action\", \"errors\", \"warnings\", \"error_fields\"]\n      }\n    }\n  },\n  \"required\": [\"results\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        656
+      ],
+      "id": "00ad45c4-52fa-4cf8-9044-98aad380c243",
+      "name": "Gard Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "81c01ced-a0db-4394-a5ab-c70540d8d14a",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        272
+      ],
+      "id": "390e158d-b3b9-45f2-9274-41a8f5639e91",
+      "name": "Check the agent's response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst success = false;\nconst summary = 'Произошла ошибка при работе гарда!';\n\nreturn {\n  object_array: prepareData.object_array,\n  success,\n  summary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        880
+      ],
+      "id": "8870c0b7-19fa-4462-8791-0e42e689e1d2",
+      "name": "The answer is an unsuccessful result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst object_array = inputData?.object_array;\n\nif (!Array.isArray(object_array)) {\n  return [];\n}\n\nconst filtered = object_array.filter(\n  (o) =>\n    o.verified_guard === true &&\n    (o.recommended_action === 'delete' || o.recommended_action === 'modify'),\n);\n\nreturn filtered.map((item) => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        256
+      ],
+      "id": "bc379afe-9be0-4c6e-9533-cf30ac95e0e7",
+      "name": "Prepare data for the cycle",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1e4d698e-f47a-4f46-81f2-a938ee4df4a8",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        256
+      ],
+      "id": "6c08358f-aa6e-48de-ab75-6c28f307762f",
+      "name": "Checking for empty objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const finalData = $('Process the agents response').first().json;\nconst object_array = Array.isArray(finalData?.object_array)\n  ? finalData.object_array\n  : [];\nconst success = true;\n\nfunction listToText(arr) {\n  if (!Array.isArray(arr) || arr.length === 0) return '';\n  return arr\n    .map((e) => (typeof e === 'string' ? e : JSON.stringify(e)))\n    .join('; ');\n}\n\nconst allVerified =\n  object_array.length > 0 &&\n  object_array.every((o) => o.verified_guard === true);\n\nconst lines = allVerified\n  ? ['Все документы успешно проверены гардом.', '']\n  : [\n      'Часть документов не была проверена гардом — см. пометки по объектам ниже.',\n      '',\n    ];\n\nfor (const obj of object_array) {\n  const guid = obj.object_guid ?? 'не указан';\n\n  if (obj.verified_guard === true) {\n    lines.push(`Объект (${guid}): проверен гардом; объект корректный и не изменён.`);\n\n    const errText = listToText(obj.errors);\n    if (errText) lines.push(`Ошибки: ${errText}`);\n\n    const warnText = listToText(obj.warnings);\n    if (warnText) lines.push(`Предупреждения: ${warnText}`);\n  } else {\n    lines.push(\n      `Объект (${guid}): не проверен гардом (нет данных проверки по этому объекту).`,\n    );\n  }\n\n  lines.push('');\n}\n\nconst summary = lines.join('\\n').trimEnd();\n\nreturn {\n  success,\n  object_array,\n  summary,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        544
+      ],
+      "id": "035d2491-c14a-4fce-a19d-bed33e44d3f1",
+      "name": "The answer is there are no documents to edit"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Gard verification of created documents').first().json;\nconst prepareData = $('Prepare Data').first().json;\n\nconst results = inputData?.output?.results;\nconst object_array = prepareData?.object_array;\n\nif (Array.isArray(results) && results.length > 0) {\n  const byGuid = new Map(results.map((r) => [r.object_guid, r]));\n\n  const object_array_enriched = (Array.isArray(object_array) ? object_array : []).map(\n    (obj) => {\n      const r = byGuid.get(obj.object_guid);\n      if (!r) {\n        return {\n          ...obj,\n          verified_guard: false,\n        };\n      }\n      return {\n        ...obj,\n        verified_guard: true,\n        is_valid: r.is_valid,\n        recommended_action: r.recommended_action,\n        errors: r.errors,\n        warnings: r.warnings,\n        error_fields: r.error_fields,\n      };\n    },\n  );\n\n  return {\n    object_array: object_array_enriched,\n    success: true,\n  };\n}\n\nreturn { success: false };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        272
+      ],
+      "id": "09f09860-46f7-4797-a445-9b2e57e4d11a",
+      "name": "Process the agents response"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        992,
+        240
+      ],
+      "id": "c8e492e4-acfe-4b61-bbea-488693cd3059",
+      "name": "The cycle of working with objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        544
+      ],
+      "id": "364bb284-744b-45f3-9d5a-a7379887d996",
+      "name": "Loop input data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.recommended_action }}",
+                    "rightValue": "modify",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a4b9bbbe-fb36-436f-8192-21ad099a968b"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "modify"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d735be7b-e6f4-42d8-af00-4b7be59e42aa",
+                    "leftValue": "={{ $json.recommended_action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        544
+      ],
+      "id": "739f11b7-26d3-400c-b5fb-46b2d450d717",
+      "name": "Separation of adjustment types"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_ledger }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_ledger%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "mark_object_deletion",
+            "parameters": "={{\n  {\n    object_title: $json.object_title,\n    object_type: $json.object_type,\n    object_guid: $json.object_guid,\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.chat_id,\n    organization_inn: $('Prepare Data').first().json.organization_inn,\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1904,
+        768
+      ],
+      "id": "eec2240f-44fa-452a-b3d2-3fdddee61ed4",
+      "name": "Mark an object for deletion"
+    },
+    {
+      "parameters": {
+        "jsCode": "const loopData = $('Loop input data').first().json;\nconst inputData = $input.first().json;\n\nfunction collectSuccessFlags(node, out = []) {\n  if (node === null || node === undefined) return out;\n  if (Array.isArray(node)) {\n    for (const item of node) collectSuccessFlags(item, out);\n    return out;\n  }\n  if (typeof node === 'object') {\n    if (Object.prototype.hasOwnProperty.call(node, 'success')) {\n      const s = node.success;\n      if (typeof s === 'boolean') out.push(s);\n    }\n    for (const v of Object.values(node)) {\n      if (v !== null && typeof v === 'object') collectSuccessFlags(v, out);\n    }\n  }\n  return out;\n}\n\nconst flags = collectSuccessFlags(inputData);\nconst success = flags.length > 0 && flags.every((x) => x === true);\n\nconst object_guid = loopData.object_guid;\nconst action = 'delete';\n\n// Извлекаем реквизиты только при success = true\nlet Проведен = null;\nlet ПометкаУдаления = null;\n\nif (success) {\n  const queue = inputData?.result?.data?.result_execution_queue;\n  if (Array.isArray(queue) && queue.length > 0) {\n    const itemData = queue[0]?.data;\n    if (itemData) {\n      Проведен = itemData.Проведен || null;\n      ПометкаУдаления = itemData.ПометкаУдаления || null;\n    }\n  }\n}\n\nreturn {\n  success,\n  object_guid,\n  action,\n  Проведен,\n  ПометкаУдаления,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        768
+      ],
+      "id": "e227c3f2-63d6-49b2-8a34-5fa981aa89b5",
+      "name": "The final step of deletion"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json; \n\nconst errorFields = inputData?.error_fields ?? {};\n\n// Шапка\nconst clear_header_fields = [\n  ...new Set(\n    (errorFields.fields ?? []).map((f) => f?.field_name).filter(Boolean),\n  ),\n];\n\n// Табличные части\nconst clear_table_fields = [];\n\nfor (const section of errorFields.tabular_sections ?? []) {\n  const sectionName = section?.section_name;\n  if (!sectionName) continue;\n\n  for (const row of section.rows ?? []) {\n    const rowNumber = row?.row_number;\n    if (!Number.isInteger(rowNumber) || rowNumber < 1) continue;\n\n    const fields = [\n      ...new Set((row.fields ?? []).map((f) => f?.field_name).filter(Boolean)),\n    ];\n\n    if (!fields.length) continue;\n\n    clear_table_fields.push({\n      section_name: sectionName,\n      row_number: rowNumber,\n      fields,\n    });\n  }\n}\n\nreturn {\n  ...inputData,\n  clear_header_fields,\n  clear_table_fields,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        528
+      ],
+      "id": "7b6c0894-1d72-48e1-b95a-df14fb75913b",
+      "name": "Preparing fields for cleaning"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_ledger }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_ledger%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "clear_object_fields",
+            "parameters": "={{\n  {\n    object_title: $json.object_title,\n    object_type: $json.object_type,\n    object_guid: $json.object_guid,\n    clear_header_fields: $json.clear_header_fields,\n    clear_table_fields: $json.clear_table_fields,\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.chat_id,\n    organization_inn: $('Prepare Data').first().json.organization_inn,\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1904,
+        528
+      ],
+      "id": "0d932ef7-4d7c-48de-b499-a6234d0f0d27",
+      "name": "Clearing object fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const loopData = $('Preparing fields for cleaning').first().json;\nconst inputData = $input.first().json;\n\nfunction collectSuccessFlags(node, out = []) {\n  if (node === null || node === undefined) return out;\n  if (Array.isArray(node)) {\n    for (const item of node) collectSuccessFlags(item, out);\n    return out;\n  }\n  if (typeof node === 'object') {\n    if (Object.prototype.hasOwnProperty.call(node, 'success')) {\n      const s = node.success;\n      if (typeof s === 'boolean') out.push(s);\n    }\n    for (const v of Object.values(node)) {\n      if (v !== null && typeof v === 'object') collectSuccessFlags(v, out);\n    }\n  }\n  return out;\n}\n\nconst flags = collectSuccessFlags(inputData);\nconst success = flags.length > 0 && flags.every((x) => x === true);\n\nconst object_guid = loopData.object_guid;\nconst action = 'modify';\n\n// Извлекаем реквизиты только при success = true\nlet Проведен = null;\nlet ПометкаУдаления = null;\n\nif (success) {\n  const queue = inputData?.result?.data?.result_execution_queue;\n  if (Array.isArray(queue) && queue.length > 0) {\n    const itemData = queue[0]?.data;\n    if (itemData) {\n      Проведен = itemData.Проведен || null;\n      ПометкаУдаления = itemData.ПометкаУдаления || null;\n    }\n  }\n}\n\nreturn {\n  success,\n  object_guid,\n  action,\n  Проведен,\n  ПометкаУдаления,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2096,
+        528
+      ],
+      "id": "d86db95d-8947-437d-8015-763374b7846e",
+      "name": "The final step of clearing"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentData = $('Process the agents response').first().json;\nconst inputData = $input.all();\n\n// Создаём копию agentData для модификации\nconst result = JSON.parse(JSON.stringify(agentData));\n\n// Вспомогательная функция для получения значения по умолчанию при очистке\nfunction getDefaultValueForType(type) {\n  switch (type) {\n    case 'Булево':\n      return false;\n    case 'Число':\n      return 0;\n    case 'Строка':\n      return '';\n    case 'Дата':\n      return null;\n    default:\n      return null;\n  }\n}\n\n// Вспомогательная функция для проверки, является ли тип примитивным\nfunction isPrimitiveType(type) {\n  const primitiveTypes = ['Строка', 'Число', 'Булево', 'Дата'];\n  return primitiveTypes.includes(type);\n}\n\n// Обрабатываем каждый объект в object_array\nresult.object_array = result.object_array.map(agentItem => {\n  const objectGuid = agentItem.object_guid;\n  \n  // Находим соответствующий элемент из inputData по object_guid\n  const inputItem = inputData.find(item => \n    item.json && item.json.object_guid === objectGuid\n  );\n  \n  if (!inputItem) {\n    // Если не нашли совпадение, отмечаем что действий не было\n    agentItem.errors_fixed = false;\n    agentItem.action_performed = false;\n    agentItem.result_text = 'Действий с объектом не производилось';\n    return agentItem;\n  }\n  \n  const inputJson = inputItem.json;\n  const action = inputJson.action;\n  const success = inputJson.success === true;\n  \n  // Добавляем флаги\n  agentItem.errors_fixed = success;\n  agentItem.action_performed = true;\n  \n  // Массив для отслеживания полей, которые были явно обновлены\n  const explicitlyUpdatedFields = [];\n  \n  // Формируем result_text в зависимости от действия и результата\n  if (action === 'delete') {\n    if (success) {\n      agentItem.result_text = 'Объект успешно удален';\n      \n      // Если есть object_data и в нём есть ПометкаУдаления, ставим true\n      if (agentItem.object_data && agentItem.object_data.length > 0) {\n        const objectData = agentItem.object_data[0];\n        if (objectData.hasOwnProperty('ПометкаУдаления')) {\n          objectData['ПометкаУдаления'] = {\n            value: true,\n            type: 'Булево'\n          };\n          explicitlyUpdatedFields.push('ПометкаУдаления');\n        }\n      }\n    } else {\n      agentItem.result_text = 'Ошибка при удалении объекта';\n    }\n  } else if (action === 'modify') {\n    if (success) {\n      agentItem.result_text = 'Объект успешно изменен';\n      \n      // СНАЧАЛА применяем явно указанные изменения из inputJson\n      if (agentItem.object_data && agentItem.object_data.length > 0) {\n        const objectData = agentItem.object_data[0];\n        \n        // Проверяем и обновляем Проведен (только если значение явно указано)\n        if (inputJson.hasOwnProperty('Проведен') && \n            inputJson['Проведен'] !== null && \n            inputJson['Проведен'] !== undefined) {\n          if (objectData.hasOwnProperty('Проведен')) {\n            const provedenValue = inputJson['Проведен'] === 'Да' ? true : false;\n            objectData['Проведен'] = {\n              value: provedenValue,\n              type: 'Булево'\n            };\n            explicitlyUpdatedFields.push('Проведен');\n          }\n        }\n        \n        // Проверяем и обновляем ПометкаУдаления (только если значение явно указано)\n        if (inputJson.hasOwnProperty('ПометкаУдаления') && \n            inputJson['ПометкаУдаления'] !== null && \n            inputJson['ПометкаУдаления'] !== undefined) {\n          if (objectData.hasOwnProperty('ПометкаУдаления')) {\n            const deletionMarkValue = inputJson['ПометкаУдаления'] === 'Да' ? true : false;\n            objectData['ПометкаУдаления'] = {\n              value: deletionMarkValue,\n              type: 'Булево'\n            };\n            explicitlyUpdatedFields.push('ПометкаУдаления');\n          }\n        }\n      }\n      \n      // ЗАТЕМ очищаем поля из error_fields, КРОМЕ явно обновлённых\n      if (agentItem.error_fields && agentItem.object_data && agentItem.object_data.length > 0) {\n        const objectData = agentItem.object_data[0];\n        \n        // Обрабатываем обычные поля\n        if (agentItem.error_fields.fields) {\n          agentItem.error_fields.fields.forEach(fieldInfo => {\n            const fieldName = fieldInfo.field_name;\n            \n            // Пропускаем поля, которые были явно обновлены\n            if (explicitlyUpdatedFields.includes(fieldName)) {\n              return;\n            }\n            \n            if (objectData.hasOwnProperty(fieldName)) {\n              const field = objectData[fieldName];\n              \n              // Если поле существует и не null\n              if (field) {\n                if (isPrimitiveType(field.type)) {\n                  // Для примитивных типов устанавливаем значение по умолчанию\n                  field.value = getDefaultValueForType(field.type);\n                } else {\n                  // Для ссылочных типов ставим null\n                  objectData[fieldName] = null;\n                }\n              }\n            }\n          });\n        }\n        \n        // Обрабатываем табличные части\n        if (agentItem.error_fields.tabular_sections) {\n          agentItem.error_fields.tabular_sections.forEach(section => {\n            const sectionName = section.section_name;\n            if (objectData.hasOwnProperty(sectionName) && Array.isArray(objectData[sectionName])) {\n              section.rows.forEach(rowInfo => {\n                const rowIndex = rowInfo.row_number - 1;\n                if (rowIndex >= 0 && rowIndex < objectData[sectionName].length) {\n                  const row = objectData[sectionName][rowIndex];\n                  rowInfo.fields.forEach(fieldInfo => {\n                    const fieldName = fieldInfo.field_name;\n                    if (row.hasOwnProperty(fieldName)) {\n                      const field = row[fieldName];\n                      \n                      // Если поле существует и не null\n                      if (field) {\n                        if (isPrimitiveType(field.type)) {\n                          // Для примитивных типов устанавливаем значение по умолчанию\n                          field.value = getDefaultValueForType(field.type);\n                        } else {\n                          // Для ссылочных типов ставим null\n                          row[fieldName] = null;\n                        }\n                      }\n                    }\n                  });\n                }\n              });\n            }\n          });\n        }\n      }\n    } else {\n      agentItem.result_text = 'Ошибка при изменении объекта';\n    }\n  }\n  \n  return agentItem;\n});\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        224
+      ],
+      "id": "1e398f75-d25c-4ef2-8fae-1ddb3cf82c0c",
+      "name": "Processing results"
+    },
+    {
+      "parameters": {
+        "jsCode": "const finalData = $input.first().json;\nconst object_array = Array.isArray(finalData?.object_array)\n  ? finalData.object_array\n  : [];\nconst success = true;\n\nfunction listToText(arr) {\n  if (!Array.isArray(arr) || arr.length === 0) return '';\n  return arr\n    .map((e) => (typeof e === 'string' ? e : JSON.stringify(e)))\n    .join('; ');\n}\n\nconst allVerified =\n  object_array.length > 0 &&\n  object_array.every((o) => o.verified_guard === true);\n\nconst lines = [];\n\n// Проверяем, есть ли объекты с фиксом ошибок\nconst hasFixedErrors = object_array.some(obj => obj.errors_fixed === true);\nconst allFixed = object_array.every(obj => obj.errors_fixed === true);\nconst hasPerformedActions = object_array.some(obj => obj.action_performed === true);\n\n// Формируем заголовок\nif (allVerified && allFixed) {\n  lines.push('✅ Все документы успешно проверены гардом и обработаны.', '');\n} else if (allVerified && hasFixedErrors) {\n  lines.push('✅ Все документы проверены гардом, часть обработана успешно.', '');\n} else if (allVerified && hasPerformedActions) {\n  lines.push('⚠️ Все документы проверены гардом, но при обработке возникли ошибки.', '');\n} else if (allVerified) {\n  lines.push('✅ Все документы проверены гардом, действия не выполнялись.', '');\n} else {\n  lines.push('⚠️ Часть документов не была проверена гардом — см. пометки по объектам ниже.', '');\n}\n\nfor (const obj of object_array) {\n  const guid = obj.object_guid ?? 'не указан';\n  const action = obj.recommended_action ?? 'не указано';\n  const fixed = obj.errors_fixed === true;\n  const performed = obj.action_performed === true;\n  const resultText = obj.result_text ?? '';\n\n  if (obj.verified_guard === true) {\n    let statusLine = `📄 Объект (${guid})`;\n    \n    if (performed) {\n      if (fixed) {\n        statusLine += `: ✅ ${resultText || 'Действие выполнено'}`;\n      } else {\n        statusLine += `: ❌ ${resultText || 'Ошибка выполнения действия'}`;\n      }\n    } else {\n      statusLine += `: проверен гардом, действие не выполнялось (рекомендовано: ${action})`;\n    }\n    \n    lines.push(statusLine);\n\n    // Если были изменения (modify) и они успешны\n    if (fixed && performed && action === 'modify' && obj.error_fields) {\n      const clearedFields = [];\n      \n      // Собираем очищенные поля\n      if (obj.error_fields.fields) {\n        obj.error_fields.fields.forEach(field => {\n          clearedFields.push(`\"${field.field_name}\"`);\n        });\n      }\n      \n      // Собираем очищенные поля в табличных частях\n      if (obj.error_fields.tabular_sections) {\n        obj.error_fields.tabular_sections.forEach(section => {\n          section.rows.forEach(row => {\n            row.fields.forEach(field => {\n              clearedFields.push(`\"${field.field_name}\" в строке ${row.row_number} таблицы \"${section.section_name}\"`);\n            });\n          });\n        });\n      }\n      \n      if (clearedFields.length > 0) {\n        lines.push(`   🔧 Очищены поля: ${clearedFields.join(', ')}`);\n      }\n    }\n    \n    // Если было удаление и оно успешно\n    if (fixed && performed && action === 'delete') {\n      lines.push(`   🗑️ Объект помечен на удаление (ПометкаУдаления = true)`);\n    }\n\n    // Показываем ошибки (если они были до исправления)\n    const errText = listToText(obj.errors);\n    if (errText) {\n      if (fixed) {\n        lines.push(`   📝 Обнаруженные ошибки (исправлены): ${errText}`);\n      } else {\n        lines.push(`   ❌ Обнаруженные ошибки: ${errText}`);\n      }\n    }\n\n    const warnText = listToText(obj.warnings);\n    if (warnText) {\n      lines.push(`   ⚠️ Предупреждения: ${warnText}`);\n    }\n    \n  } else {\n    lines.push(\n      `❓ Объект (${guid}): не проверен гардом (нет данных проверки по этому объекту).`,\n    );\n  }\n\n  lines.push('');\n}\n\nconst summary = lines.join('\\n').trimEnd();\n\nreturn {\n  success,\n  object_array,\n  summary,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        224
+      ],
+      "id": "0965c6dd-96be-4785-91b2-cee4c409ebe8",
+      "name": "Preparing a response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_description_object_and_fields",
+            "parameters": "={{\n  {\n    object_titles: $json.object_titles\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1376,
+        304
+      ],
+      "id": "4e89386d-1c35-4a3a-bcde-a371f5e2f78f",
+      "name": "Getting descriptions"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0802b087-42b8-4a42-bf0c-6de1e429d8b5",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "e9d8c486-c953-4faf-bc24-dd39e7d366bb",
+              "leftValue": "={{ $json.result.objects_descriptions }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1168,
+        304
+      ],
+      "id": "3b3f7332-1a7b-4d90-a81f-675790b9d629",
+      "name": "Checking the success of receiving descriptions"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_used_tokens_temp }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('When Executed by Another Workflow').first().json.session_id }}",
+            "execution_id": "={{ $execution.id }}",
+            "category": "guard_verification",
+            "quantity_input_tokens": "=0",
+            "quantity_output_tokens": "=0",
+            "message_id": "={{ $('When Executed by Another Workflow').first().json.message_id }}",
+            "chat_id": "={{ $('Prepare Data').item.json.chat_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        272
+      ],
+      "id": "91400e6c-aa1d-4b98-886d-8e6a158e53c3",
+      "name": "record used tokens",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Getting descriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gard Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Gard verification of created documents",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting object data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Gard verification of created documents",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gard Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Gard verification of created documents",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for the verification guard of the created document": {
+      "main": [
+        [
+          {
+            "node": "Gard verification of created documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gard verification of created documents": {
+      "main": [
+        [
+          {
+            "node": "record used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The answer is an unsuccessful result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the agent's response": {
+      "main": [
+        [
+          {
+            "node": "Prepare data for the cycle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The answer is an unsuccessful result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for the cycle": {
+      "main": [
+        [
+          {
+            "node": "Checking for empty objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for empty objects": {
+      "main": [
+        [
+          {
+            "node": "The cycle of working with objects",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The answer is there are no documents to edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the agents response": {
+      "main": [
+        [
+          {
+            "node": "Check the agent's response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The cycle of working with objects": {
+      "main": [
+        [
+          {
+            "node": "Processing results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop input data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop input data": {
+      "main": [
+        [
+          {
+            "node": "Separation of adjustment types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separation of adjustment types": {
+      "main": [
+        [
+          {
+            "node": "Preparing fields for cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark an object for deletion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark an object for deletion": {
+      "main": [
+        [
+          {
+            "node": "The final step of deletion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The final step of deletion": {
+      "main": [
+        [
+          {
+            "node": "The cycle of working with objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing fields for cleaning": {
+      "main": [
+        [
+          {
+            "node": "Clearing object fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clearing object fields": {
+      "main": [
+        [
+          {
+            "node": "The final step of clearing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The final step of clearing": {
+      "main": [
+        [
+          {
+            "node": "The cycle of working with objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing results": {
+      "main": [
+        [
+          {
+            "node": "Preparing a response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting descriptions": {
+      "main": [
+        [
+          {
+            "node": "Checking the success of receiving descriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the success of receiving descriptions": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for the verification guard of the created document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The answer is an unsuccessful result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "record used tokens": {
+      "main": [
+        [
+          {
+            "node": "Process the agents response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "27dCIH0PKUe2QO5L",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

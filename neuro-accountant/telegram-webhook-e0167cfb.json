@@ -1,0 +1,4627 @@
+{
+  "id": "e0167cfb7c288e1a",
+  "name": "Telegram Webhook",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst requestData = $('Request processing telegram').first().json;\n\nconst visual_chat_id = requestData.visual_chat_id;\nconst technical_chat_id = requestData.technical_chat_id;\nconst message_thread_id = requestData.message_thread_id;\n\nconst body = normalizedData.webhookBody;\nconst callbackQuery = body.callback_query;\nconst message = callbackQuery.message;\n\nconst caption = message.caption || '';\nconst ticketId = caption.split('\\n\\n').pop().trim();\n\nconst rawCallbackData =\n  callbackQuery.data\n  || message.reply_markup?.inline_keyboard?.[0]?.[0]?.callback_data\n  || '';\n\nconst botToken = $vars.telegram_bot_token;\n\nconst answerCallback = async (text, showAlert = false) => {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `${$vars.telegram_url}${botToken}/answerCallbackQuery`,\n      headers: { 'Content-Type': 'application/json' },\n      body: { callback_query_id: callbackQuery.id, text, show_alert: showAlert },\n      json: true,\n    });\n  } catch (e) { /* ignore */ }\n};\n\nif (rawCallbackData.startsWith('refresh|')) {\n  const parts = rawCallbackData.split('|');\n  const objectReference = parts[1] || null;\n  const objectTypeShort = parts[2] || null;\n\n  let formShort = null;\n  let fileIndexStr = '0';\n  if (parts.length >= 5) {\n    formShort = parts[3] || null;\n    fileIndexStr = parts[4] || '0';\n  } else if (parts.length === 4 && /^\\d+$/.test(parts[3] || '')) {\n    fileIndexStr = parts[3] || '0';\n  } else {\n    formShort = parts[3] || null;\n    fileIndexStr = parts[4] || '0';\n  }\n  const fileIndex = parseInt(fileIndexStr, 10) || 0;\n\n  const shortCodeToType = {\n    utd: 'universal_transfer_document', bpi: 'buyer_payment_invoice', ra: 'reconciliation_act',\n    ii: 'issued_invoice', cp: 'counterparties', ca: 'counterparty_agreements', nom: 'nomenclature',\n    pi: 'purchase_invoice', spi: 'supplier_payment_invoice', ri: 'received_invoice',\n    po: 'payment_order', inv: 'invoice', act: 'act',\n  };\n  const shortCodeToForm = { a: 'Акт', t: 'Торг12', u: 'УПД', n: 'ТТН', m: 'М15' };\n\n  const objectTypeFromCallback = shortCodeToType[objectTypeShort] || objectTypeShort || null;\n  let formFromCallback = shortCodeToForm[formShort] || null;\n\n  if (!formFromCallback) {\n    const fileName = (message.document?.file_name || '').toLowerCase();\n    const cap = caption.toLowerCase();\n    if (fileName.includes('акт') || cap.includes('акт')) formFromCallback = 'Акт';\n    else if (fileName.includes('упд') || cap.includes('упд')) formFromCallback = 'УПД';\n    else if (fileName.includes('торг12') || fileName.includes('торг-12')) formFromCallback = 'Торг12';\n    else if (fileName.includes('ттн') || cap.includes('ттн')) formFromCallback = 'ТТН';\n  }\n\n  let organizationInn = null;\n  let telegramMessageType = 'group';\n  let messageNumber = 0;\n  const firstButtonData = message.reply_markup?.inline_keyboard?.[0]?.[0]?.callback_data || '';\n  if (firstButtonData && firstButtonData.includes('|')) {\n    const buttonParts = firstButtonData.split('|');\n    organizationInn = buttonParts[0] || null;\n    telegramMessageType = buttonParts[1] || 'group';\n    messageNumber = parseInt(buttonParts[2], 10) || 0;\n  }\n\n  if (!objectReference) {\n    await answerCallback('⚠️ Не удалось найти ссылку на документ', true);\n    return [{ json: { is_refresh: true, skip: true } }];\n  }\n\n  await answerCallback('🔄 Обновляю печатную форму...', false);\n\n  return [{\n    json: {\n      is_refresh: true,\n      skip: false,\n      object_reference: objectReference,\n      object_type_from_callback: objectTypeFromCallback,\n      ticket_id: ticketId,\n      organization_inn: organizationInn,\n      telegram_message_type: telegramMessageType,\n      message_number: messageNumber,\n      form: formFromCallback,\n      file_index: fileIndex,\n      visual_chat_id,\n      technical_chat_id,\n      message_thread_id,\n      from_id: callbackQuery.from.id,\n      message_id: message.message_id,\n      ledgerUrl: $vars.ledger_url,\n      UserAgent: $vars.ledger_agent,\n      botToken,\n      telegramApiUrl: $vars.telegramApiUrl,\n    },\n  }];\n}\n\nconst [organizationInnRaw, telegramMessageTypeRaw, messageNumberRaw] = rawCallbackData.split('|');\nconst buttonText = message.reply_markup?.inline_keyboard?.[0]?.[0]?.text || '';\nconst isSend = buttonText === '📤 Отправить' || buttonText === '⚠️ Произошла ошибка при отправке документа';\n\nreturn [{\n  json: {\n    is_refresh: false,\n    is_send: isSend,\n    ticket_id: ticketId,\n    organization_inn: organizationInnRaw ? organizationInnRaw.trim() : null,\n    telegram_message_type: telegramMessageTypeRaw ? telegramMessageTypeRaw.trim() : 'group',\n    message_number: messageNumberRaw ? Number(messageNumberRaw) : 0,\n    from_id: callbackQuery.from.id,\n    message_id: message.message_id,\n    file_id: message.document?.file_id,\n    file_name: message.document?.file_name,\n    original_button_text: buttonText,\n    visual_chat_id,\n    ledgerUrl: $vars.ledger_url,\n    UserAgent: $vars.ledger_agent,\n    botToken,\n    telegramApiUrl: $vars.telegramApiUrl,\n    callback_query_id: callbackQuery.id,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6880,
+        3664
+      ],
+      "id": "9b3dac34-6b7f-46da-89c3-cca929bb1c58",
+      "name": "Handle Send to GOK Callback"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "needs-refresh-check",
+              "leftValue": "={{ $json.needsRefresh }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5808,
+        3712
+      ],
+      "id": "73c863b5-bded-438b-9a88-72708db602c7",
+      "name": "Check Needs Refresh"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_tool_batch_processor }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_tool_batch_processor%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -5632,
+        3600
+      ],
+      "id": "ebbac58a-d675-451e-b649-ff08ad7173ff",
+      "name": "Call Tool Batch Processor"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fcbb94ec-e3aa-47c9-bca9-19ec10eecbf5",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "refresh-check-001",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "refresh",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5616,
+        3824
+      ],
+      "id": "f6a1d0f5-8981-444b-ac5e-ae01843d31b9",
+      "name": "Verification of sending to the GOK"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4a1334f3-ecc0-49cb-be56-2d79bb54c733",
+              "leftValue": "={{ $json.chatInput }}",
+              "rightValue": "=@{{ $vars.name_bot }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "5f97e159-c4e7-4f61-aec0-70d220de4ff9",
+              "leftValue": "={{ $json.replyToUserName }}",
+              "rightValue": "={{ $vars.name_bot }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "19bcdb77-8d0e-4825-b9f4-3403563ebedf",
+              "leftValue": "={{ $('Input Normalizer').first().json.source }}",
+              "rightValue": "workflow",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ce69fb74-710f-43f6-8bc4-2b6ac1ce9915",
+              "leftValue": "={{ $json.documents[0].caption }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -6976,
+        2016
+      ],
+      "id": "793a5961-b5e2-40e3-b7ba-fe5a80fb6576",
+      "name": "Message filtering"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$vars.telegram_url}}/bot{{$json.telegram_edit.bot_token }}/editMessageReplyMarkup",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.telegram_edit.visual_chat_id }},\n  \"message_id\": {{ $json.telegram_edit.message_id }},\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\n      \"text\": \"{{ $json.telegram_edit.new_button_text }}\",\n      \"callback_data\": \"{{ $json.telegram_edit.callback_data }}\"\n    }]]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5104,
+        3648
+      ],
+      "id": "12cbc041-d9b6-4b32-9fe6-ef9d9ed9c766",
+      "name": "Change the button text to successful"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://demo.invalid/bot{{ $vars.telegram_bot_token }}/editMessageReplyMarkup",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.telegram_edit.visual_chat_id }},\n  \"message_id\": {{ $json.telegram_edit.message_id }},\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\n      \"text\": \"{{ $json.telegram_edit.new_button_text }}\",\n      \"callback_data\": \"{{ $json.telegram_edit.callback_data }}\"\n    }]]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5088,
+        4096
+      ],
+      "id": "a29912d4-7c29-4a91-a839-15f92b298d8b",
+      "name": "Change the text of the button to an error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const messageData = $(\"Message filtering\").first().json;\nconst messageCleanedInput = JSON.parse(JSON.stringify(messageData));\nconst inputData = $input.first().json;\n\nconst name_bot = $vars.name_bot;\n\nconst escapedName = name_bot.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst botMentionRegex = new RegExp('@' + escapedName + '\\\\s*', 'g');\n\nmessageCleanedInput.chatInput = messageData.chatInput\n  .replace(botMentionRegex, \"\")\n  .trim();\nmessageCleanedInput.messageText = messageData.messageText\n  .replace(botMentionRegex, \"\")\n  .trim();\n\nreturn { \n  ...messageCleanedInput,\n  IsMailMessage: messageData.IsMailMessage || false,\n  ai_message_id: inputData.result.message_id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6464,
+        2000
+      ],
+      "id": "00b93998-c7ac-4056-acab-b45993536da8",
+      "name": "Clearing the tag"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6ae6e776-ec0a-47fd-9e39-3451dca535df",
+              "leftValue": "={{ $('Request processing telegram').first().json.isDocument }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "89b214ba-b4e6-47ad-9da9-9eab8883a779",
+              "leftValue": "={{ $('Request processing telegram').first().json.hasGoogleDriveLink }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4112,
+        2000
+      ],
+      "id": "a99932cb-2b80-4eda-8c4d-af97beb8df7c",
+      "name": "Checking for file availability"
+    },
+    {
+      "parameters": {
+        "functionCode": "const callbackData = $('Callback Handler').first().json;\nconst replyData = $('Reply handler').first().json;\nconst normalizedData = $('Input Normalizer').first().json;\nconst webhookData = normalizedData.webhookBody;\nconst source = normalizedData.source;\n\nconst hasCallback = callbackData?.isCallback;\nconst hasReply = replyData?.isReply;\n\nlet data;\nif (hasCallback) {\n  const cb = webhookData.callback_query;\n  const msg = cb.message;\n  \n  let technical_chat_id;\n  let visual_chat_id = msg.chat.id;\n  \n  if (source === 'workflow' && msg.chat.original_id) {\n    technical_chat_id = msg.chat.original_id;\n  } else {\n    technical_chat_id = msg.chat.id;\n  }\n  \n  const message_thread_id = msg.message_thread_id \n    ? String(msg.message_thread_id) \n    : null;\n  \n  data = {\n    user: cb.from,\n    visual_chat_id: visual_chat_id,\n    technical_chat_id: technical_chat_id,\n    message_thread_id: message_thread_id,\n    msgId: msg.message_id,\n    text: callbackData.callbackData || \"\",\n    type: callbackData.telegram_message_type,\n    eval: callbackData.evaluationType,\n    inn: callbackData.organizationInn,\n    num: callbackData.message_number || 0,\n    document: callbackData.callbackDocument,\n    isDocument: callbackData.isCallbackDocument,\n    action: callbackData.action\n  };\n} else {\n  const msg = webhookData.message;\n  \n  let technical_chat_id;\n  let visual_chat_id = msg.chat.id;\n  \n  if (source === 'workflow' && msg.chat.original_id) {\n    technical_chat_id = msg.chat.original_id;\n  } else {\n    technical_chat_id = msg.chat.id;\n  }\n  \n  const message_thread_id = msg.message_thread_id \n    ? String(msg.message_thread_id) \n    : null;\n\n  const photoFile = (msg.photo && msg.photo.length > 0)\n    ? {\n        file_id:   msg.photo[msg.photo.length - 1].file_id,\n        file_name: 'image.jpg',\n        mime_type: 'image/jpeg',\n        file_size: msg.photo[msg.photo.length - 1].file_size\n      }\n    : null;\n\n  data = {\n    user: msg.from,\n    visual_chat_id: visual_chat_id,\n    technical_chat_id: technical_chat_id,\n    message_thread_id: message_thread_id,\n    msgId: msg.message_id,\n    text: msg.text || msg.caption || \"\",\n    type: webhookData.IsMailMessage ? \"mail\" : \"group\",\n    num: webhookData.НомерСообщения ? Number(webhookData.НомерСообщения) : 0,\n    document: msg.document || msg.documents || photoFile || null,\n    isDocument: !!(msg.document || msg.documents || photoFile)\n  };\n}\n\nif (hasReply) {\n  data.replyToUserName = replyData.replyToUserName;\n  data.replyToMessageId = replyData.replyToMessageId;\n  data.replyDocument = replyData.replyDocument;\n  data.isReplyDocument = replyData.isReplyDocument;\n  \n  if (replyData.replyMessageText) {\n    data.text += \"\\nТекст реплая:\" + replyData.replyMessageText;\n  }\n}\n\nlet googleDriveFileIds = [];\nlet hasGoogleDriveLink = false;\n\nconst msg = webhookData.message;\nif (msg && msg.hasGoogleDriveLink && msg.googleDriveFileIds && msg.googleDriveFileIds.length > 0) {\n  googleDriveFileIds = msg.googleDriveFileIds;\n  hasGoogleDriveLink = true;\n} else if (data.text && data.type === \"mail\") {\n  const patterns = [\n    /drive\\.google\\.com\\/file\\/d\\/([a-zA-Z0-9_-]+)/g,\n    /drive\\.google\\.com\\/open\\?id=([a-zA-Z0-9_-]+)/g,\n    /docs\\.google\\.com\\/document\\/d\\/([a-zA-Z0-9_-]+)/g,\n    /docs\\.google\\.com\\/spreadsheets\\/d\\/([a-zA-Z0-9_-]+)/g,\n  ];\n\n  const ids = new Set();\n  patterns.forEach(pattern => {\n    let match;\n    while ((match = pattern.exec(data.text)) !== null) {\n      if (match[1]) ids.add(match[1]);\n    }\n  });\n  \n  googleDriveFileIds = Array.from(ids);\n  hasGoogleDriveLink = googleDriveFileIds.length > 0;\n}\n\nlet requestCategory = \"general\";\nconst hasAnyDocument = data.isDocument || data.isReplyDocument;\nif (data.text.includes(\"/upload\") || data.text.includes(\"/index\") || hasAnyDocument) {\n  requestCategory = \"document_upload\";\n} else if (data.eval) {\n  requestCategory = \"evaluation\";\n}\nif (hasGoogleDriveLink) {\n  requestCategory = \"mail_with_gdrive_attachment\";\n}\n\nlet messageType = hasCallback ? \n  (data.type === \"stopped\" ? \"stopped\" : \n   data.type === \"mail\" ? \"mail_send\" : \n   data.action === \"send\" ? \"group_message\" :\n   data.type === \"group\" ? \"group_message\" :\n   data.type === \"expand_msg\" ? \"expand_msg\" :\n   data.type === \"collapse_msg\" ? \"collapse_msg\" :\n   data.eval ? \"evaluation_response\" : \"callback\") :\n  (data.type === \"mail\" ? \"mail_message\" : \"standard\");\n\nconst isMailMessage = data.type === \"mail\";\n\nconst result = {\n  unique_key: `unique_key_${data.user.id}_${Date.now()}`,\n  session_id: data.type === \"stopped\" ? data.text : `session_telegram_${data.user.id}_${data.technical_chat_id}_${Date.now()}`,\n  userId: data.user.id,\n  userFirstName: data.user.first_name || \"Пользователь\",\n  userName: data.user.username,\n  visual_chat_id: data.visual_chat_id,\n  technical_chat_id: data.technical_chat_id,\n  message_thread_id: data.message_thread_id,\n  organizationInn: data.inn,\n  messageText: data.text,\n  message_number: data.num,\n  messageId: isMailMessage ? null : data.msgId,\n  requestCategory,\n  isCallback: hasCallback,\n  IsMailMessage: isMailMessage,\n  ...(Array.isArray(data.document) \n    ? { documents: data.document } \n    : { document: data.document }\n  ),\n  isDocument: data.isDocument,\n  \n  replyToUserName: data.replyToUserName,\n  isReply: hasReply,\n  replyToMessageId: data.replyToMessageId,\n  replyDocument: data.replyDocument,\n  isReplyDocument: data.isReplyDocument,\n  \n  hasGoogleDriveLink,\n  googleDriveFileIds,\n  googleDriveFileId: googleDriveFileIds[0] || null,\n  \n  timestamp: new Date().toISOString(),\n  messageType,\n  chatInput: data.text,\n  telegram_message_type: data.type,\n  evaluationType: data.eval,\n  evaluatedMessageTimestamp: data.eval ? data.type : null,\n};\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -9664,
+        2112
+      ],
+      "id": "a62d6ec2-ff78-4051-a2c1-7a4f3f45a258",
+      "name": "Request processing telegram"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "47d67e8f-09f2-46be-ad84-4c1199a4de6b",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "standard",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "standard"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e4a92143-2a21-4bf4-8079-6d1a962ca8bc",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "mail_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "group_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1bc6f83b-c161-47eb-9589-1542c2ca1473"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GOK message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1190c472-b9c7-4bac-bbb2-f0ec178c0e81",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "mail_send",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail send"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d472aecf-c3df-41c0-b3e3-8d33fbcdf0c2",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "evaluation_response",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "evaluation response"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d9ffbd87-3abb-4aa7-9c8f-a0ac70a67bb3",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "stopped",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stopped session"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "823a2676-df2e-4a13-8d56-354fb6decd68",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "expand_msg",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "expand_msg"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e3aa1ee6-3294-4c56-a93d-d2e9cb8b18fe",
+                    "leftValue": "={{ $json.messageType }}",
+                    "rightValue": "collapse_msg",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "collapse_msg"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -7648,
+        2032
+      ],
+      "id": "88ed1266-41f7-4535-a870-056268604ab1",
+      "name": "Button filtering"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.first().json;\n\nconst GlobalConfig = $('Input Normalizer').first().json.globalConfig;\nconst extractData = $('Extracting the session id').first().json;\nconst clearedData = $('Clearing the tag').first().json;\nconst requestData = $(\"Request processing telegram\").first().json;\n\nconst isMailMessage = clearedData.IsMailMessage || false;\nconst totalFiles = inputItems.length;\n\nlet message_type = isMailMessage ? \"mail\" : \"telegram\";\nlet user_id = Number(requestData.userId);\nlet visual_chat_id = Number(requestData.visual_chat_id);\nlet technical_chat_id = Number(requestData.technical_chat_id);\nlet message_thread_id = Number(requestData.message_thread_id) || null;\n\nconst default_message_stop = \"⛔ Работа остановлена\";\n\nconst message_id = isMailMessage\n  ? (requestData.message_number > 0 ? requestData.message_number : null)\n  : requestData.messageId;\n\nreturn {\n  ...GlobalConfig,\n  default_message_stop,\n  type_system: '1C',\n  session_id: extractData.session_id,\n  ticket_id: extractData.ticket_id,\n  auth_data: null,\n  visual_chat_id,\n  technical_chat_id,\n  message_thread_id,\n  user_id: user_id,\n  message_text: clearedData.messageText,\n  message_type: message_type,\n  telegram_message_type: clearedData.telegram_message_type,\n  message_number: clearedData.message_number,\n  message_time: $now.toISO(),\n  message_id,\n  ai_message_id: clearedData.ai_message_id,\n  reply_to_message_id: requestData.replyToMessageId,\n  user_name: requestData.userName,\n  unique_key: requestData.unique_key,\n  file_id: inputItems.file_id,\n  file_data: inputItems.file_data,\n  file_types: inputItems.allDocumentTypes,\n  IsMailMessage: isMailMessage,\n  totalFiles: totalFiles\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        2016
+      ],
+      "id": "18417a02-0edf-4e09-b287-91fc03b8395c",
+      "name": "Prepare general data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type_system }}",
+                    "rightValue": "1C",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3f424642-2b9f-4d0e-8016-18737d48b4e1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "1C"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -64,
+        2016
+      ],
+      "id": "2706317c-92b1-4400-ba49-591e4dbe8d79",
+      "name": "System Distributor"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b28d1612-a2e7-4e4a-945d-9f3a5a2e9c3c",
+              "leftValue": "={{ $('Request processing telegram').first().json.chatInput }}",
+              "rightValue": "=@{{ $vars.name_bot }}",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "3069fe31-1042-40fc-8edc-adfc395a84e6",
+              "leftValue": "={{ $('Input Normalizer').first().json.source }}",
+              "rightValue": "workflow",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5952,
+        1856
+      ],
+      "id": "6eadd8eb-8464-4072-be34-88241e52aaa0",
+      "name": "Checking for replay"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabase_url }}/rest/v1/rpc/find_shared_session_by_telegram_message",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_telegram_message_id",
+              "value": "={{ $json.replyToMessageId }}"
+            },
+            {
+              "name": "p_telegram_user_id",
+              "value": "={{ $json.userId }}"
+            },
+            {
+              "name": "p_telegram_chat_id",
+              "value": "={{ $json.technical_chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5648,
+        1744
+      ],
+      "id": "bd570e54-e3a2-40a0-9198-1c0cc862b82c",
+      "name": "Find a shared session by telegram message",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "shared_session",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "session_id",
+              "fieldValue": "={{ $json.session_id }}"
+            },
+            {
+              "fieldId": "ticket_id",
+              "fieldValue": "={{ $json.ticket_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -5168,
+        2000
+      ],
+      "id": "b5e545b4-9d97-40e2-8360-bcc194b5b4c8",
+      "name": "Create a shared session",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Обрабатываем ВСЕ входящие items\nconst inputItems = $input.all();\n\nconst recognized_documents = inputItems.map((item, index) => {\n  const inputData = item.json;\n  \n  let fileId = null;\n  let fileName = \"\";\n  let documentType = \"main\";\n  let isReplyDocument = false;\n  \n  // Сначала проверяем Google Drive\n  if (inputData.googleDriveFileId) {\n    fileId = `gdrive_${inputData.googleDriveFileId}`;\n    fileName = inputData.fileName || \"Google Drive Document\";\n    documentType = \"main\";\n    isReplyDocument = false;\n  } \n  // Затем проверяем file_data (для Telegram файлов)\n  else if (inputData.file_data) {\n    const fileData = inputData.file_data;\n    fileId = fileData.file_id || `unknown_${index}`;\n    fileName = fileData.file_name || \"\";\n    documentType = fileData.document_type || \"main\";\n    isReplyDocument = fileData.isReplyDocument || false;\n  } \n  // Fallback\n  else {\n    fileId = `unknown_${index}`;\n  }\n  \n  return {\n    attribution_data: inputData.output,\n    file_id: fileId,\n    documentType: documentType,\n    fileName: fileName,\n    isReplyDocument: isReplyDocument\n  };\n});\n\nreturn {\n  recognized_documents\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        1872
+      ],
+      "id": "150f773e-4456-4ded-8254-c398f162016d",
+      "name": "Prepare Attributing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fcbb94ec-e3aa-47c9-bca9-19ec10eecbf5",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -6080,
+        5104
+      ],
+      "id": "7c118853-7b6b-480d-bf0f-e2876ab22617",
+      "name": "Verification of sending to mail"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Clearing the tag').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "=❌ Ответ на файл не обрабатывается.\n✅ Используйте реплай на сообщение бота (текст над файлом).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -4416,
+        1376
+      ],
+      "id": "ed5df0cb-276c-45af-a414-e70dbf59c78b",
+      "name": "Status update response to the file"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nif (!inputData.evaluationType || !inputData.isCallback) {\n  return inputData;\n}\n\nconst normalizedData = $('Input Normalizer').first().json;\nconst webhookData = normalizedData.webhookBody;\nconst callbackQuery = webhookData.callback_query;\n\nconst evaluatorUserId = callbackQuery.from.id;\nconst evaluatorUserName = callbackQuery.from.username;\nconst evaluatorFirstName = callbackQuery.from.first_name;\nconst evaluatorLastName = callbackQuery.from.last_name || '';\n\nconst botMessageId = callbackQuery.message.message_id;\nconst botUserId = callbackQuery.message.from.id;\nconst botUserName = callbackQuery.message.from.username;\nconst botMessageText = callbackQuery.message.text;\n\nconst originalMessage = callbackQuery.message.reply_to_message;\nconst originalMessageId = originalMessage ? originalMessage.message_id : null;\nconst originalUserId = originalMessage ? originalMessage.from.id : null;\nconst originalUserName = originalMessage ? originalMessage.from.username : null;\nconst originalFirstName = originalMessage ? originalMessage.from.first_name : null;\nconst originalMessageText = originalMessage ? originalMessage.text : null;\n\nreturn {\n  evaluation: {\n    type: inputData.evaluationType,\n    timestamp: inputData.timestamp,\n    messageTimestamp: inputData.evaluatedMessageTimestamp,\n    visual_chat_id: inputData.visual_chat_id,\n    technical_chat_id: inputData.technical_chat_id\n  },\n  \n  evaluator: {\n    userId: evaluatorUserId,\n    userName: evaluatorUserName,\n    firstName: evaluatorFirstName,\n    lastName: evaluatorLastName,\n    fullName: `${evaluatorFirstName} ${evaluatorLastName}`.trim()\n  },\n  \n  botMessage: {\n    messageId: botMessageId,\n    userId: botUserId,\n    userName: botUserName,\n    text: botMessageText\n  },\n  \n  originalUserMessage: {\n    messageId: originalMessageId,\n    userId: originalUserId,\n    userName: originalUserName,\n    firstName: originalFirstName,\n    text: originalMessageText\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6864,
+        6480
+      ],
+      "id": "c9265919-c0d3-4e7b-b3bf-da4c2c47e922",
+      "name": "Process the response score"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\n\nreturn {\n  session_id: inputData.session_id,\n  ticket_id: inputData.ticket_id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4640,
+        2000
+      ],
+      "id": "654addcf-cb70-444b-aa07-f3cc33a86e2e",
+      "name": "Extracting the session id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0983e154-b4dd-4873-ab65-7d375f18ecd8",
+              "leftValue": "={{ $json.session_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5184,
+        1536
+      ],
+      "id": "704923fe-7869-474c-9cbe-36d6799b8d94",
+      "name": "Checking for session availability"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7960f087-1146-44a4-821d-d1e8f380f8d4",
+              "leftValue": "={{ $('Request processing telegram').first().json.hasDocument }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4848,
+        1424
+      ],
+      "id": "cec1deaf-3cae-47e4-96f3-37cbab047bea",
+      "name": "Checking for the forwarded file"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Clearing the tag').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "=❌ Это чужой диалог.\n✅ Начните свой.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -4416,
+        1552
+      ],
+      "id": "b4391a66-7154-4a43-8919-f6f06d405eac",
+      "name": "Status update someone else's message"
+    },
+    {
+      "parameters": {
+        "tableId": "message_evaluations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "evaluation_type",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluation.type }}"
+            },
+            {
+              "fieldId": "evaluation_timestamp",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluation.timestamp }}"
+            },
+            {
+              "fieldId": "message_timestamp",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluation.messageTimestamp }}"
+            },
+            {
+              "fieldId": "chat_id",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluation.technical_chat_id }}"
+            },
+            {
+              "fieldId": "evaluator_user_id",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluator.userId }}"
+            },
+            {
+              "fieldId": "evaluator_username",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluator.userName }}"
+            },
+            {
+              "fieldId": "evaluator_full_name",
+              "fieldValue": "={{ $('Process the response score').first().json.evaluator.fullName }}"
+            },
+            {
+              "fieldId": "text",
+              "fieldValue": "={{ $('Process the response score').first().json.botMessage.text }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -6160,
+        6496
+      ],
+      "id": "5a754b96-5e07-47da-8460-58641974c599",
+      "name": "Create a score record",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Process the response score').item.json.evaluation.visual_chat_id }}",
+        "messageId": "={{ $('Process the response score').item.json.botMessage.messageId }}",
+        "text": "={{ $('Process the response score').item.json.botMessage.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -5920,
+        6496
+      ],
+      "id": "461bc0e6-9ba8-4b96-890b-8bcfe5ef5837",
+      "name": "Removing the rating buttons"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d14705fd-530e-4e10-a9e6-eb701c65ef14",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -6416,
+        6480
+      ],
+      "id": "5352972a-ac6b-4094-8010-0d6c3debd38d",
+      "name": "Checking for an assessment"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "message_evaluations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "evaluation_type",
+              "keyValue": "={{ $json.evaluation.type }}"
+            },
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.evaluation.technical_chat_id }}"
+            },
+            {
+              "keyName": "evaluator_user_id",
+              "keyValue": "={{ $json.evaluator.userId }}"
+            },
+            {
+              "keyName": "text",
+              "keyValue": "={{ $json.botMessage.text }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -6608,
+        6480
+      ],
+      "id": "91985a1b-7c8d-45e8-a4a3-1247e9d7e502",
+      "name": "Getting an estimate",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn {\n  session_id: inputData.session_id || '',\n  ticket_id: inputData.ticket_id || '',\n  closed: inputData.closed\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5424,
+        1536
+      ],
+      "id": "11b69824-bc00-4c75-b26c-01267f437d40",
+      "name": "Process the received session"
+    },
+    {
+      "parameters": {
+        "jsCode": "const requestData = $('Request processing telegram').first().json;\n\nif (!requestData.hasGoogleDriveLink || !requestData.googleDriveFileIds || requestData.googleDriveFileIds.length === 0) {\n    return { hasGoogleDriveLink: requestData.hasGoogleDriveLink };\n}\n\nfunction extractFileNames(text, fileIds) {\n    const nameMap = {};\n    if (!text) return nameMap;\n    const linkPattern = /([^\\n#]+)#(https?:\\/\\/(?:drive|docs)\\.google\\.com\\/[^\\s]+)/g;\n    let match;\n    while ((match = linkPattern.exec(text)) !== null) {\n        const rawName = match[1].trim();\n        const url = match[2];\n        for (const fileId of fileIds) {\n            if (url.includes(fileId)) {\n                nameMap[fileId] = rawName;\n            }\n        }\n    }\n    return nameMap;\n}\n\nconst fileNameMap = extractFileNames(requestData.messageText || requestData.chatInput, requestData.googleDriveFileIds);\n\nconst groupId = `recog_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;\n\nconst filesForProcessing = requestData.googleDriveFileIds.map((fileId, index) => ({\n    json: {\n        ...requestData,\n        googleDriveFileId: fileId,\n        fileName: fileNameMap[fileId] || null,\n        currentFileIndex: index,\n        totalFiles: requestData.googleDriveFileIds.length,\n        group_id: groupId\n    }\n}));\n\nreturn filesForProcessing;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3312,
+        1040
+      ],
+      "id": "3cb1c4af-aba6-4d7a-ba06-eb7e81be3042",
+      "name": "Prepare Google Drive Files",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.googleDriveFileId }}\n",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -3104,
+        1040
+      ],
+      "id": "76ac35fc-53bd-4e87-920a-11b9afbb8058",
+      "name": "Download file",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Clearing the tag').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "=❌ Упс! Что-то пошло не так. Попробуйте ещё раз через пару минут.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -5424,
+        1808
+      ],
+      "id": "8a3d889a-8312-4f39-adcd-20f70c0938a3",
+      "name": "Status update unexpected error"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Request processing telegram').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "=❌ Упс! Произошла ошибка при распозновании файла. Попробуйте ещё раз через пару минут.\n\n{{ $('Extracting the session id').first().json.ticket_id  }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1680,
+        1200
+      ],
+      "id": "a753ebd2-b41d-45ce-9dee-2ff3c4b171eb",
+      "name": "File recognition error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabase_url }}/rest/v1/rpc/add_tag_to_session",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $json.session_id }}"
+            },
+            {
+              "name": "p_user_data",
+              "value": "={\n  'user_name': '{{ $('Request processing telegram').first().json.userName }}'\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4416,
+        2000
+      ],
+      "id": "8bd3b870-676d-48ff-914a-c4493ead92e5",
+      "name": "Entering a tag",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const clearedData = $('Clearing the tag').first().json;\n\nconst sessionId = `session_telegram_${clearedData.userId}_${clearedData.technical_chat_id}_${Date.now()}`;\n\nfunction simpleHash(str) {\n  let hash = 0;\n  for (let i = 0; i < str.length; i++) {\n    const char = str.charCodeAt(i);\n    hash = ((hash << 5) - hash) + char;\n    hash = hash & hash;\n  }\n  return Math.abs(hash).toString(16).padStart(7, '0').slice(0, 7);\n}\n\nconst ticketId = '#' + simpleHash(sessionId);\n\nreturn {\n  session_id: sessionId,\n  ticket_id: ticketId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5648,
+        2000
+      ],
+      "id": "cdf064b7-4c15-488c-a93f-a25f2b79d98d",
+      "name": "Prepare data before creation session"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 896,
+        "width": 784
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -11376,
+        1584
+      ],
+      "id": "d0ddd717-7693-4d08-8a89-94d56d7085c9",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1552,
+        "width": 1248,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -10512,
+        944
+      ],
+      "id": "3cb462c2-69e4-4485-8af1-dac65a0075ea",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1184,
+        "width": 1456,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -6912,
+        5520
+      ],
+      "id": "6ec30f88-6196-4a37-bd12-23e1b4b4ac46",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1280,
+        "width": 976,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -6928,
+        4160
+      ],
+      "id": "313a5604-aa70-4904-85b5-2a4452606736",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1424,
+        "width": 992,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -7200,
+        2560
+      ],
+      "id": "12a32eeb-7f01-454e-93ae-2df49fcc353f",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 592,
+        "width": 768,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -7072,
+        1616
+      ],
+      "id": "3907465d-1f27-41b5-97a4-9ff1ccd3c6c9",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1792,
+        "width": 1776,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -6016,
+        384
+      ],
+      "id": "759ca695-c891-4a8e-a675-2f90d8bc186f",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1648,
+        "width": 2688,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -4240,
+        576
+      ],
+      "id": "646f48aa-f12b-436a-83a2-12c4652ea2e8",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 1104,
+        "width": 704,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        1104
+      ],
+      "id": "4bfe7d62-63d7-4108-bb50-a3c60bcb07ed",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst webhookData = normalizedData.webhookBody;\nif (!webhookData.callback_query) {\n  return {};\n}\nconst callbackQuery = webhookData.callback_query;\nconst messageData = callbackQuery.message;\nconst callbackData = callbackQuery.data || \"\";\n// Получаем текст нажатой кнопки\nconst buttonText = callbackQuery.message?.reply_markup?.inline_keyboard\n  ?.flat()\n  ?.find(btn => btn.callback_data === callbackData)?.text || \"\";\nlet telegram_message_type = null;\nlet evaluationType = null;\nlet organizationInn = null;\nlet message_number = 0;\nlet action = null;\n// Проверка на кнопку остановки агента\nif (buttonText.includes(\"Остановить\") && callbackData.startsWith(\"session_\")) {\n  telegram_message_type = \"stopped\";\n} else if (callbackData.startsWith(\"refresh|\")) {\n  telegram_message_type = \"group\";\n  action = \"refresh\";\n} else if (callbackData.startsWith(\"like|\") || callbackData.startsWith(\"dislike|\")) {\n  const parts = callbackData.split(\"|\");\n  evaluationType = parts[0];\n  telegram_message_type = parts[1];\n} else if (callbackData.startsWith('expand_msg:') || callbackData.startsWith('collapse_msg:')) {\n  // НОВОЕ: разворачивание/сворачивание сообщения агента\n  telegram_message_type = callbackData.startsWith('expand_msg:') ? 'expand_msg' : 'collapse_msg';\n} else if (callbackData.includes(\"|\")) {\n  const parts = callbackData.split(\"|\");\n  organizationInn = parts[0] ? String(parts[0]).trim() : null;\n  telegram_message_type = parts[1] && parts[1].trim() !== \"\" ? String(parts[1]).trim() : null;\n  message_number = parts[2] ? Number(parts[2]) : 0;\n  action = parts[3] ? String(parts[3]).trim() : null;\n}\n// Документ из callback сообщения\nlet callbackDocument = null;\nif (messageData.document) {\n  callbackDocument = {\n    file_id: messageData.document.file_id,\n    file_name: messageData.document.file_name,\n    mime_type: messageData.document.mime_type,\n    file_size: messageData.document.file_size,\n  };\n}\nreturn {\n  isCallback: true,\n  callbackData,\n  telegram_message_type,\n  evaluationType,\n  organizationInn,\n  message_number,\n  action,\n  callbackDocument,\n  isCallbackDocument: !!callbackDocument\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10048,
+        2112
+      ],
+      "id": "f471a0a3-42fe-4efc-a9aa-edfd2fc84313",
+      "name": "Callback Handler"
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst webhookData = normalizedData.webhookBody;\n\nconst messageData = webhookData.message || null;\n\nif (messageData == null) {\n  return {};\n}\n\nconst reply_to_messageData = messageData.reply_to_message;\nif (!messageData || !reply_to_messageData) {\n  return {};\n}\n\nconst replyToMessageId = reply_to_messageData.message_id;\nconst replyToUserName = reply_to_messageData.from.username;\n\nlet replyDocument = null;\nif (reply_to_messageData.document) {\n  replyDocument = {\n    file_id:   reply_to_messageData.document.file_id,\n    file_name: reply_to_messageData.document.file_name,\n    mime_type: reply_to_messageData.document.mime_type,\n    file_size: reply_to_messageData.document.file_size,\n  };\n}\n\n// Если reply содержит фото (а не документ)\nif (!replyDocument && reply_to_messageData.photo && reply_to_messageData.photo.length > 0) {\n  const p = reply_to_messageData.photo[reply_to_messageData.photo.length - 1];\n  replyDocument = {\n    file_id:   p.file_id,\n    file_name: 'image.jpg',\n    mime_type: 'image/jpeg',\n    file_size: p.file_size,\n  };\n}\n\nlet replyMessageText = \"\";\nif (reply_to_messageData.caption) {\n  replyMessageText = reply_to_messageData.caption;\n} else if (reply_to_messageData.text) {\n  replyMessageText = reply_to_messageData.text;\n}\n\nreturn {\n  isReply: true,\n  replyToUserName,\n  replyToMessageId,\n  replyDocument,\n  isReplyDocument: !!replyDocument,\n  replyMessageText\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -9856,
+        2112
+      ],
+      "id": "2441726b-4964-4f89-bf89-39bc9201b972",
+      "name": "Reply handler"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.hasGoogleDrive }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "cdcf4af1-a61a-4c41-801f-4307cde90947"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "google drive"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "43bace29-333f-4ca5-b24a-99ec4ffebf98",
+                    "leftValue": "={{ $json.hasDocument }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram document"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -3696,
+        1056
+      ],
+      "id": "0c50ab7f-8959-4db4-87da-37deb1885f28",
+      "name": "File Type Separator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const requestData = $('Request processing telegram').first().json;\n\nlet hasGoogleDrive = requestData.hasGoogleDriveLink;\nlet hasDocument = false;\nif (requestData.isReplyDocument || requestData.isDocument) {\n  hasDocument = true;\n}\n\nreturn {\n  hasGoogleDrive,\n  hasDocument\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3888,
+        1056
+      ],
+      "id": "a3c68d76-fcba-4c31-a465-5cc8f4bdd764",
+      "name": "Prepare Type Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "let requestData;\ntry {\n  requestData = $('Build Documents Array').first().json;\n} catch (e) {\n  requestData = $('Request processing telegram').first().json;\n}\n\nconst groupId = `recog_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;\n\nconst result = [];\nlet fileIndex = 0;\n\nif (requestData.documents && Array.isArray(requestData.documents) && requestData.documents.length > 0) {\n  requestData.documents.forEach((doc) => {\n    result.push({\n      documentType: \"main\",\n      currentDocument: doc,\n      isReplyDocument: false,\n      file_index: fileIndex++,\n      group_id: groupId\n    });\n  });\n} else if (requestData.document) {\n  result.push({\n    documentType: \"main\",\n    currentDocument: requestData.document,\n    isReplyDocument: false,\n    file_index: fileIndex++,\n    group_id: groupId\n  });\n}\n\nif (requestData.replyDocuments && Array.isArray(requestData.replyDocuments) && requestData.replyDocuments.length > 0) {\n  requestData.replyDocuments.forEach((doc) => {\n    result.push({\n      documentType: \"reply\",\n      currentDocument: doc,\n      isReplyDocument: true,\n      file_index: fileIndex++,\n      group_id: groupId\n    });\n  });\n} else if (requestData.replyDocument) {\n  result.push({\n    documentType: \"reply\",\n    currentDocument: requestData.replyDocument,\n    isReplyDocument: true,\n    file_index: fileIndex++,\n    group_id: groupId\n  });\n}\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3312,
+        1232
+      ],
+      "id": "fcfd60ad-8a51-4cd9-9c2c-b065ae1c64b7",
+      "name": "Prepare File Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.all();\n\nconst extractData = $('Extracting the session id').first().json;\nconst clearedData = $('Clearing the tag').first().json;\nconst isMailMessage = clearedData.IsMailMessage || false;\nconst requestData = $(\"Request processing telegram\").first().json;\nconst normalizerData = $('Input Normalizer').first().json;\n\nlet aggregatedFileData = '';\nlet allFileIds = [];\nlet allFileNames = [];\nlet allDocumentTypes = [];\nlet totalFiles = 0;\n\ninputItems.forEach((item, index) => {\n  const itemData = item.json;\n  \n  if (itemData.recognized_documents && Array.isArray(itemData.recognized_documents)) {\n    itemData.recognized_documents.forEach((doc, docIndex) => {\n      totalFiles++;\n      \n      const fileId = doc.file_id || `file_${index}_${docIndex}`;\n      const fileName = doc.fileName || `document_${index}_${docIndex}`;\n      const documentType = doc.documentType || 'unknown';\n      \n      allFileIds.push(fileId);\n      allFileNames.push(fileName);\n      allDocumentTypes.push(documentType);\n      \n      let fileContent = '';\n      try {\n        const parsed = typeof doc.attribution_data === 'string' \n          ? JSON.parse(doc.attribution_data) \n          : doc.attribution_data;\n        \n        if (parsed?.output?.documents?.[0]?.content) {\n          fileContent = parsed.output.documents[0].content;\n        } else {\n          fileContent = JSON.stringify(parsed);\n        }\n      } catch (e) {\n        fileContent = doc.attribution_data || 'Не удалось распознать';\n      }\n      \n      aggregatedFileData += `\\n\\n=== ФАЙЛ ${totalFiles} (ID: ${fileId}, Имя: ${fileName}, Тип: ${documentType}) ===\\n${fileContent}`;\n    });\n  }\n});\n\nreturn {\n  source: normalizerData.source,\n  session_id: extractData.session_id,\n  ticket_id: extractData.ticket_id,\n  file_data: aggregatedFileData.trim(),\n  file_id: allFileIds.join(', '),\n  file_names: allFileNames.join(', '),\n  document_types: allDocumentTypes.join(', '),\n  visual_chat_id: requestData.visual_chat_id,\n  technical_chat_id: requestData.technical_chat_id,\n  user_id: requestData.userId,\n  message_text: clearedData.messageText,\n  message_type: isMailMessage ? \"mail\" : \"telegram\",\n  telegram_message_type: clearedData.telegram_message_type,\n  message_number: clearedData.message_number,\n  message_id: requestData.messageId,\n  ai_message_id: clearedData.ai_message_id,\n  reply_to_message_id: requestData.replyToMessageId,\n  user_name: requestData.userName,\n  IsMailMessage: clearedData.isMailMessage,\n  allDocumentTypes: allDocumentTypes\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        1872
+      ],
+      "id": "9d74a64e-4337-47bc-a6c7-abd3d9d9847d",
+      "name": "Preparation of preliminary telegram data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "37f14545-59a2-4bdc-b10f-f73550b18031",
+              "leftValue": "={{ $json.closed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -4848,
+        1776
+      ],
+      "id": "cc66a2b9-8eb8-4802-ba3f-9e04c24f2b01",
+      "name": "Checking a closed session"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Clearing the tag').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "=❌ Диалог завершён.\n✅ Начните новый, тегнув бота.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -4416,
+        1760
+      ],
+      "id": "79d64760-12d5-4718-beb8-c43204921e27",
+      "name": "Status update closed session"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -11328,
+        2128
+      ],
+      "id": "7faec1e1-92c3-4a5b-bce3-de238e3faa3d",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nlet isFromWebhook  = false;\nlet isFromWorkflow = false;\nlet isFromPolling  = false;\nlet nameBot = '';\n\nif (inputData.isFromWorkflow === true) {\n  isFromWorkflow = true;\n  nameBot = inputData.NameBot;\n} else if (inputData._pollingSource === true) {\n  isFromPolling = true;\n} else {\n  isFromWebhook = true;\n}\n\nlet webhookBody  = null;\nlet globalConfig = null;\n\nif (isFromWebhook) {\n  try {\n    const webhookData = $('NeuroAccountant Webhook').first().json;\n    webhookBody  = webhookData.body;\n  } catch(e) {\n    webhookBody  = null;\n  }\n} else if (isFromPolling) {\n  webhookBody  = inputData.body;\n} else {\n  webhookBody  = inputData.webhookBody;\n}\n\nlet IsMailMessage  = false;\nlet НомерСообщения = null;\n\nif (isFromWebhook || isFromPolling) {\n  IsMailMessage =\n    webhookBody?.IsMailMessage === true ||\n    webhookBody?.message?.IsMailMessage === true;\n  НомерСообщения =\n    webhookBody?.НомерСообщения !== undefined && webhookBody?.НомерСообщения !== null\n      ? webhookBody.НомерСообщения\n      : webhookBody?.message?.НомерСообщения ?? null;\n} else {\n  IsMailMessage =\n    inputData.IsMailMessage === true ||\n    webhookBody?.IsMailMessage === true ||\n    webhookBody?.message?.IsMailMessage === true;\n  НомерСообщения =\n    inputData.НомерСообщения !== undefined && inputData.НомерСообщения !== null\n      ? inputData.НомерСообщения\n      : webhookBody?.НомерСообщения !== undefined && webhookBody?.НомерСообщения !== null\n        ? webhookBody.НомерСообщения\n        : webhookBody?.message?.НомерСообщения ?? null;\n}\n\nreturn {\n  webhookBody,\n  source: isFromPolling ? 'polling' : isFromWebhook ? 'webhook' : 'workflow',\n  nameBot,\n  IsMailMessage,\n  НомерСообщения\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10464,
+        2128
+      ],
+      "id": "c9b1c4f4-9a7e-4675-93c6-165456767e3c",
+      "name": "Input Normalizer"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0cb880cc-d8ac-4be2-8522-43ba99450678",
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "demo_accounting. Beta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "demo_accounting.Beta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "example_accounting_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "41e65c7c-7a02-488d-bdbf-b7583b9fb0ee"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "example_accounting_bot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ebec89c8-b076-4235-b174-a67f09dde37a",
+                    "leftValue": "={{ $('Input Normalizer').first().json.source }}",
+                    "rightValue": "workflow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GPK"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8b60b6e6-758d-4a0c-be5e-0d9821440e60",
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "example_accounting_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "example_accounting_bot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6e6e2b5f-b5ac-464a-b9d6-10d5830bc024",
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "example_accounting_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "example_accounting_bot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b2e99181-bac4-4e20-b398-5d36872b2946",
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "demo_accounting",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "demo_accounting"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5635ead1-df47-42db-b983-6a0ec5b17feb",
+                    "leftValue": "={{ $('Input Normalizer').first().json.nameBot }}",
+                    "rightValue": "example_accounting_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "df989185-cb66-415d-a6e3-23884a5eea5b",
+                    "leftValue": "={{ $('Input Normalizer').first().json.source }}",
+                    "rightValue": "polling",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "polling"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -2816,
+        1360
+      ],
+      "id": "f54b61ba-94d3-4a59-9dd5-cc931fb7f476",
+      "name": "Bot type Identifier"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.currentDocument.file_id }}",
+        "additionalFields": {
+          "mimeType": ""
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2496,
+        1312
+      ],
+      "id": "2948e32d-15bc-4341-a166-ef8ab0da6a1c",
+      "name": "Uploading an attached file GOK mcob_beta_bot"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Prepare File Data').item.json.currentDocument.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2496,
+        1488
+      ],
+      "id": "1d32fe1a-ae16-48fe-83a4-eb33b0b0f032",
+      "name": "Uploading an attached file GOK example_accounting_bot"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "29132ac5-4740-42ea-8755-44d3dcc423c1",
+              "leftValue": "={{ $json.webhookBody.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "72255f8f-c546-406c-8798-ab9b8f112f7e",
+              "leftValue": "={{ $json.webhookBody.callback_query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -10256,
+        2128
+      ],
+      "id": "842ff8ba-a718-4332-b787-8fc0e35a03cb",
+      "name": "Type verification"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -3104,
+        1232
+      ],
+      "id": "a6912c6a-2a0e-4fa0-b001-b5dab69d6fb7",
+      "name": "cyclic file processing"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first();\nconst fileData = $('cyclic file processing').first().json;\n\nlet file_data = fileData.currentDocument;\nfile_data.file_index = fileData.file_index;\nfile_data.document_type = fileData.documentType;\nfile_data.isReplyDocument = fileData.isReplyDocument;\n\n// Добавляем file_data к существующим JSON данным\ninputData.json.file_data = file_data;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2160,
+        1408
+      ],
+      "id": "06615e7f-c7f6-496e-bc41-249e7d0cc4e8",
+      "name": "Adding information about the telegram file"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.visual_chat_id }}",
+        "text": "=⏳ Агент начал работу\n🔄 Инициализация\n\n⚪️⚪️⚪️⚪️⚪️⚪️⚪️⚪️⚪️⚪️ • 0%\n\n",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Request processing telegram').item.json.IsMailMessage ? '' : ($json.messageId || '') }}",
+          "message_thread_id": "={{ $json.message_thread_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -6704,
+        2000
+      ],
+      "id": "a545b243-83dc-4eda-9c29-dbbb49567144",
+      "name": "Status update getting started"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst inputNormalizer = $('Input Normalizer').first().json;\n\nconst supabase_url = $vars.supabase_url;\nconst session_id = inputData.messageText;\nconst chat_id = inputData.visual_chat_id;\nconst message_id = inputData.messageId;\nconst bot_token = $vars.telegram_bot_token;\nconst telegram_api_url = $vars.telegram_url;\n\nreturn {\n  supabase_url,\n  session_id,\n  chat_id,\n  message_id,\n  bot_token,\n  telegram_api_url\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6864,
+        6832
+      ],
+      "id": "47f9359e-6530-4a14-81c8-fd6bef4d931f",
+      "name": "Prepare the data for the stop"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "62fa8339-fc4d-4193-a474-b2cec26c076d",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "4eae94ed-c8ae-40b3-8998-086b8e0a196b",
+              "leftValue": "={{ $json.result.stopped }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6432,
+        6832
+      ],
+      "id": "36e897f6-2583-4b8e-ae76-bf3f4c3b72fa",
+      "name": "Checking session closure"
+    },
+    {
+      "parameters": {
+        "jsCode": "const stopData = $('Prepare the data for the stop').first().json;\n\nconst new_button_text = \"✅ Остановлено\";\n\nreturn {\n  ...stopData,\n  new_button_text\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6096,
+        6816
+      ],
+      "id": "85865625-4816-44aa-9cbe-fd1cbea15db0",
+      "name": "Prepare data for text change"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Request processing telegram').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "replyMarkup": "inlineKeyboard",
+        "text": "=🤖📄 Распознаются документы... \n\n🟢⚪️⚪️⚪️⚪️⚪️⚪️⚪️⚪️⚪️ • 5%\n\n{{ $('Extracting the session id').first().json.ticket_id  }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -3536,
+        1232
+      ],
+      "id": "84412c48-9ff9-45d3-a8e5-d14380d91c54",
+      "name": "Status update I recognize the document"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $json.chat_id }}",
+        "messageId": "={{ $json.message_id }}",
+        "text": "⏸️ Останавливаем работу агента... \n\nЭто может занять какое-то время, пока текущая операция завершится.  \n\n🔒 Агент больше не сможет выполнить любые действия с документами в 1С.  \n\nКак только агент остановится, это сообщение обновится.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -5888,
+        6816
+      ],
+      "id": "4886841d-038f-482d-9be3-27576ce16103",
+      "name": "Edit the cancellation message"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Prepare File Data').item.json.currentDocument.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2496,
+        2064
+      ],
+      "id": "220cf714-5e7b-4afd-af05-594e0e1f8303",
+      "name": "Uploading an attached file GOK example_accounting_bot"
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst callbackQuery = normalizedData.webhookBody.callback_query;\n\nconst message_id = callbackQuery.message.message_id;\nconst chat_id = callbackQuery.message.chat.id;\nconst callback_query_id = callbackQuery.id;\nconst current_date = new Date().toISOString();\n\nreturn {\n  message_id,\n  chat_id,\n  callback_query_id,\n  token: $vars.telegram_bot_token,\n  apiUrl: $vars.telegram_url,\n  current_date\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6912,
+        7120
+      ],
+      "id": "c561854c-a372-4408-a7e3-c8773455a3c6",
+      "name": "Handle Expand Callback"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "agent_responses",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "keyValue": "={{ $json.message_id }}"
+            },
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -6688,
+        7120
+      ],
+      "id": "558985b3-ebf2-4bb4-8d75-242da43efe62",
+      "name": "Get Collapse Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const handleData = $('Handle Expand Callback').first().json;\nconst row = $input.first().json;\n\nconst { message_id, chat_id, callback_query_id, token, apiUrl, current_date } = handleData;\nconst full_text = row.full_text;\n\nreturn {\n  edit_url: `${apiUrl}/bot${token}/editMessageText`,\n  edit_body: {\n    chat_id,\n    message_id,\n    text: full_text,\n    parse_mode: 'MarkdownV2',\n    reply_markup: {\n      inline_keyboard: [\n        [{ text: 'Свернуть ▲', callback_data: `collapse_msg:${message_id}` }],\n        [\n          { text: '👍', callback_data: `like|${current_date}` },\n          { text: '👎', callback_data: `dislike|${current_date}` }\n        ]\n      ]\n    }\n  },\n  answer_url: `${apiUrl}/bot${token}/answerCallbackQuery`,\n  answer_body: { callback_query_id }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6256,
+        7040
+      ],
+      "id": "08b7f01b-c892-471c-9844-5907590408e8",
+      "name": "Prepare Full Text Body"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.edit_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.edit_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -6064,
+        7040
+      ],
+      "id": "ecd241eb-e00d-41f5-bd57-803c367bb2f2",
+      "name": "Edit Message to Full Text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Full Text Body').item.json.answer_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare Full Text Body').item.json.answer_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -5856,
+        7040
+      ],
+      "id": "52910e17-455e-46c9-9035-347ae3e8280d",
+      "name": "Answer Expand Callback"
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst callbackQuery = normalizedData.webhookBody.callback_query;\n\nconst message_id = callbackQuery.message.message_id;\nconst chat_id = callbackQuery.message.chat.id;\nconst callback_query_id = callbackQuery.id;\nconst current_date = new Date().toISOString();\n\nreturn {\n  message_id,\n  chat_id,\n  callback_query_id,\n  token: $vars.telegram_bot_token,\n  apiUrl: $vars.telegram_url,\n  current_date\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6896,
+        7376
+      ],
+      "id": "58d65153-9aca-4f5c-b84f-d78228962e1d",
+      "name": "Handle Collapse Callback"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "agent_responses",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "keyValue": "={{ $json.message_id }}"
+            },
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -6688,
+        7376
+      ],
+      "id": "3741531e-1d76-4c22-b41e-7c55ecf2da65",
+      "name": "Get Collapse Data (collapse)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const handleData = $('Handle Collapse Callback').first().json;\nconst row = $input.first().json;\nconst { message_id, chat_id, callback_query_id, token, apiUrl, current_date } = handleData;\nreturn {\n  edit_url: `${apiUrl}/bot${token}/editMessageText`,\n  edit_body: {\n    chat_id,\n    message_id,\n    text: row.short_text,\n    parse_mode: 'MarkdownV2',\n    reply_markup: {\n      inline_keyboard: [\n        [{ text: 'Подробнее ▼', callback_data: `expand_msg:${message_id}` }],\n        [\n          { text: '👍', callback_data: `like|${current_date}` },\n          { text: '👎', callback_data: `dislike|${current_date}` }\n        ]\n      ]\n    }\n  },\n  answer_url: `${apiUrl}/bot${token}/answerCallbackQuery`,\n  answer_body: { callback_query_id }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6256,
+        7360
+      ],
+      "id": "bed69ad0-855d-4089-8052-74b15f2d9c76",
+      "name": "Prepare Short Text Body"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.edit_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.edit_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -6064,
+        7360
+      ],
+      "id": "fade580e-4b3e-44d1-a967-dac7aba24bd5",
+      "name": "Edit Message to Short Text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Short Text Body').item.json.answer_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare Short Text Body').item.json.answer_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -5856,
+        7360
+      ],
+      "id": "c4218395-b94d-4737-b730-0e058d5fc540",
+      "name": "Answer Collapse Callback"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f5d708b8-d162-49fe-92e6-42be83a2a289",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6448,
+        7056
+      ],
+      "id": "8ae0041c-b60e-4d43-9841-9f4b85f36755",
+      "name": "Check Record Exists"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Handle Expand Callback').first().json.apiUrl }}{{ $('Handle Expand Callback').first().json.token }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"callback_query_id\": \"{{ $('Handle Expand Callback').first().json.callback_query_id }}\",\n  \"text\": \"Сообщение устарело, подробная информация недоступна\",\n  \"show_alert\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -6256,
+        7200
+      ],
+      "id": "23647b11-d6dc-4153-aa99-5148ab662aaf",
+      "name": "Answer Expired Callback"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ea30a54c-0ecb-4fb1-b1ab-7bcee256cc2b",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6448,
+        7376
+      ],
+      "id": "eb219071-1d65-42fc-9763-fc87459e3507",
+      "name": "Check Record Exists(collaps)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Handle Collapse Callback').first().json.apiUrl }}{{ $('Handle Collapse Callback').first().json.token }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"callback_query_id\": \"{{ $('Handle Collapse Callback').first().json.callback_query_id }}\",\n  \"text\": \"Сообщение устарело, подробная информация недоступна\",\n  \"show_alert\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -6240,
+        7536
+      ],
+      "id": "b307516d-357b-4ca2-96cb-a28f2b6b2576",
+      "name": "Answer Expired Callback1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = $input.item.json;\n\ndata.file_data = {\n  file_id: `gdrive_${data.googleDriveFileId}`,\n  file_name: data.fileName || `gdrive_${data.googleDriveFileId}`,\n  document_type: \"main\",\n  isReplyDocument: false,\n  file_index: data.currentFileIndex || 0,\n  source: \"google_drive\"\n};\n\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2848,
+        1040
+      ],
+      "id": "2789adec-16e0-4789-a77f-0450b527e1cb",
+      "name": "Adding GDrive file_data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9a57b7be-fd90-4bb8-8ba4-1152b305b780",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1248,
+        1888
+      ],
+      "id": "b5109d7a-14a7-417b-a83b-36ce0565abab",
+      "name": "Verification of recognition success"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Request processing telegram').first().json.visual_chat_id }}",
+        "messageId": "={{ $('Clearing the tag').first().json.ai_message_id }}",
+        "text": "={{ $json.reason }}\n\n{{ $('Extracting the session id').first().json.ticket_id  }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1056,
+        2032
+      ],
+      "id": "f2c3acf3-2753-4c18-b52c-aaefc68ca4a4",
+      "name": "Processed file recognition error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const upd = $input.first().json;\n\n// callback_query\nif (upd.callback_query) {\n  const cb  = upd.callback_query;\n  const msg = cb.message;\n\n  return [{\n    json: {\n      body: {\n        callback_query: {\n          ...cb,\n          message: {\n            ...msg,\n            reply_to_message: msg.reply_to_message || null,\n          }\n        },\n        НомерСообщения: msg.message_id,\n        IsMailMessage:  false,\n        update_id:      upd.update_id,\n        _source:        'polling',\n      },\n      _pollingSource: true,\n    }\n  }];\n}\n\n// Обычное сообщение\nconst msg = upd.message || upd.edited_message;\n\nif (!msg) {\n  return [{ json: { _pollingSource: true, body: null } }];\n}\n\nconst documents = [];\nif (msg.document) documents.push(msg.document);\nif (msg.photo && msg.photo.length > 0) {\n  documents.push({\n    file_id:   msg.photo[msg.photo.length - 1].file_id,\n    file_name: 'image.jpg',\n    mime_type: 'image/jpeg',\n    file_size: msg.photo[msg.photo.length - 1].file_size,\n  });\n}\n\nconst replyDocuments = [];\nif (msg.reply_to_message?.document) replyDocuments.push(msg.reply_to_message.document);\nif (msg.reply_to_message?.photo?.length > 0) {\n  const p = msg.reply_to_message.photo;\n  replyDocuments.push({\n    file_id:   p[p.length - 1].file_id,\n    file_name: 'image.jpg',\n    mime_type: 'image/jpeg',\n    file_size: p[p.length - 1].file_size,\n  });\n}\n\nreturn [{\n  json: {\n    body: {\n      message: {\n        ...msg,\n        reply_to_message:  msg.reply_to_message || null,\n        documents:         documents.length > 0 ? documents : undefined,\n        document:          documents.length === 1 ? documents[0] : undefined,\n        replyDocuments:    replyDocuments.length > 0 ? replyDocuments : undefined,\n        replyDocument:     replyDocuments.length === 1 ? replyDocuments[0] : undefined,\n      },\n      НомерСообщения: msg.message_id,\n      IsMailMessage:  false,\n      update_id:      upd.update_id,\n      _source:        'polling',\n    },\n    _pollingSource: true,\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -11104,
+        2304
+      ],
+      "id": "d885940a-8eff-4de7-9d3b-e12622dfdf83",
+      "name": "Telegram Polling Trigger",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const pollingData = $('Telegram Polling Trigger').first().json;\nreturn [{ json: pollingData }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10864,
+        2304
+      ],
+      "id": "b7449588-b837-45b7-b464-9b126fea60ca",
+      "name": "Polling Adapter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -11328,
+        2304
+      ],
+      "id": "411da978-4fd3-449d-89e7-2867830101b4",
+      "name": "Telegram Trigger2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fileId = $json.currentDocument.file_id;\n\nconst response = await this.helpers.httpRequest({\n  url: fileId,\n  method: 'GET',\n  returnFullResponse: true,\n  encoding: 'arraybuffer',\n});\n\nconst buffer = Buffer.from(response.body);\n\nconst contentType = response.headers['content-type'] || 'application/octet-stream';\nconst extMap = {\n  'application/pdf': 'pdf',\n  'image/jpeg': 'jpg',\n  'image/png': 'png',\n  'application/msword': 'doc',\n  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',\n};\nconst ext = extMap[contentType] || 'bin';\nconst safeFileName = `max_${Date.now()}.${ext}`;\n\nconst binaryData = await this.helpers.prepareBinaryData(buffer, safeFileName, contentType);\n\nreturn [{\n  json: $json,\n  binary: { data: binaryData }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2496,
+        1904
+      ],
+      "id": "9e91533e-c19c-41b9-9312-739d4019147e",
+      "name": "Uploading an attached file GOK MAX"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.currentDocument.file_id }}",
+        "additionalFields": {
+          "mimeType": ""
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2496,
+        1680
+      ],
+      "id": "ecaf0b59-092e-4a92-b0f6-566d751e00e6",
+      "name": "Uploading an attached file GOK demo_accounting"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "feb1b3e3-f8f8-48f2-b01f-7808703e7327",
+              "leftValue": "={{ $json.isDocument }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "498f72de-829c-4f00-9079-0fefcca58428",
+              "leftValue": "={{ $('Input Normalizer').item.json.webhookBody.message.media_group_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -9456,
+        2112
+      ],
+      "id": "9c365f2c-bf6e-4e0e-9f65-4d8716e18faa",
+      "name": "Check Has Media Group"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_media_group_files }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "is_reply": "={{ $json.isReply }}",
+            "chat_id": "={{ $json.visual_chat_id }}",
+            "message_thread_id": "={{ $json.message_thread_id }}",
+            "message_id": "={{ $json.messageId }}",
+            "media_group_id": "={{ $('Telegram Trigger2').first().json.message.media_group_id }}",
+            "file_id": "={{ $json.document.file_id }}",
+            "file_name": "={{ $json.document.file_name }}",
+            "mime_type": "={{ $json.document.mime_type }}",
+            "reply_to_user_name": "={{ $json.replyToUserName }}",
+            "caption": "={{ $('Request processing telegram').first().json.chatInput }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "media_group_id",
+              "displayName": "media_group_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_thread_id",
+              "displayName": "message_thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "file_id",
+              "displayName": "file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mime_type",
+              "displayName": "mime_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reply_to_user_name",
+              "displayName": "reply_to_user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "is_reply",
+              "displayName": "is_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -9136,
+        2000
+      ],
+      "id": "7697e815-fa22-44e3-ac8f-0c1744b23051",
+      "name": "Insert Into Media Buffer"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -8992,
+        2000
+      ],
+      "id": "0969ca55-6679-4655-8cb3-f3416568bf98",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_media_group_files }}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "media_group_id",
+              "keyValue": "={{ $('Telegram Trigger2').first().json.message.media_group_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -8832,
+        2000
+      ],
+      "id": "a9ae9620-4b04-4ac0-bdf9-b13e4bb59670",
+      "name": "Get Group Files"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $input.all().map(i => i.json);\nconst myMessageId = $('Request processing telegram').first().json.messageId;\nconst minMessageId = Math.min(...allRows.map(r => r.message_id));\n\nreturn { isFirst: myMessageId === minMessageId, allRows };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -8592,
+        2000
+      ],
+      "id": "298aea60-b55e-4546-bf72-7a0f77bbd8ea",
+      "name": "Am I First?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "57da3565-01bb-4e0d-9d48-b0b39c616343",
+              "leftValue": "={{ $json.isFirst }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -8320,
+        2000
+      ],
+      "id": "d205abba-589b-42ea-81be-5236a464e2a1",
+      "name": "Is First?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $('Is First?').first().json.allRows;\nconst originalData = $('Request processing telegram').first().json;\n\nconst mentionRow = allRows.find(row => row.caption && row.caption.trim() !== '');\n\nconst documents = allRows.map(row => ({\n  file_name: row.file_name,\n  mime_type: row.mime_type,\n  file_id: row.file_id,\n  file_size: null\n}));\n\nreturn {\n  ...originalData,\n  chatInput: mentionRow ? mentionRow.caption : originalData.chatInput,\n  messageText: mentionRow ? mentionRow.caption : originalData.messageText,\n  documents: documents,\n  document: null\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -7824,
+        1984
+      ],
+      "id": "b066c55e-afbf-4aae-9c90-8d744ee635d3",
+      "name": "Build Documents Array"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_media_group_files }}",
+          "mode": "id"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "media_group_id",
+              "keyValue": "={{ $('Telegram Trigger2').first().json.message.media_group_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -8080,
+        1984
+      ],
+      "id": "18be3f21-bfe9-49ed-92a0-3c108301cfcb",
+      "name": "Get Group Files1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "stop_agent_session"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -6656,
+        6832
+      ],
+      "id": "6fe98383-b4d9-43ec-95f4-853f45cbc6e1",
+      "name": "stop session"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_document_recognition }}",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $binary }}",
+            "file_data": "={{ $json.file_data }}",
+            "chat_id": "={{ Number($('Request processing telegram').first().json.technical_chat_id) }}",
+            "message_id": "={{ $('Request processing telegram').first().json.messageId }}",
+            "session_id": "={{ $('Request processing telegram').first().json.session_id }}",
+            "file_index": "={{ $('Insert row').first().file_index }} ",
+            "group_id": "={{ $('Insert row').first().group_id }} "
+          },
+          "matchingColumns": [
+            "data"
+          ],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "file_data",
+              "displayName": "file_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "group_id",
+              "displayName": "group_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "file_index",
+              "displayName": "file_index",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -2160,
+        1040
+      ],
+      "id": "00b2c644-1025-40d0-8018-20ee31925ba2",
+      "name": "parse document",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_the_planner_agent }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_the_planner_agent%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        2016
+      ],
+      "id": "e77d2ce8-c5b3-484d-9c23-f4a1e903614a",
+      "name": "the planner agent"
+    },
+    {
+      "parameters": {
+        "url": "={{ $vars.supabase_url }}/rest/v1/created_objects?object_data->>object_reference=eq.{{ $json.object_reference }}&select=object_data",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6288,
+        3504
+      ],
+      "id": "9516bc56-8fff-491c-aaf5-f7c13cc1c87a",
+      "name": "Check Object in Supabase",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Handle Send to GOK Callback').first().json;\nif (input.skip) return [{ json: {} }];\n\nconst response = $input.first().json;\nconst statusCode = response.statusCode || response.status;\nconst supabaseData = response.body || [];\n\nlet objectType = input.object_type_from_callback;\nlet metadataType = null;\n\nif (statusCode < 400 && supabaseData?.length > 0 && supabaseData[0].object_data) {\n  const objectData = supabaseData[0].object_data;\n  if (!objectType) objectType = objectData.object_type;\n  if (objectData.object_link) {\n    const linkMatch = objectData.object_link.match(/Документ\\.([^?&]+)/);\n    if (linkMatch?.[1]) metadataType = linkMatch[1];\n  }\n}\n\nreturn [{\n  json: {\n    needsRefresh: true,\n    is_refresh: true,\n    ...input,\n    object_type: objectType,\n    metadata_type: metadataType,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6064,
+        3504
+      ],
+      "id": "2cf29700-af97-4538-b139-c27a0b4ef70a",
+      "name": "Process Refresh Result"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ebedb975-c24f-40f6-8e6e-6296c7a2fdc4",
+              "leftValue": "={{ $json.is_refresh }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6672,
+        3664
+      ],
+      "id": "20accc17-b6dd-40bb-8f71-7940d3c4edd4",
+      "name": "Is Refresh"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "118da443-4569-43d9-afc6-86666b70b5a2",
+              "leftValue": "={{ $json.is_send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6480,
+        3728
+      ],
+      "id": "48e42ecd-9de3-40f3-b72c-9bec8d8728d4",
+      "name": "Is Send"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ledgerUrl.replace('/Neuro', '') }}/Bots/SendMessageViaAddressing",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $vars.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  query: {\n    organization_inn: $json.organization_inn,\n    chat_id: $json.visual_chat_id,\n    from_id: $json.from_id,\n    message_id: $json.message_id,\n    document: { file_id: $json.file_id, file_name: $json.file_name }\n  }\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6288,
+        3712
+      ],
+      "id": "c40d617c-fad7-489a-a748-628ac6d97b14",
+      "name": "Send to GOK"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Handle Send to GOK Callback').first().json;\nconst response = $input.first().json;\n\nconst gokResponse = response.body !== undefined ? response.body : response;\n\nconst success = gokResponse?.success === true;\nconst newButtonText = success ? '✅ Документ отправлен в ГОК' : '⚠️ Произошла ошибка при отправке документа';\nconst responseMessage = success\n  ? '✅ Документ успешно отправлен в ГОК'\n  : '⚠️ Ошибка: ' + (gokResponse?.message || 'Неизвестная ошибка');\n\nreturn [{\n  json: {\n    success,\n    action: success ? 'send_to_gok' : 'send_to_gok_failed',\n    ticket_id: input.ticket_id,\n    telegram_edit: {\n      visual_chat_id: input.visual_chat_id,\n      message_id: input.message_id,\n      new_button_text: newButtonText,\n      bot_token: input.botToken,\n      ApiUrl: input.telegramApiUrl,\n      callback_data: input.organization_inn,\n    },\n    telegram_callback: {\n      callback_query_id: input.callback_query_id,\n      text: responseMessage,\n      show_alert: !success,\n    },\n    gok_response: gokResponse,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6000,
+        3712
+      ],
+      "id": "0a101b0b-fda5-4e1e-b6cc-27b54846455b",
+      "name": "Process Send Result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Handle Send to GOK Callback').first().json;\nreturn [{\n  json: {\n    success: false,\n    reason: 'Document already processed',\n    current_status: input.original_button_text,\n    ticket_id: input.ticket_id,\n    telegram_callback: {\n      callback_query_id: input.callback_query_id,\n      text: 'Документ уже обработан',\n      show_alert: false,\n    },\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6288,
+        3888
+      ],
+      "id": "6a0d8b96-aece-46ed-b0d4-d5213ff77aa0",
+      "name": "Already Processed"
+    },
+    {
+      "parameters": {
+        "jsCode": "const normalizedData = $('Input Normalizer').first().json;\nconst requestData = $('Request processing telegram').first().json;\n\nconst body = normalizedData.webhookBody;\nconst callbackQuery = body.callback_query;\nconst callbackData = callbackQuery.message.reply_markup.inline_keyboard[0][0].callback_data;\n\nlet organizationInn, telegramMessageType, messageNumber;\nif (callbackData && callbackData.includes('|')) {\n  const parts = callbackData.split('|');\n  organizationInn = parts[0];\n  telegramMessageType = parts[1] || null;\n  messageNumber = parts[2] ? Number(parts[2]) : null;\n} else {\n  organizationInn = callbackData;\n  telegramMessageType = null;\n  messageNumber = null;\n}\n\nconst visual_chat_id = requestData.visual_chat_id;\nconst technical_chat_id = requestData.technical_chat_id;\n\nconst fromId = callbackQuery.from.id;\nconst messageId = callbackQuery.message.message_id;\nconst fileId = callbackQuery.message.document.file_id;\nconst fileName = callbackQuery.message.document.file_name;\nconst buttonText = callbackQuery.message.reply_markup.inline_keyboard[0][0].text;\nconst bot_token = $vars.telegram_bot_token;\nconst ledgerUrl = $vars.ledger_url;\nconst telegramApiUrl = $vars.telegramApiUrl;\n\nconst isSend = buttonText === '📤 Отправить' || buttonText === '⚠️ Произошла ошибка при отправке документа';\n\nif (!isSend) {\n  return [{\n    json: {\n      is_send: false,\n      success: false,\n      reason: 'Document already processed',\n      current_status: buttonText,\n      telegram_callback: {\n        callback_query_id: callbackQuery.id,\n        text: 'Документ уже обработан',\n        show_alert: false,\n      },\n    },\n  }];\n}\n\nconst baseUrl = ledgerUrl.replace('/Neuro', '').replace(/\\/$/, '');\n\nreturn [{\n  json: {\n    is_send: true,\n    mail_url: `${baseUrl}/Bots/SendMessageViaEmail`,\n    mail_body: {\n      query: {\n        organization_inn: organizationInn,\n        chat_id: visual_chat_id,\n        from_id: fromId,\n        message_id: messageId,\n        message_number: messageNumber,\n        document: { file_id: fileId, file_name: fileName },\n      },\n    },\n    organization_inn: organizationInn,\n    telegram_message_type: telegramMessageType,\n    message_number: messageNumber,\n    visual_chat_id,\n    message_id: messageId,\n    bot_token,\n    telegramApiUrl,\n    callback_data: callbackData,\n    callback_query_id: callbackQuery.id,\n    file_name: fileName,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6896,
+        5200
+      ],
+      "id": "737e4f6b-a45a-4f7f-bdc0-9ff44131905a",
+      "name": "Prepare Mail Send Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "100717fc-70bc-41a3-8550-c299e04c18cf",
+              "leftValue": "={{ $json.is_send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -6688,
+        5200
+      ],
+      "id": "41ff02a0-c8e9-49e1-b992-d16ec5925e3d",
+      "name": "Is Send Mail"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Handle Send to GOK Callback').first().json;\nreturn [{\n  json: {\n    success: false,\n    reason: 'Document already processed',\n    current_status: input.original_button_text,\n    ticket_id: input.ticket_id,\n    telegram_callback: {\n      callback_query_id: input.callback_query_id,\n      text: 'Документ уже обработан',\n      show_alert: false,\n    },\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6480,
+        5328
+      ],
+      "id": "5ee53934-a87a-4508-b5ce-e5bb715b1920",
+      "name": "Already Processed mail"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Prepare Mail Send Data').first().json;\nconst response = $input.first().json;\nconst gokResponse = response.body !== undefined ? response.body : response;\n\nconst success = gokResponse?.success === true;\nconst newButtonText = success ? '✅ Документ отправлен на почту' : '⚠️ Произошла ошибка при отправке документа';\nconst responseMessage = success\n  ? '✅ Документ успешно отправлен на почту'\n  : '⚠️ Ошибка: ' + (gokResponse?.message || 'Неизвестная ошибка');\n\nreturn [{\n  json: {\n    success,\n    action: success ? 'send_to_gok' : 'send_to_gok_failed',\n    telegram_edit: {\n      visual_chat_id: input.visual_chat_id,\n      message_id: input.message_id,\n      new_button_text: newButtonText,\n      bot_token: input.bot_token,\n      ApiUrl: input.telegramApiUrl,\n      callback_data: input.callback_data,\n    },\n    telegram_callback: {\n      callback_query_id: input.callback_query_id,\n      text: responseMessage,\n      show_alert: !success,\n    },\n    request_data: {\n      organization_inn: input.organization_inn,\n      telegram_message_type: input.telegram_message_type,\n      message_number: input.message_number,\n      file_name: input.file_name,\n    },\n    gok_response: gokResponse,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6304,
+        5104
+      ],
+      "id": "9cc20074-581f-45b0-9c4a-06287247e798",
+      "name": "Process Mail Send Result"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.mail_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $vars.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.mail_body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6480,
+        5104
+      ],
+      "id": "33b7df64-e5a3-425b-8601-b0c44b553455",
+      "name": "Send Mail via Ledger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst fileIndex = item.file_index !== undefined ? item.file_index : item.currentFileIndex;\nconst groupId = item.group_id;\nconst fileName = item.currentDocument?.file_name || item.fileName || 'unknown';\n\nreturn {\n  ...item,\n  file_index: fileIndex,\n  group_id: groupId,\n  recognition_file_name: fileName\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2624,
+        1040
+      ],
+      "id": "6d2ac204-56dd-40d0-93a0-f7758771df57",
+      "name": "Normalize and Insert Recognition Task"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Prepare File Data').item.json.currentDocument.file_id }}",
+        "additionalFields": {
+          "mimeType": ""
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2496,
+        1136
+      ],
+      "id": "86ca13cd-455e-42df-8367-b01621c69747",
+      "name": "Uploading an attached file GPK",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_fe485814",
+          "mode": "list",
+          "cachedResultName": "recognition_tasks",
+          "cachedResultUrl": "/projects/hZas9uTTqlNkb0Fj/datatables/DEMO_DATATABLEID_fe485814"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "group_id": "={{ $json.group_id }}",
+            "file_index": "={{ $json.file_index }}",
+            "file_name": "={{ $json.recognition_file_name }}",
+            "status": "pending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "group_id",
+              "displayName": "group_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "file_index",
+              "displayName": "file_index",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -2384,
+        1040
+      ],
+      "id": "6b7c8167-9dbe-4a93-9339-5b23d4daa7ff",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "jsCode": "const firstItem = $input.first().json;\nreturn {\n  group_id: firstItem.group_id,\n  poll_start: Date.now()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        976
+      ],
+      "id": "4b165968-899b-4aa3-9fe8-5a97c5016e96",
+      "name": "Poll Recognition Group"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1456,
+        976
+      ],
+      "id": "8116da19-dc57-4928-b2ae-76d30c062841",
+      "name": "Wait Before Poll"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_fe485814",
+          "mode": "list",
+          "cachedResultName": "recognition_tasks",
+          "cachedResultUrl": "/projects/hZas9uTTqlNkb0Fj/datatables/DEMO_DATATABLEID_fe485814"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "group_id",
+              "keyValue": "={{ $('Poll Recognition Group').first().json.group_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1264,
+        976
+      ],
+      "id": "a85de5b4-1f47-4324-b839-a352d284d8ef",
+      "name": "Get Recognition Tasks"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst pollStart = $('Poll Recognition Group').first().json.poll_start;\nconst elapsed = Date.now() - pollStart;\nconst TIMEOUT_MS = 4 * 60 * 1000; // 4 минуты с запасом\n\nconst stillPending = rows.some(r => r.status === 'pending');\nconst timedOut = elapsed > TIMEOUT_MS;\n\nreturn {\n  all_done: !stillPending || timedOut,\n  timed_out: timedOut,\n  rows\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1248,
+        1184
+      ],
+      "id": "3f01e9ab-d9a2-49e8-a3a1-ab3f780a2c0a",
+      "name": "Check Recognition Complete"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b497f929-214d-43a4-b6da-d8360f81d4dc",
+              "leftValue": "={{ $json.all_done }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1248,
+        1424
+      ],
+      "id": "b66a6476-377c-440f-adae-d13fb8870468",
+      "name": "Recognition Ready?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $json.rows.slice().sort((a, b) => a.file_index - b.file_index);\n\nconst blocks = rows.map(r => {\n  const status = r.status === 'completed' ? r.result : `[ОШИБКА РАСПОЗНАВАНИЯ: ${r.error || 'неизвестная ошибка'}]`;\n  return `=== ФАЙЛ ${r.file_index + 1} (Имя: ${r.file_name}) ===\\n${status}`;\n}).join('\\n\\n');\n\nconst anyFailed = rows.some(r => r.status === 'failed');\nconst allFailed = rows.every(r => r.status === 'failed');\n\nreturn {\n  success: !allFailed,\n  file_data: blocks,\n  partial_failure: anyFailed && !allFailed\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1248,
+        1664
+      ],
+      "id": "f562a976-dd5a-4590-9a82-5e332c8837ee",
+      "name": "Build Combined File Data"
+    }
+  ],
+  "connections": {
+    "Handle Send to GOK Callback": {
+      "main": [
+        [
+          {
+            "node": "Is Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Needs Refresh": {
+      "main": [
+        [
+          {
+            "node": "Call Tool Batch Processor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verification of sending to the GOK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification of sending to the GOK": {
+      "main": [
+        [
+          {
+            "node": "Change the button text to successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Change the text of the button to an error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message filtering": {
+      "main": [
+        [
+          {
+            "node": "Status update getting started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clearing the tag": {
+      "main": [
+        [
+          {
+            "node": "Checking for replay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for file availability": {
+      "main": [
+        [
+          {
+            "node": "Prepare Type Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare general data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request processing telegram": {
+      "main": [
+        [
+          {
+            "node": "Check Has Media Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Button filtering": {
+      "main": [
+        [
+          {
+            "node": "Message filtering",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message filtering",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Send to GOK Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Mail Send Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process the response score",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare the data for the stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Expand Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle Collapse Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare general data": {
+      "main": [
+        [
+          {
+            "node": "System Distributor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "System Distributor": {
+      "main": [
+        [
+          {
+            "node": "the planner agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for replay": {
+      "main": [
+        [
+          {
+            "node": "Find a shared session by telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare data before creation session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find a shared session by telegram message": {
+      "main": [
+        [
+          {
+            "node": "Process the received session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update unexpected error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a shared session": {
+      "main": [
+        [
+          {
+            "node": "Extracting the session id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Attributing": {
+      "main": [
+        [
+          {
+            "node": "Preparation of preliminary telegram data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification of sending to mail": {
+      "main": [
+        [
+          {
+            "node": "Change the button text to successful",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Change the text of the button to an error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the response score": {
+      "main": [
+        [
+          {
+            "node": "Getting an estimate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracting the session id": {
+      "main": [
+        [
+          {
+            "node": "Entering a tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for session availability": {
+      "main": [
+        [
+          {
+            "node": "Checking for the forwarded file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking a closed session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for the forwarded file": {
+      "main": [
+        [
+          {
+            "node": "Status update response to the file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update someone else's message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a score record": {
+      "main": [
+        [
+          {
+            "node": "Removing the rating buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for an assessment": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Create a score record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting an estimate": {
+      "main": [
+        [
+          {
+            "node": "Checking for an assessment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the received session": {
+      "main": [
+        [
+          {
+            "node": "Checking for session availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Google Drive Files": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Adding GDrive file_data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entering a tag": {
+      "main": [
+        [
+          {
+            "node": "Checking for file availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data before creation session": {
+      "main": [
+        [
+          {
+            "node": "Create a shared session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Callback Handler": {
+      "main": [
+        [
+          {
+            "node": "Reply handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply handler": {
+      "main": [
+        [
+          {
+            "node": "Request processing telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Type Separator": {
+      "main": [
+        [
+          {
+            "node": "Prepare Google Drive Files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update I recognize the document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Type Data": {
+      "main": [
+        [
+          {
+            "node": "File Type Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare File Data": {
+      "main": [
+        [
+          {
+            "node": "cyclic file processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparation of preliminary telegram data": {
+      "main": [
+        [
+          {
+            "node": "Prepare general data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking a closed session": {
+      "main": [
+        [
+          {
+            "node": "Status update closed session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extracting the session id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Input Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Normalizer": {
+      "main": [
+        [
+          {
+            "node": "Type verification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bot type Identifier": {
+      "main": [
+        [
+          {
+            "node": "Uploading an attached file GOK MAX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GOK mcob_beta_bot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GPK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GOK example_accounting_bot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GOK demo_accounting",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GOK MAX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GOK example_accounting_bot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Uploading an attached file GPK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploading an attached file GOK mcob_beta_bot": {
+      "main": [
+        [
+          {
+            "node": "Adding information about the telegram file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploading an attached file GOK example_accounting_bot": {
+      "main": [
+        [
+          {
+            "node": "Adding information about the telegram file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Type verification": {
+      "main": [
+        [
+          {
+            "node": "Callback Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cyclic file processing": {
+      "main": [
+        [
+          {
+            "node": "Normalize and Insert Recognition Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bot type Identifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update getting started": {
+      "main": [
+        [
+          {
+            "node": "Clearing the tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data for the stop": {
+      "main": [
+        [
+          {
+            "node": "stop session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking session closure": {
+      "main": [
+        [
+          {
+            "node": "Prepare data for text change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data for text change": {
+      "main": [
+        [
+          {
+            "node": "Edit the cancellation message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update I recognize the document": {
+      "main": [
+        [
+          {
+            "node": "Prepare File Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle Expand Callback": {
+      "main": [
+        [
+          {
+            "node": "Get Collapse Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Collapse Data": {
+      "main": [
+        [
+          {
+            "node": "Check Record Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Full Text Body": {
+      "main": [
+        [
+          {
+            "node": "Edit Message to Full Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Message to Full Text": {
+      "main": [
+        [
+          {
+            "node": "Answer Expand Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle Collapse Callback": {
+      "main": [
+        [
+          {
+            "node": "Get Collapse Data (collapse)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Collapse Data (collapse)": {
+      "main": [
+        [
+          {
+            "node": "Check Record Exists(collaps)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Short Text Body": {
+      "main": [
+        [
+          {
+            "node": "Edit Message to Short Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Message to Short Text": {
+      "main": [
+        [
+          {
+            "node": "Answer Collapse Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Record Exists": {
+      "main": [
+        [
+          {
+            "node": "Prepare Full Text Body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer Expired Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Record Exists(collaps)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Short Text Body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer Expired Callback1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding GDrive file_data": {
+      "main": [
+        [
+          {
+            "node": "Normalize and Insert Recognition Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification of recognition success": {
+      "main": [
+        [
+          {
+            "node": "Prepare Attributing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processed file recognition error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding information about the telegram file": {
+      "main": [
+        [
+          {
+            "node": "cyclic file processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Polling Trigger": {
+      "main": [
+        [
+          {
+            "node": "Polling Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Polling Adapter": {
+      "main": [
+        [
+          {
+            "node": "Input Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger2": {
+      "main": [
+        [
+          {
+            "node": "Telegram Polling Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploading an attached file GOK MAX": {
+      "main": [
+        [
+          {
+            "node": "Adding information about the telegram file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploading an attached file GOK demo_accounting": {
+      "main": [
+        [
+          {
+            "node": "Adding information about the telegram file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Has Media Group": {
+      "main": [
+        [
+          {
+            "node": "Insert Into Media Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Button filtering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Into Media Buffer": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Group Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Group Files": {
+      "main": [
+        [
+          {
+            "node": "Am I First?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Am I First?": {
+      "main": [
+        [
+          {
+            "node": "Is First?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is First?": {
+      "main": [
+        [
+          {
+            "node": "Get Group Files1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Documents Array": {
+      "main": [
+        [
+          {
+            "node": "Button filtering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Group Files1": {
+      "main": [
+        [
+          {
+            "node": "Build Documents Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "stop session": {
+      "main": [
+        [
+          {
+            "node": "Checking session closure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse document": {
+      "main": [
+        [
+          {
+            "node": "Poll Recognition Group",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File recognition error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Object in Supabase": {
+      "main": [
+        [
+          {
+            "node": "Process Refresh Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Refresh": {
+      "main": [
+        [
+          {
+            "node": "Check Object in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Send": {
+      "main": [
+        [
+          {
+            "node": "Send to GOK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to GOK": {
+      "main": [
+        [
+          {
+            "node": "Process Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Refresh Result": {
+      "main": [
+        [
+          {
+            "node": "Check Needs Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Send Result": {
+      "main": [
+        [
+          {
+            "node": "Check Needs Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Mail Send Data": {
+      "main": [
+        [
+          {
+            "node": "Is Send Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Send Mail": {
+      "main": [
+        [
+          {
+            "node": "Send Mail via Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already Processed mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Mail Send Result": {
+      "main": [
+        [
+          {
+            "node": "Verification of sending to mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Mail via Ledger": {
+      "main": [
+        [
+          {
+            "node": "Process Mail Send Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize and Insert Recognition Task": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploading an attached file GPK": {
+      "main": [
+        [
+          {
+            "node": "Adding information about the telegram file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "parse document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Recognition Group": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Poll": {
+      "main": [
+        [
+          {
+            "node": "Get Recognition Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recognition Tasks": {
+      "main": [
+        [
+          {
+            "node": "Check Recognition Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Recognition Complete": {
+      "main": [
+        [
+          {
+            "node": "Recognition Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recognition Ready?": {
+      "main": [
+        [
+          {
+            "node": "Build Combined File Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Before Poll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Combined File Data": {
+      "main": [
+        [
+          {
+            "node": "Verification of recognition success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "27dCIH0PKUe2QO5L",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

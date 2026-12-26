@@ -1,0 +1,2095 @@
+{
+  "id": "8cfa2ca681a66e64",
+  "name": "Printing documents 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "object_array",
+              "type": "array"
+            },
+            {
+              "name": "message_text"
+            },
+            {
+              "name": "message_file"
+            },
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "organization_name"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "telegram_message_type"
+            },
+            {
+              "name": "message_number",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "message_thread_id",
+              "type": "number"
+            },
+            {
+              "name": "ledger_token"
+            },
+            {
+              "name": "ledger_agent"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -672,
+        992
+      ],
+      "id": "11c81594-7b11-4213-b84a-72dd155fbc87",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        992
+      ],
+      "id": "0bcdd08c-dd02-454d-996a-c2a094c4f0cf",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0bfbebbf-be3d-4198-a79b-12ad5066acd3",
+              "leftValue": "={{ $json.object_array }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        992
+      ],
+      "id": "d15e8b18-a6a7-431c-8835-476321077d39",
+      "name": "Empty array of objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst printedFormsArray = inputData.result.printed_forms_array;\n\nconst result = printedFormsArray.map(item => {\n  return {\n    object_guid: item.object_id,\n    type_sending: 'immediately',\n    print_form: item\n  };\n});\n\nreturn result.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        1152
+      ],
+      "id": "3720bbc4-4b1f-428c-b7e3-18efc70ffa4f",
+      "name": "Preparing for printing documents (There are no objects)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a4fcfeee-e5a8-4297-ac0c-3a5228cf266e",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "8a9f8ac7-91c9-46dd-8ca4-0e55013dc8fa",
+              "leftValue": "={{ $json.result.printed_forms_array }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        1168
+      ],
+      "id": "86defc68-bc21-4166-868b-b17baf57a7b9",
+      "name": "Checking for records print"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst printForms = $input.first().json.result.printed_forms_array;\n\n// Собираем map: object_id -> массив печатных форм\nconst printFormsMap = {};\nif (printForms && Array.isArray(printForms)) {\n  printForms.forEach(item => {\n    if (!printFormsMap[item.object_id]) {\n      printFormsMap[item.object_id] = [];\n    }\n    printFormsMap[item.object_id].push(item);\n  });\n}\n\nconst result = prepareData.object_array\n  .filter(obj => {\n    if (!obj.object_title || !obj.object_title.startsWith(\"Документ.\")) return false;\n    if (obj.object_data && obj.object_data[0] && obj.object_data[0].ПометкаУдаления) {\n      if (obj.object_data[0].ПометкаУдаления.value === true) return false;\n    }\n    return true;\n  })\n  .map(obj => {\n    // Теперь это массив (или undefined)\n    const printFormsList = printFormsMap[obj.object_guid] || null;\n\n    let isPosted = false;\n    if (obj.object_data && obj.object_data[0] && obj.object_data[0].Проведен) {\n      isPosted = obj.object_data[0].Проведен.value === true;\n    }\n\n    return {\n      object_guid: obj.object_guid,\n      object_type: obj.object_type,\n      object_title: obj.object_title,\n      object_link_1c: obj.object_link_1c,\n      type_sending: printFormsList ? 'immediately' : 'first_get',\n      print_forms: printFormsList, // теперь массив всех форм для документа\n      is_posted: isPosted\n    };\n  });\n\nconst objectsArray = result.map(obj => ({\n  object_name: obj.object_title,\n  operation_type: \"print\"\n}));\n\nreturn {\n  objects: result,\n  objects_array: objectsArray\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        64
+      ],
+      "id": "91eaea09-4e43-4550-9c4e-b53653e38057",
+      "name": "Preparing for printing documents (There are objects)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "=get_required_fields",
+            "parameters": "={{\n  {\n    multiple_receipt: true,\n    objects_array: $json.objects_array\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        64
+      ],
+      "id": "a05e2f01-7ff3-468d-b44e-60c349a66945",
+      "name": "Obtaining the required banking details for the print"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "60fa0d43-d0f2-4c57-85ae-cf09debdc31f",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        288
+      ],
+      "id": "ae7c3793-bda2-40b5-8789-6c7dbff499db",
+      "name": "Operation success check"
+    },
+    {
+      "parameters": {
+        "jsCode": "const objectData = $('Preparing for printing documents (There are objects)').first().json; \nconst inputData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\n\n// Создаем маппинг fields_structure по object_name\nconst fieldsStructureMap = {};\ninputData.result.data.forEach(item => {\n  fieldsStructureMap[item.object_name] = item.fields_structure;\n});\n\n// Формируем user_prompt для всех объектов\nlet user_prompt = `ИСХОДНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ: \"${prepareData.message_text}\"\\n\\n`;\n\nuser_prompt += `СОЗДАННЫЕ ДОКУМЕНТЫ:\\n\\n`;\n\nobjectData.objects.forEach((obj, index) => {\n  const fieldsStructure = fieldsStructureMap[obj.object_title] || 'Требования не найдены';\n  \n  user_prompt += `=== ДОКУМЕНТ ${index + 1} ===\\n`;\n  user_prompt += `Тип: ${obj.object_title}\\n`;\n  user_prompt += `GUID: ${obj.object_guid}\\n`;\n  user_prompt += `Проведен: ${obj.is_posted ? 'Да' : 'Нет'}\\n`;\n  user_prompt += `Статус печатной формы: ${obj.type_sending === 'first_get' ? 'Печатную форму ещё не получали (first_get) - нужно извлечь дополнительные поля' : 'Печатная форма уже есть (immediately) - дополнительные поля НЕ нужны'}\\n`;\n  user_prompt += `Ссылка: ${obj.object_link_1c}\\n\\n`;\n  user_prompt += `ТРЕБОВАНИЯ ДЛЯ ПЕЧАТИ ЭТОГО ДОКУМЕНТА:\\n${fieldsStructure}\\n\\n`;\n});\n\nuser_prompt += `Твоя задача: для каждого документа определить, нужно ли печатать печатную форму и какие дополнительные поля требуются.\\n\\n`;\nuser_prompt += `ВАЖНО: Дополнительные поля (additional_fields) извлекай ТОЛЬКО если статус \"first_get\". Если статус \"immediately\" - оставь additional_fields пустым объектом.\\n\\n`;\nuser_prompt += `Верни результат в формате JSON.`;\n\nreturn {\n  user_prompt\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        272
+      ],
+      "id": "72b00651-5aa9-46a5-8b11-781829a031fe",
+      "name": "Preparing data for the print detection agent",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "d5853e4c-0cfc-4bb4-9cf2-20d6213410f6",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = true;\nconst summary = 'Нет печатных форм к отправке.';\n\nreturn {\n  success,\n  summary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        1440
+      ],
+      "id": "71b0ab28-cca6-4082-8f4f-cfe07b3c70f7",
+      "name": "Return of the result there are no printed forms"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = true;\nconst summary = 'Возникла ошибка при отправке печатных форм!';\n\nreturn {\n  success,\n  summary\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        528
+      ],
+      "id": "f2ea87ad-176a-4f2f-8586-10128ffae0ec",
+      "name": "Error returning the result"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_prompt }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ты - агент определения необходимости печати документов 1С. Твоя задача - определить, нужно ли печатать печатную форму для каждого документа.\n\nПРАВИЛА ОПРЕДЕЛЕНИЯ:\n\n1. ПО УМОЛЧАНИЮ can_print = true\n   - Если пользователь ничего не сказал про печать - печатаем\n   - Если пользователь просил создать документ - печатаем\n\n2. can_print = false ТОЛЬКО если:\n   - Пользователь ЯВНО сказал НЕ печатать (\"не печатай\", \"без печати\" и т.д.)\n   - ИЛИ по ТРЕБОВАНИЯМ ДЛЯ ПЕЧАТИ документ не может быть напечатан (например, требуется проведение, а документ не проведен)\n\n3. Определяй дополнительные поля (additional_fields):\n   - Если статус \"first_get\" (печатную форму ещё не получали) - извлекай дополнительные поля из запроса пользователя согласно ТРЕБОВАНИЯМ ДЛЯ ПЕЧАТИ\n   - Если статус \"immediately\" (печатная форма уже есть) - оставь additional_fields пустым объектом {}\n   - В additional_fields добавляй только те поля, которые указаны в ТРЕБОВАНИЯХ ДЛЯ ПЕЧАТИ (кроме Ссылки)\n\n4. Если пользователь запрашивает НЕСКОЛЬКО печатных форм из одного документа:\n   - Добавляй этот документ в results НЕСКОЛЬКО РАЗ — по одной записи на каждую форму\n   - Каждая запись содержит один и тот же object_guid, но разные additional_fields\n   - Например, если просят УПД и ТТН из одной реализации — будет две отдельные записи\n\n5. МАППИНГ ПЕЧАТНЫХ ФОРМ (поле form в additional_fields):\n   - «УПД», «универсальный передаточный документ» → {\"form\": \"УПД\"}\n   - «ТТН» → {\"form\": \"ТТН\"}\n   - «накладная», «Торг-12», «Торг12» → {\"form\": \"Торг12\"}\n   - «М15», «М-15» → {\"form\": \"М15\"}\n   - «акт» (если НЕ «акт сверки») → {\"form\": \"Акт\"}\n\n6. КРИТИЧНО для Документ.РеализацияТоваровУслуг:\n   - Без form в additional_fields 1С печатает АКТ по умолчанию.\n   - Если в исходном запросе есть «УПД» — additional_fields ОБЯЗАН содержать {\"form\": \"УПД\"}.\n   - Не полагайся на дефолт — всегда явно указывай form по запросу пользователя.\n\nВАЖНО:\n- Проверяй КАЖДЫЙ документ отдельно\n- По умолчанию всегда can_print = true\n- Ответ СТРОГО в формате JSON без markdown"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        512,
+        272
+      ],
+      "id": "4b14c45e-6878-4d3c-bf09-07ff5ad609ea",
+      "name": "The agent for determining the need for printing",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        480
+      ],
+      "id": "a4f3d09d-33c1-4010-8ddb-9954f3269313",
+      "name": "Anthropic Chat Model"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 160,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        464,
+        400
+      ],
+      "id": "8b99752c-0209-4328-a3d7-7ae7a81799f8",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"results\": {\n      \"type\": \"array\",\n      \"description\": \"Результаты для каждого документа\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"object_guid\": {\n            \"type\": \"string\",\n            \"description\": \"GUID документа\"\n          },\n          \"can_print\": {\n            \"type\": \"boolean\",\n            \"description\": \"Нужно ли печатать печатную форму (true/false)\"\n          },\n          \"additional_fields\": {\n            \"type\": \"object\",\n            \"description\": \"Дополнительные поля для печати (кроме Ссылки).\"\n          }\n        },\n        \"required\": [\"object_guid\", \"can_print\"]\n      }\n    }\n  },\n  \"required\": [\"results\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        480
+      ],
+      "id": "92064af6-fff7-4c3c-99b8-148073de7941",
+      "name": "Print Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('The agent for determining the need for printing').first().json;\n\nreturn {\n  agent_output: inputData.output.results\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        272
+      ],
+      "id": "15d99bef-b830-4906-98ee-dfb1504a2b2c",
+      "name": "Process the print agent's response",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const printData = $('Preparing for printing documents (There are objects)').first().json;\nconst agentData = $input.first().json;\nconst prepareData = $('Prepare Data').first().json;\nconst messageText = (prepareData.message_text || '').toLowerCase();\n\nconst FORM_PATTERNS = [\n  { re: /\\bупд\\b|универсальн[^\\s]{0,20}передаточн/, form: 'УПД' },\n  { re: /\\bттн\\b|товарно[-\\s]?транспортн/, form: 'ТТН' },\n  { re: /\\bм[-\\s]?15\\b/, form: 'М15' },\n  { re: /торг[-\\s]?12|\\bнакладн/, form: 'Торг12' },\n  { re: /\\bакт\\b(?!.*сверк)/, form: 'Акт' },\n];\n\nfunction inferFormsFromMessage(text) {\n  const forms = [];\n  for (const { re, form } of FORM_PATTERNS) {\n    if (re.test(text) && !forms.includes(form)) forms.push(form);\n  }\n  return forms;\n}\n\nconst requestedForms = inferFormsFromMessage(messageText);\n\nconst agentResultsMap = {};\n(agentData.agent_output || []).forEach((result) => {\n  if (!agentResultsMap[result.object_guid]) {\n    agentResultsMap[result.object_guid] = [];\n  }\n  agentResultsMap[result.object_guid].push(result);\n});\n\nconst result = [];\n\nprintData.objects\n  .filter((obj) => {\n    const agentResults = agentResultsMap[obj.object_guid];\n    return agentResults && agentResults.some((r) => r.can_print === true);\n  })\n  .forEach((obj) => {\n    const agentResults = agentResultsMap[obj.object_guid];\n\n    if (obj.type_sending === 'immediately') {\n      const printForms = obj.print_forms || [];\n      printForms.forEach((printForm) => {\n        result.push({\n          object_guid: obj.object_guid,\n          object_type: obj.object_type,\n          object_title: obj.object_title,\n          object_link_1c: obj.object_link_1c,\n          type_sending: obj.type_sending,\n          print_form: printForm,\n          additional_fields: {},\n        });\n      });\n      return;\n    }\n\n    const printableResults = agentResults.filter((r) => r.can_print === true);\n\n    printableResults.forEach((agentResult, idx) => {\n      const additional_fields = { ...(agentResult.additional_fields || {}) };\n\n      if (!additional_fields.form && requestedForms.length > 0) {\n        additional_fields.form = requestedForms[idx] || requestedForms[0];\n      }\n\n      result.push({\n        object_guid: obj.object_guid,\n        object_type: obj.object_type,\n        object_title: obj.object_title,\n        object_link_1c: obj.object_link_1c,\n        type_sending: obj.type_sending,\n        print_form: null,\n        additional_fields,\n      });\n    });\n\n    if (\n      printableResults.length === 1 &&\n      !printableResults[0].additional_fields?.form &&\n      requestedForms.length > 1\n    ) {\n      result.pop();\n      requestedForms.forEach((form) => {\n        result.push({\n          object_guid: obj.object_guid,\n          object_type: obj.object_type,\n          object_title: obj.object_title,\n          object_link_1c: obj.object_link_1c,\n          type_sending: obj.type_sending,\n          print_form: null,\n          additional_fields: { form },\n        });\n      });\n    }\n  });\n\nreturn result.map((item) => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        512
+      ],
+      "id": "2a850c43-90b7-4228-947a-4897af43da1a",
+      "name": "Prepare the data for printing",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b855e279-fc83-4e50-9216-d44ec797cb7e",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        736
+      ],
+      "id": "fd3d716d-f7e1-4900-a6dd-6c2a2bb6999b",
+      "name": "Checking the availability of printed forms"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\n\nreturn {\n  print_array: inputData.map(item => item.json)\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        1120
+      ],
+      "id": "6a9235e6-bb58-41ac-82ac-ee74e44ac1b6",
+      "name": "Print Queue Processing"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Prepare Data').first().json.visual_chat_id }}",
+        "binaryData": true,
+        "binaryPropertyName": "file",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📤 Отправить",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Prepare Data').first().json.organization_inn }}|{{ $('Prepare Data').first().json.telegram_message_type }}|{{ $('Prepare Data').first().json.message_number }}|send"
+                    }
+                  },
+                  {
+                    "text": "🔄 Обновить",
+                    "additionalFields": {
+                      "callback_data": "=refresh|{{ $json.object_reference || '' }}|{{ $json.object_type_short || '' }}|{{ $json.form_short || '' }}|{{ $json.file_index || 0 }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $json.caption }}\n\n{{ $('Prepare Data').first().json.ticket_id }}",
+          "fileName": "={{ $json.filename }}",
+          "message_thread_id": "={{ $('Prepare Data').first().json.message_thread_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3376,
+        1552
+      ],
+      "id": "82da289a-68de-4250-9c25-846398452d5a",
+      "name": "Sending a document in telegram",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ce5ba2dbc3cbd46f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ce5ba2dbc3cbd46f",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $('Prepare Data').first().json.ledger_url }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledger_token}}",
+            "ledger_agent": "={{ $('Prepare Data').first().json.ledger_agent}}",
+            "operation_type": "add_message_neuro_technical",
+            "parameters": "={{ \n  { \n    \"query\": {\n      \"chat_id\": $json.result.chat.id,\n      \"message_id\": $json.result.message_id,\n      \"from\": {\n        \"id\": $json.result.from.id,\n        \"is_bot\": $json.result.from.is_bot,\n        \"first_name\": $json.result.from.first_name,\n        \"username\": $json.result.from.username\n      },\n      \"document\": {\n        \"file_name\": $json.result.document.file_name,\n        \"mime_type\": $json.result.document.mime_type,\n        \"file_id\": $json.result.document.file_id,\n      },\n      \"date\": $json.result.date,\n      \"text\": $json.result.caption\n    }\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3568,
+        1392
+      ],
+      "id": "e88bfecb-fc01-4341-a88f-2de533b2047b",
+      "name": "Add Message Neuro Technical"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        1328
+      ],
+      "id": "a0925c28-9fa3-475b-995e-83dfb0ea320d",
+      "name": "The input data of the printed forms cycle",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_object_info_by_guid",
+            "parameters": "={{ ({ guid: $json.object_data.object_guid }) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2912,
+        1312
+      ],
+      "id": "58ca5d8e-5318-47c9-9508-e8d86250714f",
+      "name": "Getting information about an object"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2864,
+        1248
+      ],
+      "id": "8bb98678-9a4b-4ffe-8726-b2afbe587759",
+      "name": "Sticky Note21"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "59e3bf3e-fbfd-4bf1-a83e-908b28d312f5",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3120,
+        1312
+      ],
+      "id": "699e986a-f0f9-4765-affd-d3e296e6a160",
+      "name": "Verifying data receipt"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst was_sent = false;\n\nreturn {\n  ...inputData,\n  was_sent\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        1872
+      ],
+      "id": "abc7adfe-ad41-4529-873c-d938cd01bd65",
+      "name": "Unsuccessful sending",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cycleData = $('Input data of the sending cycle').first().json;\nconst prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst objectInfo = inputData.result;\n\nfunction formatFileName(filename, extension) {\n  if (!filename) return `file.${extension}`;\n  const expectedExtension = `.${extension}`;\n  if (filename.toLowerCase().endsWith(expectedExtension.toLowerCase())) {\n    return filename;\n  }\n  return `${filename}${expectedExtension}`;\n}\n\nconst fileExt = cycleData.print_form.file_extension || 'pdf';\nconst baseFileName = cycleData.print_form.file_name || 'file';\nconst fullFileName = formatFileName(baseFileName, fileExt);\n\nif (!cycleData.print_form.base64_file_data) {\n  return [{\n    json: {\n      success: false,\n      error: `Данные файла ${fullFileName} не найдены`,\n      filename: fullFileName,\n    },\n  }];\n}\n\n// --- Печатная форма для кнопки «Обновить» ---\nconst additional = cycleData.additional_fields || {};\n\nfunction pickFormName() {\n  const candidates = [\n    additional.form,\n    additional.Form,\n    additional.ПечатнаяФорма,\n    additional['Печатная форма'],\n    additional.Форма,\n  ].filter((v) => v !== undefined && v !== null && String(v).trim() !== '');\n\n  if (candidates.length) return String(candidates[0]).trim();\n\n  const name = (fullFileName || '').toLowerCase();\n  if (name.includes('акт')) return 'Акт';\n  if (name.includes('упд')) return 'УПД';\n  if (name.includes('торг12') || name.includes('торг-12')) return 'Торг12';\n  if (name.includes('ттн')) return 'ТТН';\n  if (name.includes('м15')) return 'М15';\n  return null;\n}\n\nconst form = pickFormName();\nconst formToShortCode = {\n  'Акт': 'a',\n  'Торг12': 't',\n  'УПД': 'u',\n  'ТТН': 'n',\n  'М15': 'm',\n};\nconst form_short = form ? (formToShortCode[form] || '') : '';\n\nconst file_index =\n  cycleData.file_index !== undefined && cycleData.file_index !== null\n    ? cycleData.file_index\n    : typeof $runIndex === 'number'\n      ? $runIndex\n      : 0;\n\nreturn {\n  json: {\n    success: true,\n    filename: fullFileName,\n    caption: `📄 ${fullFileName}`,\n    object_reference: cycleData.print_form.object_id || null,\n    object_type: objectInfo?.object_type || null,\n    object_type_short: objectInfo?.short_code || null,\n    form,\n    form_short,\n    file_index,\n    organization_inn: prepareData.organization_inn,\n    visual_chat_id: prepareData.visual_chat_id,\n    technical_chat_id: prepareData.technical_chat_id,\n    user_id: prepareData.user_id,\n  },\n  binary: {\n    file: {\n      data: cycleData.print_form.base64_file_data,\n      fileName: fullFileName,\n      fileExtension: fileExt,\n    },\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        1296
+      ],
+      "id": "aa5017ec-7572-4eac-96f2-b8206a3a3ab6",
+      "name": "Prepare the data before sending it",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const sendingData = $('Prepare the data before sending it').first().json;\n\nconst object_id = sendingData.object_reference;\nconst file_name = sendingData.filename;\nconst was_sent = true;\n\nreturn {\n  object_id,\n  file_name,\n  was_sent\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        1664
+      ],
+      "id": "64e94524-e1f2-44e8-8c92-d000760f63df",
+      "name": "The final step (printed forms)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type_sending }}",
+                    "rightValue": "immediately",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3120d136-61d1-4963-8f02-b9f153f2f7f7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "immediately"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e1e69c58-99f0-4475-a923-c43560f28068",
+                    "leftValue": "={{ $json.type_sending }}",
+                    "rightValue": "first_get",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "first get"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        1328
+      ],
+      "id": "69094b94-8028-4c8c-a6e0-4b0124e5c205",
+      "name": "Separator for sending types"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1065578a-159b-48f6-9043-5ba8b4447347",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d8db23ad-981e-4650-8d08-b3a7ae618d7d",
+              "leftValue": "={{ $json.result.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1664,
+        1504
+      ],
+      "id": "091ec4d6-836f-4538-bd6c-9207a9c13f14",
+      "name": "Checking the document print"
+    },
+    {
+      "parameters": {
+        "jsCode": "const actionData = $('Input data of the sending cycle').first().json;\n\nconst object_id = actionData.object_id;\nconst file_name = actionData.file_name;\nconst reason = 'Произошла ошибка при обращении к supabase';\n\nreturn {\n  object_id,\n  file_name,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        1552
+      ],
+      "id": "c5a6dcf7-2c95-4d31-8a46-205613fd168d",
+      "name": "Error when accessing the supbase function",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const actionData = $('Input data of the sending cycle').first().json;\n\nconst object_id = actionData.print_form.object_id;\nconst file_name = actionData.print_form.file_name;\nconst reason = 'Произошла ошибка telegram при отправке файла!';\n\nreturn {\n  object_id,\n  file_name,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        1568
+      ],
+      "id": "556613c8-fbd4-4aa7-ae76-dc9955a9068e",
+      "name": "Telegram error when sending a file"
+    },
+    {
+      "parameters": {
+        "jsCode": "const loopData = $(\"The input data of the printed forms cycle\").first().json;\n\nconst print_form = {};\nconst object_data = {\n  object_guid: loopData.object_guid,\n  object_type: loopData.object_type,\n  object_title: loopData.object_title,\n  object_link_1c: loopData.object_link_1c,\n};\n\nreturn {\n  print_form,\n  object_data\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        1728
+      ],
+      "id": "95ed7445-5e44-4669-bac9-02fc78e13cb5",
+      "name": "Error receiving the printed form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst cycleData = $(\"The input data of the printed forms cycle\").first().json;\nconst prepareData = $(\"Prepare Data\").first().json;\n\nconst executionResult = inputData.result.data.result_execution_queue[0];\nconst files = executionResult.data.files ?? [];\n\nreturn files.map((fileData) => ({\n  object_id: cycleData.object_guid,\n  file_name: fileData.filename,\n  file_extension: fileData.fileext,\n  base64_file_data: fileData.filedata,\n  session_id: prepareData.session_id,\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        1488
+      ],
+      "id": "a273c052-7a44-4091-bf85-97d1c94936c1",
+      "name": "Prepare the data before the general logic",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        1440
+      ],
+      "id": "3c2ac516-4ec5-41c7-9bb6-c83f8485fea4",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ce5ba2dbc3cbd46f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ce5ba2dbc3cbd46f",
+          "cachedResultName": "NeuroAccountant — Common functions (ledger) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ledger_url": "={{ $('Prepare Data').first().json.ledger_url }}",
+            "ledger_token": "={{ $('Prepare Data').first().json.ledger_token }}",
+            "ledger_agent": "={{ $('Prepare Data').first().json.ledger_agent }}",
+            "parameters": "={{\n  {\n    object_title: $json.object_title,\n    object_type: $json.object_type,\n    object_guid: $json.object_guid,\n    additional_fields: $json.additional_fields,\n    user_id: $('Prepare Data').first().json.user_id,\n    chat_id: $('Prepare Data').first().json.technical_chat_id,\n    organization_inn: $('Prepare Data').first().json.organization_inn,\n  }\n}}",
+            "operation_type": "print_document"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1456,
+        1504
+      ],
+      "id": "17b2bd70-8f8b-4aa9-a8cd-274028caa5af",
+      "name": "Print document"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst printArray = inputData.print_array;\n\n// Считаем статистику\nconst total = printArray.length;\nconst sentSuccess = printArray.filter(item => item.was_sent === true).length;\nconst sentFailed = printArray.filter(item => item.was_sent === false).length;\n\n// Формируем текст саммари\nlet summaryText = `📊 Статистика отправки печатных форм:\\n`;\nsummaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n`;\nsummaryText += `📦 Всего: ${total}\\n`;\nsummaryText += `✅ Успешно отправлено: ${sentSuccess}\\n`;\nsummaryText += `❌ Не отправлено: ${sentFailed}\\n`;\n\nif (sentFailed > 0) {\n  summaryText += `\\n❌ Ошибки:\\n`;\n  const failedList = printArray.filter(item => item.was_sent === false);\n  failedList.forEach((fail, idx) => {\n    summaryText += `${idx + 1}. Объект: ${fail.object_id}\\n`;\n    summaryText += `   Причина: ${fail.reason || 'Неизвестная ошибка'}\\n`;\n  });\n}\n\nif (sentSuccess > 0) {\n  summaryText += `\\n✅ Успешно отправлены:\\n`;\n  const successList = printArray.filter(item => item.was_sent === true);\n  successList.forEach((id, idx) => {\n    summaryText += `${idx + 1}. ${id.object_id}\\n`;\n  });\n}\n\nreturn {\n  success: true,\n  print_array: printArray,\n  summary: summaryText\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        1120
+      ],
+      "id": "c9a5f59c-b7fb-46d3-b222-8a50efbdd4a0",
+      "name": "Generating a successful response"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dace10f5-49bb-4557-a335-c43bd5bbedd6",
+      "name": "Sticky Note26"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_queue_printed_forms",
+            "parameters": "={{\n  {\n    pop: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        64
+      ],
+      "id": "3261ad93-c725-455c-95c7-763e5c4b6a57",
+      "name": "Get printed forms (There are objects)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        1104
+      ],
+      "id": "3364ca9d-03ee-4641-bfa0-7afb574268ed",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabase_url }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_queue_printed_forms",
+            "parameters": "={{\n  {\n    pop: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        1168
+      ],
+      "id": "e91de94d-0b20-4743-890c-0dc5cfe1f2d2",
+      "name": "Get printed forms (There are no objects)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\nconst loopData = $(\"The input data of the printed forms cycle\").first().json;\n\nconst object_data = {\n  object_guid: loopData.object_guid,\n  object_type: loopData.object_type,\n  object_title: loopData.object_title,\n  object_link_1c: loopData.object_link_1c,\n};\n\nreturn inputData.map((item) => {\n  const raw = item.json ?? {};\n  const data = \"print_form\" in raw ? (raw.print_form ?? {}) : raw;\n\n  const isEmpty =\n    typeof data !== \"object\" || data === null || Object.keys(data).length === 0;\n\n  return {\n    print_form: isEmpty ? {} : data,\n    object_data,\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        1312
+      ],
+      "id": "ee2c7314-0abd-4a9f-aabe-9dc23b189583",
+      "name": "prepare the data for the cycle",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        1328
+      ],
+      "id": "5d2ef5e8-e0bf-41f0-8404-608416a0298d",
+      "name": "Sticky Note23"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3328,
+        1488
+      ],
+      "id": "9bfbb51e-859d-45e9-b4e8-a2805820491a",
+      "name": "Sticky Note24"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        1120
+      ],
+      "id": "84619c93-5c2d-4266-8446-77d212d67040",
+      "name": "Process the result"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "73b8b01e-1190-44f9-bcb0-6c8a8e5f9c82",
+              "leftValue": "={{ $json.print_form }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2528,
+        1328
+      ],
+      "id": "6890a0fc-60e3-4fba-80db-d787bf7382f1",
+      "name": "Checking an empty printing form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst object_id = inputData.object_data.object_guid;\nconst file_name = '';\nconst reason = 'Возникла ошибка при формировании печатной формы или она вернулась пустой, отправка пользователю не выполнялась!';\n\nreturn {\n  object_id,\n  file_name,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3472,
+        1872
+      ],
+      "id": "63c416e2-4cf2-4483-b134-a44eb5aa8bb6",
+      "name": "The answer is an empty form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all();\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        1136
+      ],
+      "id": "6f9e995d-be85-4926-bf78-53c313b77837",
+      "name": "Data processing of the preparation cycle"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        848,
+        1152
+      ],
+      "id": "2839c3ef-0e43-490e-9474-3162b07ea920",
+      "name": "Data preparation cycle for sending"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2304,
+        1136
+      ],
+      "id": "84aa838d-3fa4-4160-9689-fcd5dd3174de",
+      "name": "The cycle of sending printed forms"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst batchIndex = typeof $runIndex === 'number' ? $runIndex : 0;\n\nreturn {\n  ...inputData,\n  file_index: batchIndex,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        1312
+      ],
+      "id": "1d92df59-2325-4654-b7ae-4da5ad3e6834",
+      "name": "Input data of the sending cycle",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        816,
+        272
+      ],
+      "id": "c6157435-298a-4001-a7a1-913f73f8d469",
+      "name": "Save Execution"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "execution_id": "={{ $('Save Execution').first().json.execution_id }}",
+            "category": "printing_documents",
+            "quantity_input_tokens": "=0",
+            "quantity_output_tokens": "=0"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        272
+      ],
+      "id": "eff37aa7-c242-4b12-b1d2-75bce2e3da5a",
+      "name": "save used tokens"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Empty array of objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empty array of objects": {
+      "main": [
+        [
+          {
+            "node": "Get printed forms (There are objects)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get printed forms (There are no objects)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for records print": {
+      "main": [
+        [
+          {
+            "node": "Preparing for printing documents (There are no objects)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return of the result there are no printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtaining the required banking details for the print": {
+      "main": [
+        [
+          {
+            "node": "Operation success check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Operation success check": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for the print detection agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error returning the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing for printing documents (There are objects)": {
+      "main": [
+        [
+          {
+            "node": "Obtaining the required banking details for the print",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The agent for determining the need for printing": {
+      "main": [
+        [
+          {
+            "node": "Save Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The agent for determining the need for printing",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Print Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "The agent for determining the need for printing",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the print agent's response": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data for printing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data for printing": {
+      "main": [
+        [
+          {
+            "node": "Checking the availability of printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for the print detection agent": {
+      "main": [
+        [
+          {
+            "node": "The agent for determining the need for printing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sending a document in telegram": {
+      "main": [
+        [
+          {
+            "node": "Add Message Neuro Technical",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram error when sending a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Message Neuro Technical": {
+      "main": [
+        [
+          {
+            "node": "The final step (printed forms)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The input data of the printed forms cycle": {
+      "main": [
+        [
+          {
+            "node": "Separator for sending types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting information about an object": {
+      "main": [
+        [
+          {
+            "node": "Verifying data receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifying data receipt": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data before sending it",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error when accessing the supbase function",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unsuccessful sending": {
+      "main": [
+        [
+          {
+            "node": "The cycle of sending printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data before sending it": {
+      "main": [
+        [
+          {
+            "node": "Sending a document in telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The final step (printed forms)": {
+      "main": [
+        [
+          {
+            "node": "The cycle of sending printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separator for sending types": {
+      "main": [
+        [
+          {
+            "node": "prepare the data for the cycle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Print document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the document print": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data before the general logic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error receiving the printed form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error when accessing the supbase function": {
+      "main": [
+        [
+          {
+            "node": "Unsuccessful sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram error when sending a file": {
+      "main": [
+        [
+          {
+            "node": "Unsuccessful sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error receiving the printed form": {
+      "main": [
+        [
+          {
+            "node": "Data preparation cycle for sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data before the general logic": {
+      "main": [
+        [
+          {
+            "node": "prepare the data for the cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing for printing documents (There are no objects)": {
+      "main": [
+        [
+          {
+            "node": "Data preparation cycle for sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the availability of printed forms": {
+      "main": [
+        [
+          {
+            "node": "Data preparation cycle for sending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return of the result there are no printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Print document": {
+      "main": [
+        [
+          {
+            "node": "Checking the document print",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Print Queue Processing": {
+      "main": [
+        [
+          {
+            "node": "Generating a successful response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get printed forms (There are objects)": {
+      "main": [
+        [
+          {
+            "node": "Preparing for printing documents (There are objects)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get printed forms (There are no objects)": {
+      "main": [
+        [
+          {
+            "node": "Checking for records print",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare the data for the cycle": {
+      "main": [
+        [
+          {
+            "node": "Data preparation cycle for sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the result": {
+      "main": [
+        [
+          {
+            "node": "Print Queue Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking an empty printing form": {
+      "main": [
+        [
+          {
+            "node": "Input data of the sending cycle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The answer is an empty form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The answer is an empty form": {
+      "main": [
+        [
+          {
+            "node": "Unsuccessful sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data processing of the preparation cycle": {
+      "main": [
+        [
+          {
+            "node": "The cycle of sending printed forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data preparation cycle for sending": {
+      "main": [
+        [
+          {
+            "node": "Data processing of the preparation cycle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The input data of the printed forms cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The cycle of sending printed forms": {
+      "main": [
+        [
+          {
+            "node": "Process the result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking an empty printing form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input data of the sending cycle": {
+      "main": [
+        [
+          {
+            "node": "Getting information about an object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Execution": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Process the print agent's response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {},
+  "staticData": null
+}

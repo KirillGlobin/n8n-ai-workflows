@@ -1,0 +1,2002 @@
+{
+  "id": "c60356ab74a095ad",
+  "name": "Bundle Manager 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "ledger_url"
+            },
+            {
+              "name": "UserAgent"
+            },
+            {
+              "name": "LedgerToken"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "from_id",
+              "type": "number"
+            },
+            {
+              "name": "supabase_url"
+            },
+            {
+              "name": "message_text"
+            },
+            {
+              "name": "message_file"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -624,
+        64
+      ],
+      "id": "7a61f2b4-28ac-4867-8577-a3442fdf8c8b",
+      "name": "From Orchestrator"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "created_objects",
+        "limit": 10,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        32,
+        304
+      ],
+      "id": "608d0823-f260-403b-8117-a58d885ccf6d",
+      "name": "Get Latest Created Object",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const stepData = $('Cycle Step Data').first().json;\nconst objectTypesData = $('Process the available types').first().json;\n\nconst obj_data = stepData.object_data;\n\nconst source = stepData.source;\nconst technical_object_type = obj_data.object_type || '';\nconst guid_object = obj_data.object_reference || '';\nconst object_type = objectTypesData[technical_object_type] || '';\n\nreturn {\n  technical_object_type,\n  object_type,\n  guid_object,\n  source\n};\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        576
+      ],
+      "id": "3a672da4-404e-417b-b1ab-4c573bdcb8c1",
+      "name": "Extract Object Context"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        560
+      ],
+      "id": "459600f4-954b-42ca-a584-9bd7e27976d8",
+      "name": "Loop Over Documents"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.supabase_url }}/rest/v1/rpc/match_bundle_by_weight",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "name": "p_object_type",
+              "value": "={{ $json.object_type }}"
+            },
+            {
+              "name": "p_extracted_data",
+              "value": "={{ $json.extracted_data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "427e5ef3-1c1d-4eb8-9b16-79881fc12716",
+      "name": "Match Bundle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2176,
+        528
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.supabase_url }}/rest/v1/available_1c_objects",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        64
+      ],
+      "id": "a100a121-50ad-4b73-8c53-72bc23992a32",
+      "name": "Fetch Object Types"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e802ef8a-9b87-4bd3-97a1-003e54f62625",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        544
+      ],
+      "id": "9f26c032-ccb2-44a3-bee8-c7b89628c912",
+      "name": "Checking the response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b9b0407a-9302-490d-8e0a-b0ccb7ba9bf2",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": "={{ $json.max_possible_score }}",
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2400,
+        512
+      ],
+      "id": "975f604c-0cdf-4ebf-b180-ace36c62bd8a",
+      "name": "Checking the uniqueness of a bundle"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nlet result = {};\nitems.forEach((item) => {\n  const obj = item.json;\n  const technical_title_object = obj.technical_title_object;\n  const title_object = obj.title_object;\n  if (obj.is_active == true && technical_title_object != null && title_object != null)\n    result[technical_title_object] = title_object;\n});\n\nreturn result;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        304
+      ],
+      "id": "3f4866fd-c81b-422f-8b0a-267bd10c7ad9",
+      "name": "Process the available types"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        576
+      ],
+      "id": "c7807d1b-22f8-4dd6-b21a-a889b45b2aa9",
+      "name": "Cycle Step Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ledger_request.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ledger_request.body) }}",
+        "options": {}
+      },
+      "id": "1f5f8fb9-453e-4c4b-a9ff-3e7cd1746537",
+      "name": "Make a request in 1C",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        560
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Data').first().json.supabase_url }}/rest/v1/rpc/get_field_weights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_document_type",
+              "value": "={{ $json.object_type }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1168,
+        576
+      ],
+      "id": "a82d3a84-4984-4937-9951-88d950e444c0",
+      "name": "Get the values of the field weights",
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractData = $('Extract Object Context').first().json;\nconst prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst source = extractData.source;\n\nconst object_type = extractData.object_type;\nconst technical_object_type = extractData.technical_object_type;\nconst guid_object = extractData.guid_object;\n\nlet ledger_request = {\n  url: `${prepareData.ledger_url}/query/execute_query`,\n  headers: {\n    Token: prepareData.LedgerToken,\n    UserAgent: prepareData.UserAgent,\n    \"Content-Type\": \"application/json\"\n  },\n  body: {\n    query: {\n      queries: [\n        {\n          query_text: `ВЫБРАТЬ * ИЗ ${object_type} КАК Д ГДЕ Д.Ссылка = &Ссылка`,\n          query_parameters: [\n            {\n              name: 'Ссылка',\n              value: guid_object,\n              type: object_type.split('.')[0],\n              metadata_type: object_type.split('.')[1]\n            }\n          ] \n        }\n      ],\n      organization_inn: prepareData.organization_inn,\n      from_id: prepareData.user_id,\n      chat_id: prepareData.chat_id\n    }\n  }\n};\n\nreturn {\n  source,\n  object_type,\n  technical_object_type,\n  guid_object,\n  ledger_request,\n  field_weights: inputData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        560
+      ],
+      "id": "51445962-2bcd-431e-adb8-391fa70724ab",
+      "name": "Preparation of necessary data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nreturn {\n  session_id:       input.session_id,\n  bundle_id:        input.bundle_id        || null,\n  organization_inn: input.organization_inn || null,\n  ledger_url:       input.ledger_url       || null,\n  UserAgent:        input.UserAgent        || null,\n  LedgerToken:      input.LedgerToken      || null,\n  chat_id:          input.chat_id          || null,\n  user_id:          input.from_id          || null,\n  supabase_url:     input.supabase_url     || null,\n  message_text: input.message_text ?? '',\n  message_file: input.message_file ?? ''\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        64
+      ],
+      "id": "50fc3ba3-f7cc-40a3-9e0c-9678b420c6e5",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const necessaryData = $(\"Preparation of necessary data\").first().json;\nconst inputData = $input.first().json;\n\nlet response = {\n  success:\n    inputData.success &&\n    inputData.data.query_results[0].Успех &&\n    inputData.data.query_results[0].Данные.row_count != 0,\n  object_type: necessaryData.object_type,\n};\nif (response.success == false) return response;\n\nconst field_weights = necessaryData.field_weights || {};\n\n// МАППЕР\n// После парсинга содержит, например:\n// Set([\"Контрагент\", \"Комментарий\", \"АдресДоставки\", \"ДоговорКонтрагента\", \"Склад\"])\nconst simpleWeights = new Set();\n\n// МАППЕР\n// После парсинга содержит, например:\n//{\n//  \"Товары\": Set([\"Номенклатура\", \"Количество\", \"Цена\", \"Сумма\", \"СтавкаНДС\"]),\n//  \"Услуги\": Set([\"Номенклатура\", \"Количество\", \"Цена\"])\n//}\nconst tabularWeights = {};\n\nfor (const [key, val] of Object.entries(field_weights)) {\n  const weight = Number(val?.weight ?? 0);\n  if (weight <= 0) continue;\n\n  if (key.startsWith(\"ТабличнаяЧасть.\")) {\n    const parts = key.split(\".\");\n    const section = parts[1];\n    const field = parts[2];\n    if (!tabularWeights[section]) tabularWeights[section] = new Set();\n    tabularWeights[section].add(field);\n  } else {\n    simpleWeights.add(key);\n  }\n}\n\n//функция извлечения значения из мапперов\nconst getVal = (v) => {\n  if (v === null || v === undefined) return \"\";\n  if (typeof v === \"object\") {\n    const type = v.type || \"\";\n    const uuid = v.uuid ?? v.value ?? \"\";\n\n    // Для перечислений возвращаем только последнюю часть (после точки)\n    if (type.startsWith(\"Перечисление.\") && uuid) {\n      // Если uuid уже содержит точку (\"Перечисление.СтавкиНДС.БезНДС\")\n      if (uuid.includes(\".\")) {\n        const parts = uuid.split(\".\");\n        return parts[parts.length - 1];\n      }\n      return uuid;\n    }\n\n    return String(uuid);\n  }\n  return String(v);\n};\n\nconst row = inputData.data.query_results[0].Данные.rows[0];\n\nconst fields = [];\nfor (const [key, val] of Object.entries(row)) {\n  if (!simpleWeights.has(key)) continue;\n  if (val && typeof val === \"object\" && \"rows\" in val) continue;\n  const fv = String(getVal(val));\n  if (fv === \"\") continue;\n  fields.push({ field_name: key, field_value: fv });\n}\n\nconst tabular_sections = [];\nfor (const [sectionName, weightedFieldSet] of Object.entries(tabularWeights)) {\n  const sectionData = row[sectionName];\n  if (!sectionData || !Array.isArray(sectionData.rows)) continue;\n\n  const filteredRows = sectionData.rows.map((rowData) =>\n    Object.entries(rowData)\n      .filter(([key]) => key !== \"Ссылка\" && weightedFieldSet.has(key))\n      .map(([field_name, val]) => ({\n        field_name,\n        field_value: String(getVal(val)),\n      }))\n      .filter((f) => f.field_value !== \"\"),\n  );\n\n  if (filteredRows.some((row) => row.length > 0)) {\n    tabular_sections.push({ section_name: sectionName, rows: filteredRows });\n  }\n}\n\nconst extracted_data = { fields, tabular_sections };\nresponse.extracted_data = extracted_data;\n\nlet document_template = {\n  object_type: necessaryData.object_type,\n  object_guid: necessaryData.guid_object,\n  object_data: extracted_data,\n};\nresponse.document_template = document_template;\n\n// Подсчет общего количества чего-то непустого, нужно, чтобы проверить, идти ли дальше вообще\nconst fields_count = fields.length;\nconst tabular_rows_count = tabular_sections.reduce(\n  (total, section) => total + section.rows.length,\n  0,\n);\nconst total_count = fields_count + tabular_rows_count;\nresponse.total_count = total_count;\n\nresponse.object_guid = necessaryData.guid_object;\n\nresponse.source = necessaryData.source;\n\nreturn response;\n"
+      },
+      "id": "c0c15743-3d32-4278-9dee-8b3083bbb8ed",
+      "name": "Process request execution",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "16768b19-ecf9-4d6e-a77e-61fba70c9c5b",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "={{ $json.success }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "85dedb89-c016-4958-aeac-d8534a27ada7",
+              "leftValue": "={{ $json.total_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1968,
+        544
+      ],
+      "id": "3cd62251-15e2-4d66-a97e-05ebab7865bd",
+      "name": "Checking the number of suitable fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('From Orchestrator').first().json.supabase_url }}/rest/v1/rpc/create_bundle",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "name": "p_object_type",
+              "value": "={{ $('Process request execution').first().json.object_type }}"
+            },
+            {
+              "name": "p_document_template",
+              "value": "={{ $('Process request execution').first().json.document_template }}"
+            },
+            {
+              "name": "p_object_guid",
+              "value": "={{ $('Process request execution').first().json.object_guid }}"
+            },
+            {
+              "name": "p_user_request",
+              "value": "={{ $json.user_message }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3312,
+        400
+      ],
+      "id": "7a238e97-3705-4bf2-becf-04ce7c5cbacf",
+      "name": "Create a bundle in the database",
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractData = $('Extract Object Context').first().json;\n\nreturn {\n  bundle_created: false,\n  ...extractData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        1040
+      ],
+      "id": "dcf9ef80-1074-4b3c-81b6-3edcf923868c",
+      "name": "Negative result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractData = $('Extract Object Context').first().json;\n\nreturn {\n  bundle_created: true,\n  ...extractData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        384
+      ],
+      "id": "ac9c9561-5f04-4442-88ed-af74ca768a45",
+      "name": "Successful result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        1040
+      ],
+      "id": "55fd3f9f-1d79-429c-b44d-bacb4bda685b",
+      "name": "Data return"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Оркестратор не ждет ответ, он не обязателен, вот и твоя фича, доработай, если захочешь, на будущее)))\nconst inputData = $input.all();\n\nreturn {\n  success: true\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        336
+      ],
+      "id": "5e3e4484-7660-40df-a18f-657e8fe6b054",
+      "name": "Return the result no objects found"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Оркестратор не ждет ответ, он не обязателен, вот и твоя фича, доработай, если захочешь, на будущее)))\n// Подсказка: нужен forEach, как в Process the available types\nconst inputData = $input.all();\n\nreturn {\n  success: true\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        336
+      ],
+      "id": "814ae71c-c501-4666-8162-a570b6009aa7",
+      "name": "Return the result of processing bundles"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-d09aa3ada353",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        1504
+      ],
+      "id": "9918fee4-77a2-484c-bafe-6f5803a39221",
+      "name": "From LEDGER"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('From LEDGER').first().json.body\n\nconst object_guid = body.object_guid || null;\nconst method      = body.method || 'update';\nconst base_name   = body.base_name || null;\n\nlet данные = {};\ntry {\n  const raw = body.object_data;\n  const parsed = (typeof raw === 'string') ? JSON.parse(raw) : raw;\n  данные = parsed?.data?.Данные || parsed?.data?.данные || parsed?.Данные || {};\n} catch(e) {\n  данные = {};\n}\n\nconst { object_reference, Ссылка, ...fieldData } = данные;\nconst object_data = Object.keys(fieldData).length > 0 ? fieldData : {};\n\nif (!object_guid) throw new Error('object_guid is required');\n\nreturn { object_guid, method, base_name, object_data };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        1504
+      ],
+      "id": "22f12504-137e-480e-b80d-f7f914b173d0",
+      "name": "Prepare LEDGER Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Global Config').first().json.supabaseUrl }}/rest/v1/rpc/create_bundle",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.create_params) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2384,
+        1952
+      ],
+      "id": "766929c1-99ed-4592-9338-63e6d098bde3",
+      "name": "LEDGER Create Bundle",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return { success: true, message: 'Bundle processed successfully' };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        1472
+      ],
+      "id": "0fac2644-0dc4-4c2b-af34-e6297c444481",
+      "name": "OK Response Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Global Config').first().json.supabaseUrl }}/rest/v1/rpc/get_field_weights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_document_type",
+              "value": "={{ $('Map Object Type').first().json.object_type }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "95ba9ca2-a191-4e40-ba35-239152ad1cd5",
+      "name": "Get LEDGER Field Weights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const weightsRaw = $input.first().json;\nconst ctx = $('Map Object Type').first().json;\nconst object_type = ctx.object_type || '';\nconst session_id  = ctx.session_id || null;\nconst object_data = ctx.object_data || {};\n\n// Если объект 1С — берём uuid (GUID для справочников, код для перечислений)\n// Если примитив — берём как есть\nconst getVal = (v) => {\n  if (v === null || v === undefined) return '';\n  if (typeof v === 'object') {\n    const uuid = v.uuid ?? v.value ?? '';\n    return String(uuid);\n  }\n  return String(v);\n};\n\n// Парсим веса\nconst simpleWeights  = new Set();\nconst tabularWeights = {};\nconst weightsObj = Array.isArray(weightsRaw) ? weightsRaw[0] : weightsRaw;\n\nif (weightsObj && typeof weightsObj === 'object') {\n  for (const [key, val] of Object.entries(weightsObj)) {\n    const weight = Number((val && val.weight !== undefined) ? val.weight : val) || 0;\n    if (weight <= 0) continue;\n    if (key.startsWith('ТабличнаяЧасть.')) {\n      const parts = key.split('.');\n      if (!tabularWeights[parts[1]]) tabularWeights[parts[1]] = new Set();\n      tabularWeights[parts[1]].add(parts[2]);\n    } else {\n      simpleWeights.add(key);\n    }\n  }\n}\n\n// Простые поля шапки\nconst fields = [];\nfor (const key of simpleWeights) {\n  fields.push({ field_name: key, field_value: getVal(object_data[key]) });\n}\n\n// Табличные части\nconst tabular_sections = [];\nfor (const [sectionName, fieldSet] of Object.entries(tabularWeights)) {\n  const sectionRows = object_data[sectionName];\n  if (Array.isArray(sectionRows)) {\n    const rows = sectionRows.map(row =>\n      [...fieldSet].map(field => ({\n        field_name: field,\n        field_value: getVal(row[field])\n      }))\n    );\n    tabular_sections.push({ section_name: sectionName, rows });\n  } else {\n    tabular_sections.push({ section_name: sectionName, rows: [] });\n  }\n}\n\n// В Supabase — только непустые\nconst nonEmptyFields = fields.filter(f => f.field_value !== '');\nconst nonEmptyTabular = tabular_sections\n  .map(ts => ({\n    section_name: ts.section_name,\n    rows: ts.rows\n      .map(r => r.filter(f => f.field_value !== ''))\n      .filter(r => r.length > 0)\n  }))\n  .filter(ts => ts.rows.length > 0);\n\nreturn {\n  session_id,\n  object_type,\n  object_guid:         ctx.object_guid,\n  user_request: ctx.user_request,\n  method:              ctx.method,\n  extracted_data:      { fields: nonEmptyFields, tabular_sections: nonEmptyTabular },\n  documents_templates: [{ object_type, object_guid: ctx.object_guid, object_data: { fields: nonEmptyFields, tabular_sections: nonEmptyTabular } }],\n};"
+      },
+      "id": "59b47515-8f60-4917-b1f3-7a91d518612c",
+      "name": "Build LEDGER Match Params",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Global Config').first().json.supabaseUrl }}/rest/v1/rpc/match_bundle_by_weight",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_session_id",
+              "value": "={{ $json.session_id }}"
+            },
+            {
+              "name": "p_object_type",
+              "value": "={{ $json.object_type }}"
+            },
+            {
+              "name": "p_extracted_data",
+              "value": "={{ $json.extracted_data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f415bf45-9696-41ce-8b76-3330240f6a0d",
+      "name": "Match LEDGER Bundle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Global Config').first().json.supabaseUrl }}/rest/v1/rpc/get_context_by_object_ref",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_object_reference",
+              "value": "={{ $('Prepare LEDGER Data').first().json.object_guid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "086c1cc4-885c-4d04-bfb4-c369eecaafd6",
+      "name": "Get Object Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        1488
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Get Object Context').first().json;\nconst ledgerData = $('Prepare LEDGER Data').first().json;\nconst deleteData = $('Delete bundles by guid (for update)').first().json;\n\n// Проверка на пустой объект\nconst isEmptyObject = (obj) => {\n  return Object.keys(obj).length === 0;\n};\n\nconst user_request = isEmptyObject(deleteData) \n  ? 'Документ изменен пользователем вручную в 1С' \n  : `${deleteData.user_request} + Документ изменен пользователем вручную в 1С`;\n\nconst typeRows = $('Fetch Object Types LEDGER').all();\nconst TYPE_MAP = typeRows.reduce((acc, item) => {\n  const tech  = item.json.technical_title_object;\n  const title = item.json.title_object;\n  if (tech && title) acc[tech] = title;\n  return acc;\n}, {});\n\nconst raw_type    = ctx.object_type || '';\nconst object_type = TYPE_MAP[raw_type] || raw_type;\n\nreturn {\n  session_id:   ctx.session_id,\n  object_type,\n  record_id:    ctx.record_id,\n  object_guid:  ledgerData.object_guid,\n  user_request: user_request,\n  method:       ledgerData.method,\n  object_data:  ledgerData.object_data\n};"
+      },
+      "id": "79beec24-94a2-4963-960a-f81a99f8ebba",
+      "name": "Map Object Type",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allConfigs = $input.all();\n\nlet finalConfig = {};\n\nallConfigs.forEach(item => {\n  const configData = item.json.config_data;\n  finalConfig = { ...finalConfig, ...configData };\n});\n\nreturn { \n  ...finalConfig \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        1504
+      ],
+      "id": "1e805595-ac75-4f33-b1ce-e8a474e2281f",
+      "name": "Global Config"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "app_configs",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_active",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        1504
+      ],
+      "id": "7b09fe1a-4e9d-44f5-be1e-6cc456edae85",
+      "name": "Get All Configs",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Global Config').first().json.supabaseUrl }}/rest/v1/available_1c_objects",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "technical_title_object,title_object"
+            },
+            {
+              "name": "technical_title_object ",
+              "value": "not.is.null"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        704,
+        1488
+      ],
+      "id": "12fca0ab-3899-4cad-af36-0521fdce8933",
+      "name": "Fetch Object Types LEDGER"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b9b0407a-9302-490d-8e0a-b0ccb7ba9bf2",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": "={{ $json.max_possible_score }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2384,
+        1488
+      ],
+      "id": "ac496b66-7c6a-456c-83e4-3cc8efabdd29",
+      "name": "Checking the uniqueness of a bundle (edit)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const matchParams = $('Build LEDGER Match Params').first().json;\n\nreturn {\n  ...matchParams,\n  create_params: {\n    p_session_id:        matchParams.session_id,\n    p_object_type:       matchParams.object_type || null,\n    p_document_template: matchParams.documents_templates?.[0] || null,\n    p_object_guid: matchParams.object_guid,\n    p_user_request: matchParams.user_request\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        1728
+      ],
+      "id": "73962535-018b-4053-981b-16d6e310e6b1",
+      "name": "Prepare Bundle Params"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "edited_objects",
+        "limit": 10,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        240,
+        304
+      ],
+      "id": "51dfc1a4-fd62-4e0c-96ed-d40e6950446f",
+      "name": "Get Latest Changed Object",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const getItems = (nodeName, source) => {\n  try {\n    return $(nodeName).all()\n      .filter(item => Object.keys(item.json).length > 0)\n      .map(item => ({\n        json: {\n          ...item.json,\n          source: source\n        }\n      }));\n  } catch {\n    return [];\n  }\n};\n\nconst createdItems = getItems('Get Latest Created Object', 'created');\nconst changedItems = getItems('Get Latest Changed Object', 'changed');\n\nreturn [...createdItems, ...changedItems];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        544
+      ],
+      "id": "e076585b-830d-40cb-b5c0-100a2773d533",
+      "name": "Combine the results of receiving documents",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e0a15b46-2127-4167-a3e7-1f79166ac7e3",
+              "leftValue": "={{ !$json.object_guid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d8313612-fc19-4d68-b104-240f2c49e386",
+              "leftValue": "={{ !$json.object_guid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2672,
+        608
+      ],
+      "id": "108a9de7-6063-4d05-8a80-5c0dcd801ec5",
+      "name": "checking for empty fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "bundles",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.bundle_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2928,
+        592
+      ],
+      "id": "cbafd099-26b1-4527-98d2-4042dcfba37c",
+      "name": "Deleting an incorrect link",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b6de4e4b-fb17-409e-8be5-b576f7882e56",
+              "leftValue": "={{ $('Process request execution').first().json.source }}",
+              "rightValue": "changed",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2672,
+        416
+      ],
+      "id": "d623a8c1-f634-42e2-af06-26bd761fc59a",
+      "name": "Checking the source"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.method }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c379844b-4ea1-46f9-8f37-8c1cbdd94901"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "=update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4ce1f22b-0b28-49cc-b89c-341a6f647d97",
+                    "leftValue": "={{ $json.method }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "=delete"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        1504
+      ],
+      "id": "0a9ba88d-1533-4c9a-80d9-ecd89ad135a0",
+      "name": "Method Separator"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "bundles",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "object_guid",
+              "condition": "eq",
+              "keyValue": "={{ $json.object_guid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        288,
+        1728
+      ],
+      "id": "cefee593-4ae6-412b-bcad-9e5fdc4c49d8",
+      "name": "Delete bundles by guid",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = true;\nconst message = 'The bundles for the object have been successfully deleted!';\n\nreturn {\n  success,\n  message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        1728
+      ],
+      "id": "b8c3c68d-5ecb-4b9d-80c4-01bf5100b45e",
+      "name": "The result is the deletion of documents"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "bundles",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "object_guid",
+              "condition": "eq",
+              "keyValue": "={{ $json.object_guid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        288,
+        1488
+      ],
+      "id": "e5d7f6ba-4c85-458b-926e-f1d3a3362d03",
+      "name": "Delete bundles by guid (for update)",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst user_message = `${inputData.user_request} ${prepareData.message_text} ${prepareData.message_file}`;\n\nreturn {\n  user_message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        592
+      ],
+      "id": "64a56297-acb9-488d-b05b-9ec95b25a045",
+      "name": "Prepare a user request (after delete)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst user_message = `${prepareData.message_text} ${prepareData.message_file}`;\n\nreturn {\n  user_message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2928,
+        400
+      ],
+      "id": "6c378a8c-6aa2-4709-9fdf-4c7fb981e2c3",
+      "name": "Prepare a user request (after create)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 480,
+        "width": 384,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c8c33be5-240c-418b-ba8c-51a79c4e9b90",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        512
+      ],
+      "id": "735ac908-a099-405d-8607-7035f8027c6a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        464
+      ],
+      "id": "3da4e81e-b171-47b0-abfb-f8e20d05053c",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3248,
+        336
+      ],
+      "id": "1e6f6fc6-5919-4aa0-aa0e-bd567cd23d1b",
+      "name": "Sticky Note19"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 192,
+        "width": 208,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        544
+      ],
+      "id": "2d4e4614-89f1-4e55-bab6-4c1a90121e7e",
+      "name": "Sticky Note20"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        1440
+      ],
+      "id": "2cb8e809-624b-4a88-a643-b0c5f74500b7",
+      "name": "Sticky Note21"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 464,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1424
+      ],
+      "id": "bfea4bde-d386-481b-884d-4237b9e9e365",
+      "name": "Sticky Note22"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 384,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1424
+      ],
+      "id": "e20d5dcd-25d2-41e8-8055-48ef5894032c",
+      "name": "Sticky Note23"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        1424
+      ],
+      "id": "ccc30aee-3e32-4d58-a270-61191f0617df",
+      "name": "Sticky Note24"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        1424
+      ],
+      "id": "d5646ca7-170f-4198-ae03-fbd73c756532",
+      "name": "Sticky Note25"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        1888
+      ],
+      "id": "76503ac8-7474-450a-9258-b7fc488bff8e",
+      "name": "Sticky Note26"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst globalData = $(\"Global Config\").first().json;\nconst mapData = $(\"Map Object Type\").first().json;\n\nconst object_type = mapData.object_type ?? \"\";\nconst object_guid = mapData.object_guid ?? \"\";\n\nconst [type, metadata_type] = String(object_type).split(\".\");\n\nlet user_id = null;\nlet chat_id = null;\n\nconst session_id = String(inputData?.session_id ?? \"\");\nconst m = session_id.match(/^session_telegram_(-?\\d+)_(-?\\d+)_\\d+$/);\nif (m) {\n  user_id = Number(m[1]);\n  chat_id = Number(m[2]);\n}\n\nreturn {\n  objects: [\n    {\n      value: String(object_guid).trim(),\n      type,\n      metadata_type,\n    },\n  ],\n  organization_inn: inputData.identifier_base,\n  user_id,\n  chat_id,\n  ...globalData,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        1488
+      ],
+      "id": "61c5ee87-18a7-4240-a894-4c8ac4358291",
+      "name": "Preparing data for caching"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "shared_session",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $json.session_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        1488
+      ],
+      "id": "fc7b3383-d795-444a-8db7-c14028946ab5",
+      "name": "Getting the database ID"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabaseUrl }}",
+            "parameters": "={{\n  {\n    objects: $json.objects,\n    organization_inn: $json.organization_inn,\n    ledger_token: $json.ledgerToken,\n    ledger_url: $json.ledgerUrl,\n    ledger_agent: $json.UserAgent,\n    chat_id: $json.chat_id,\n    user_id: $json.user_id\n  }\n}}",
+            "operation_type": "updating_cache_by_objects_guid"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        1488
+      ],
+      "id": "58f072cc-99f4-460e-93b5-1fd0701aa495",
+      "name": "Updating the cache by guid"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        1440
+      ],
+      "id": "252bcb30-9029-41ff-adc1-67fa71b67bc3",
+      "name": "Sticky Note53"
+    }
+  ],
+  "connections": {
+    "From Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Created Object": {
+      "main": [
+        [
+          {
+            "node": "Get Latest Changed Object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Documents": {
+      "main": [
+        [
+          {
+            "node": "Return the result of processing bundles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cycle Step Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Object Context": {
+      "main": [
+        [
+          {
+            "node": "Get the values of the field weights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Bundle": {
+      "main": [
+        [
+          {
+            "node": "Checking the uniqueness of a bundle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Object Types": {
+      "main": [
+        [
+          {
+            "node": "Process the available types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the response": {
+      "main": [
+        [
+          {
+            "node": "Return the result no objects found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the uniqueness of a bundle": {
+      "main": [
+        [
+          {
+            "node": "Checking the source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "checking for empty fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the available types": {
+      "main": [
+        [
+          {
+            "node": "Get Latest Created Object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cycle Step Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Object Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make a request in 1C": {
+      "main": [
+        [
+          {
+            "node": "Process request execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the values of the field weights": {
+      "main": [
+        [
+          {
+            "node": "Preparation of necessary data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Fetch Object Types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparation of necessary data": {
+      "main": [
+        [
+          {
+            "node": "Make a request in 1C",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process request execution": {
+      "main": [
+        [
+          {
+            "node": "Checking the number of suitable fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the number of suitable fields": {
+      "main": [
+        [
+          {
+            "node": "Match Bundle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a bundle in the database": {
+      "main": [
+        [
+          {
+            "node": "Successful result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Negative result": {
+      "main": [
+        [
+          {
+            "node": "Data return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Successful result": {
+      "main": [
+        [
+          {
+            "node": "Data return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data return": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From LEDGER": {
+      "main": [
+        [
+          {
+            "node": "Get All Configs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare LEDGER Data": {
+      "main": [
+        [
+          {
+            "node": "Method Separator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LEDGER Create Bundle": {
+      "main": [
+        [
+          {
+            "node": "OK Response Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get LEDGER Field Weights": {
+      "main": [
+        [
+          {
+            "node": "Build LEDGER Match Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build LEDGER Match Params": {
+      "main": [
+        [
+          {
+            "node": "Match LEDGER Bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match LEDGER Bundle": {
+      "main": [
+        [
+          {
+            "node": "Checking the uniqueness of a bundle (edit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Object Context": {
+      "main": [
+        [
+          {
+            "node": "Fetch Object Types LEDGER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Object Type": {
+      "main": [
+        [
+          {
+            "node": "Getting the database ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global Config": {
+      "main": [
+        [
+          {
+            "node": "Prepare LEDGER Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Configs": {
+      "main": [
+        [
+          {
+            "node": "Global Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Object Types LEDGER": {
+      "main": [
+        [
+          {
+            "node": "Map Object Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the uniqueness of a bundle (edit)": {
+      "main": [
+        [
+          {
+            "node": "OK Response Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Bundle Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Bundle Params": {
+      "main": [
+        [
+          {
+            "node": "LEDGER Create Bundle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Changed Object": {
+      "main": [
+        [
+          {
+            "node": "Combine the results of receiving documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine the results of receiving documents": {
+      "main": [
+        [
+          {
+            "node": "Checking the response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "checking for empty fields": {
+      "main": [
+        [
+          {
+            "node": "Deleting an incorrect link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Negative result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deleting an incorrect link": {
+      "main": [
+        [
+          {
+            "node": "Prepare a user request (after delete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the source": {
+      "main": [
+        [
+          {
+            "node": "Prepare a user request (after create)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deleting an incorrect link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Method Separator": {
+      "main": [
+        [
+          {
+            "node": "Delete bundles by guid (for update)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete bundles by guid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete bundles by guid": {
+      "main": [
+        [
+          {
+            "node": "The result is the deletion of documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete bundles by guid (for update)": {
+      "main": [
+        [
+          {
+            "node": "Get Object Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare a user request (after delete)": {
+      "main": [
+        [
+          {
+            "node": "Create a bundle in the database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare a user request (after create)": {
+      "main": [
+        [
+          {
+            "node": "Create a bundle in the database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting the database ID": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for caching",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for caching": {
+      "main": [
+        [
+          {
+            "node": "Updating the cache by guid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updating the cache by guid": {
+      "main": [
+        [
+          {
+            "node": "Get LEDGER Field Weights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

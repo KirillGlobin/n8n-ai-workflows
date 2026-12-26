@@ -1,0 +1,331 @@
+{
+  "id": "ddcdee8e4578447c",
+  "name": "privacy_commands",
+  "nodes": [
+    {
+      "id": "580de58c-95ac-47dc-b93b-fad448eb8a65",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "command"
+            },
+            {
+              "name": "field"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1e59cef6-af33-4dc5-9778-af0180f2c4c8",
+      "name": "Route command",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "toggle",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "toggle"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "inviteparent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "inviteparent"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "2e667a1b-2acb-4a0c-8557-9acd872c67dc",
+      "name": "RPC toggle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/toggle_privacy_flag",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_student_id\": \"{{ $('When Executed by Another Workflow').first().json.student_id }}\",\n  \"p_field\": \"{{ $('When Executed by Another Workflow').first().json.field }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "9673441f-8dec-417e-b1a4-b108f510741a",
+      "name": "Get privacy",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "operation": "get",
+        "tableId": "privacy_settings",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e773cf65-6219-495c-8093-e4b3a1c4560c",
+      "name": "Build panel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const trig = $('When Executed by Another Workflow').first().json;\nconst chatId = trig.chat_id;\nconst messageId = trig.message_id || null;\nconst ps = $('Get privacy').first().json || {};\nconst on = (k) => !!ps[k];\nconst flags = [\n  { key: 'share_with_parent', label: 'Родитель: общий доступ' },\n  { key: 'share_shortlist', label: 'Сохранённые профессии' },\n  { key: 'share_interests', label: 'Интересы и сильные стороны' },\n  { key: 'share_plan_steps', label: 'Шаги карьерного плана' },\n  { key: 'share_emotional_trend', label: 'Эмоциональный фон (без переписки)' },\n  { key: 'share_probe_summary', label: 'Итоги профпроб (все задания)' },\n  { key: 'share_with_teacher', label: 'Учитель: индивидуальная карточка' },\n];\nconst inline_keyboard = flags.map((f) => [{\n  text: (on(f.key) ? '✅ ' : '⬜ ') + f.label,\n  callback_data: 'priv:' + f.key,\n}]);\ninline_keyboard.push([{\n  text: '🔑 Выдать код родителю (/inviteparent)',\n  callback_data: '/inviteparent',\n}]);\nlet text = '🔒 Приватность PathAI\\n\\n';\ntext += 'По умолчанию родитель и учитель ничего не видят. Включи только то, чем готов поделиться.\\n';\ntext += 'Переписка с ботом никогда не передаётся.\\n\\n';\ntext += on('share_with_parent')\n  ? '👨‍👩‍👦 Родитель: доступ включён'\n  : '👨‍👩‍👦 Родитель: всё скрыто';\nconst body = {\n  chat_id: chatId,\n  text,\n  reply_markup: { inline_keyboard },\n};\nif (messageId) {\n  body.message_id = messageId;\n  return { api_method: 'editMessageText', body };\n}\nreturn { api_method: 'sendMessage', body };"
+      }
+    },
+    {
+      "id": "a8bc67c8-8561-421a-b0fc-ec10705ed600",
+      "name": "Send panel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/{{ $json.api_method }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "2929c763-a32c-4571-ad91-d169c4a8e5e4",
+      "name": "RPC invite",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/generate_parent_invite",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_student_id\": \"{{ $('When Executed by Another Workflow').first().json.student_id }}\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "adece901-7f55-4c5c-97ba-47e14a9b31c8",
+      "name": "Format invite",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst chatId = $('When Executed by Another Workflow').first().json.chat_id;\nconst code = (r.code || '').toString().trim();\nif (!r.ok || !code) {\n  return { chat_id: chatId, text: '❌ Не получилось создать код. Попробуй ещё раз через минуту — если не поможет, напиши /help.' };\n}\nconst text = `🔑 Код для родителя (действует 48 часов):\\n\\n${code}\\n\\nПусть родитель в боте выберет роль «Родитель» и отправит:\\n/link ${code}`;\nreturn { chat_id: chatId, text };"
+      }
+    },
+    {
+      "id": "8fcf0d57-0ec0-4b4c-8e91-f1859e4cdb10",
+      "name": "Send invite",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Route command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route command": {
+      "main": [
+        [
+          {
+            "node": "RPC toggle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RPC invite",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get privacy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RPC toggle": {
+      "main": [
+        [
+          {
+            "node": "Get privacy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get privacy": {
+      "main": [
+        [
+          {
+            "node": "Build panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build panel": {
+      "main": [
+        [
+          {
+            "node": "Send panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RPC invite": {
+      "main": [
+        [
+          {
+            "node": "Format invite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format invite": {
+      "main": [
+        [
+          {
+            "node": "Send invite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "_description": "Remove internal dev jargon ('apply migration 004') from parent-invite failure message, add explicit resource/message discriminator to Send invite, and fill missing switch condition options/combinator",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

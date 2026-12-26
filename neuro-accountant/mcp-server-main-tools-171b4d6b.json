@@ -1,0 +1,1926 @@
+{
+  "id": "171b4d6bbee1ec1a",
+  "name": "MCP Server Main Tools",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "tool_name"
+            },
+            {
+              "name": "parameters",
+              "type": "any"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        -16
+      ],
+      "id": "678d35ef-0c92-4567-8222-31306838b0ef",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst parameters = JSON.parse(inputData.parameters);\nconst tool_name = inputData.tool_name;\n\nreturn {\n  tool_name,\n  parameters,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -16
+      ],
+      "id": "afa484d7-1e34-42d3-ad3b-ef68a57bc490",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "65944b63-2469-4571-8696-0241d8e51b60",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_egrul",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "=get egrul"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "counterparty_get_registry_info",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2ef58c15-c3b4-40b8-876a-190f2ef13a52"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "counterparty get registry info"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3e623286-6d59-4be3-81d2-e8f2554c7e04",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "case_add",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "case_add"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3c9d97db-5408-4d4a-886d-b32a99b6f724",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "case_get_list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "case_get_list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "01cc8798-7eb0-412e-9aa9-1ab701b439c7",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "chat_get_organizations",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "chat get organizations"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d88e37d9-0dc9-425f-93f5-89e27ebbb28a",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "create_salary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create_salary"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ea32da4d-8369-42b5-87ea-f14551c186e4",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "payout_salary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "payout salary"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "abab183e-d9de-40ac-a0c8-57799a22101a",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_statements",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "get statements"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "67bbb558-50b1-43c9-bacf-d81353ba8f4c",
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_organization_by_inn",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "get orgatization by inn"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7440826e-ea11-4863-acd7-09522d9e1289",
+                    "leftValue": "cross_audit_set_checks",
+                    "rightValue": "cross_audit_set_checks",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cross_audit_set_checks"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "d7f8dcdf-877d-41b6-94dd-652520ae3d9c",
+      "name": "Tool Dispenser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst parameters = inputData.parameters;\n\nconst inn = parameters?.inn;\n\nreturn {\n  inn\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        -224
+      ],
+      "id": "a08b45d3-6524-4831-afbe-18b052cb5552",
+      "name": "Pre-processing of data"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/counterparty",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1024,
+        -224
+      ],
+      "id": "3d14a4ec-3956-43fb-b4c5-1eaab3c53bb2",
+      "name": "Getting counterparty data"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/bankruptcy",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        -224
+      ],
+      "id": "ff2472c4-de3b-4ada-a826-a809607f63b9",
+      "name": "Getting counterparty data1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const first = $('Getting counterparty data').first().json;\nconst second = $('Getting counterparty data1').first().json;\nconst third = $('Getting counterparty data2').first().json;\nconst fourth = $('Getting counterparty data3').first().json;\nconst fifth = $('Getting counterparty data4').first().json;\nconst sixth = $('Getting counterparty data5').first().json;\nconst seven = $('Extract EGRUL from File').first().json;\nconst eight = $('Getting counterparty data6').first().json;\nconst nein = $('Getting counterparty data8').first().json;\n\n\n\nreturn {\n  json: {\n    data: first,\n    bankruptcy: second,\n    taxInfo: third,\n    risks: fourth,\n    blockedBankAccounts: fifth,\n    finance: sixth,\n    EGRUL: seven,\n    links: eight,\n    mass: nein,\n    \n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        -224
+      ],
+      "id": "392a36f5-f96a-4be1-88e8-f769caa7e48a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/taxInfo",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1440,
+        -224
+      ],
+      "id": "0267ee54-45c8-4aec-8c81-79ae1073e311",
+      "name": "Getting counterparty data2"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/risks",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1648,
+        -224
+      ],
+      "id": "a318accf-1a02-4d96-b298-0e5b7220745d",
+      "name": "Getting counterparty data3"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/blockedBankAccounts",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1840,
+        -224
+      ],
+      "id": "b190240e-aa34-4591-bb8e-6196f6f02402",
+      "name": "Getting counterparty data4"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/finance",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2032,
+        -224
+      ],
+      "id": "3696e172-f0fe-497b-9f60-00efd18fa297",
+      "name": "Getting counterparty data5",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const inn = String($input.first().json.inn || '').replace(/\\D/g, '');\nif (!inn || (inn.length !== 10 && inn.length !== 12)) {\n  throw new Error('Нужен ИНН 10 или 12 цифр в поле inn');\n}\n\nconst base = 'https://demo.invalid';\nconst ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/192.0.2.1 Safari/537.36';\nconst referer = base + '/index.html';\n\nlet cookies = [];\n\nfunction applySetCookie(headers) {\n  if (!headers) return;\n  const raw = headers['set-cookie'] || headers['Set-Cookie'];\n  if (!raw) return;\n  const list = Array.isArray(raw) ? raw : [raw];\n  for (const line of list) {\n    const pair = String(line).split(';')[0].trim();\n    if (!pair) continue;\n    const name = pair.split('=')[0];\n    cookies = cookies.filter((c) => !c.startsWith(name + '='));\n    cookies.push(pair);\n  }\n}\n\nfunction cookieHeader() {\n  return cookies.join('; ');\n}\n\nfunction baseHeaders(extra = {}) {\n  const h = {\n    'User-Agent': ua,\n    Referer: referer,\n    Accept: 'application/json, text/plain, */*',\n    ...extra,\n  };\n  if (cookies.length) h.Cookie = cookieHeader();\n  return h;\n}\n\nasync function httpJson(method, url, body) {\n  const opts = {\n    method,\n    url,\n    headers: baseHeaders(\n      body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}\n    ),\n    returnFullResponse: true,\n    ignoreHttpStatusErrors: true,\n  };\n  if (body) opts.body = body;\n  const res = await this.helpers.httpRequest(opts);\n  applySetCookie(res.headers || {});\n  let text = res.body;\n  if (Buffer.isBuffer(text)) text = text.toString('utf8');\n  if (typeof text !== 'string') text = JSON.stringify(text);\n  const trimmed = text.trim();\n  if (trimmed.startsWith('<')) {\n    throw new Error('ФНС вернула HTML (капча). Повторите позже.');\n  }\n  return JSON.parse(trimmed);\n}\n\nasync function httpBinary(url) {\n  const res = await this.helpers.httpRequest({\n    method: 'GET',\n    url,\n    headers: baseHeaders(),\n    encoding: 'arraybuffer',\n    returnFullResponse: true,\n    ignoreHttpStatusErrors: true,\n  });\n  applySetCookie(res.headers || {});\n  let buf = res.body;\n  if (!Buffer.isBuffer(buf)) buf = Buffer.from(buf);\n  if (!buf.subarray(0, 5).toString('ascii').startsWith('%PDF')) {\n    throw new Error('Ответ не PDF: ' + buf.subarray(0, 120).toString('utf8'));\n  }\n  return buf;\n}\n\nconst searchPost = await httpJson.call(\n  this,\n  'POST',\n  base + '/',\n  `query=${encodeURIComponent(inn)}&page=&vyp3CaptchaToken=`\n);\n\nlet rows = searchPost.rows || [];\nconst searchPageToken = searchPost.t;\n\nif (!rows.length && searchPageToken) {\n  const searchResult = await httpJson.call(\n    this,\n    'GET',\n    `${base}/search-result/${searchPageToken}`\n  );\n  rows = searchResult.rows || [];\n}\n\nif (!rows.length) {\n  throw new Error(`По ИНН ${inn} ничего не найдено. Ответ: ${JSON.stringify(searchPost).slice(0, 400)}`);\n}\n\nconst row = rows.find((r) => String(r.i || r.inn || '') === inn) || rows[0];\nconst token = row.t || searchPageToken;\nif (!token) throw new Error('Нет токена t');\n\nconst name = row.n || row.c || row.name || 'organization';\nconst ogrn = row.o || row.ogrn || null;\n\nawait httpJson.call(this, 'GET', `${base}/vyp-request/${token}`);\n\nlet status = '';\nfor (let i = 0; i < 90; i++) {\n  const st = await httpJson.call(this, 'GET', `${base}/vyp-status/${token}`);\n  status = st.status || '';\n  if (status === 'ready') break;\n  if (status === 'error' || status === 'failed') {\n    throw new Error('ФНС отказала: ' + JSON.stringify(st));\n  }\n  await new Promise((r) => setTimeout(r, 1000));\n}\nif (status !== 'ready') throw new Error('Таймаут 90 сек');\n\nconst pdfBuffer = await httpBinary.call(this, `${base}/vyp-download/${token}`);\nconst fileName = `vyp_${inn}.pdf`;\nconst binary = await this.helpers.prepareBinaryData(pdfBuffer, fileName, 'application/pdf');\n\nreturn [\n  {\n    json: { inn, ogrn, name, token, fileName, sizeBytes: pdfBuffer.length },\n    binary: { data: binary },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        -224
+      ],
+      "id": "3030d274-6ea3-41e4-824e-41b734f125ef",
+      "name": "EGRUL download pdf"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        -224
+      ],
+      "id": "02a3e64c-d0d9-426a-875b-d14a3b9b01a3",
+      "name": "Extract EGRUL from File"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v1/arbitration-cases",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inn",
+              "value": "={{ $('Pre-processing of data').item.json.inn }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2256,
+        -224
+      ],
+      "id": "d4e82570-3413-4718-8dca-64e95f26289f",
+      "name": "Getting counterparty data6"
+    },
+    {
+      "parameters": {
+        "url": "https://demo.invalid/v2/links",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ogrn",
+              "value": "={{ String($('EGRUL download pdf').item.json.ogrn || '').replace(/\\D/g, '') }}"
+            },
+            {
+              "name": "key",
+              "value": "5QmjMrXpeVau"
+            },
+            {
+              "name": "level",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2480,
+        -224
+      ],
+      "id": "b417142d-6f13-4d1b-b359-5458a04c304b",
+      "name": "Getting counterparty data8"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "DEMO_DOCUMENTID_1507f1cc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Кейсы",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        368,
+        224
+      ],
+      "id": "0b8f42b9-b221-40ff-bac3-046d3a9b98de",
+      "name": "case get list"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\n\nconst spreadsheetId = 'DEMO_DOCUMENTID_1507f1cc';\nconst sheetGid = '0';\n\nconst cases = rows\n  .filter(row => row['Название'])\n  .map((row, idx) => {\n    const rowNum = idx + 2; // строка 1 = заголовок\n    return {\n      id: idx + 1,\n      title: row['Название'] || '',\n      description: (row['Описание'] || '').slice(0, 200),\n      status: row['Статус'] || '',\n      date: row['Дата обнаружения'] || '',\n      link: `https://demo.invalid/spreadsheets/d/${spreadsheetId}/edit#gid=${sheetGid}&range=A${rowNum}`\n    };\n  });\n\nreturn [{ json: { cases } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        224
+      ],
+      "id": "854d0357-717d-4527-9afe-7cc8fa342aa0",
+      "name": "prepare data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters;\n\nreturn [{\n  json: {\n    title:          params.title || '',\n    description:    params.description || '',\n    chat:           params.chat || '',\n    operation_type: params.operation_type || '',\n    reporter:       params.reporter || '',\n    date:           new Date().toLocaleDateString('ru-RU'),\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "b06fffda-93cc-4eaa-9550-2f384da05622",
+      "name": "Prepare parametrs"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Get Row Number').first().json;\n\nreturn [{\n  json: {\n    result: data.link\n      ? `Кейс добавлен: \"${data.title}\"\\nСсылка: ${data.link}`\n      : `Кейс добавлен: \"${data.title}\"`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        -16
+      ],
+      "id": "c4a68372-f512-4ed0-b583-0af0c2d330ec",
+      "name": "response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $('Get all rows').all();\nconst params = $('Prepare Data').first().json.parameters;\n\n// Ищем первую строку где Название пустое\nconst firstEmptyIndex = allRows.findIndex(r => \n  !r.json['Название'] || r.json['Название'].trim() === ''\n);\n\nconst rowNum = firstEmptyIndex !== -1 ? firstEmptyIndex + 2 : allRows.length + 2;\n\nconsole.log('firstEmptyIndex:', firstEmptyIndex, 'rowNum:', rowNum);\n\nconst spreadsheetId = 'DEMO_DOCUMENTID_1507f1cc';\nconst link = `https://demo.invalid/spreadsheets/d/${spreadsheetId}/edit#gid=0&range=A${rowNum}`;\n\nreturn [{ json: { rowNum, link, title: params.title } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -16
+      ],
+      "id": "e0d54454-c0d7-4279-9f2b-9f43ebe7c2ad",
+      "name": "Get Row Number"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "DEMO_DOCUMENTID_1507f1cc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Кейсы",
+          "cachedResultUrl": "https://demo.invalid/spreadsheets/d/DEMO_DOCUMENTID_1507f1cc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.rowNum }}",
+            "Ссылка": "={{ $('Get Row Number').first().json.formula }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Ссылка",
+              "displayName": "Ссылка",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Дата обнаружения",
+              "displayName": "Дата обнаружения",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Название",
+              "displayName": "Название",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Описание",
+              "displayName": "Описание",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ответственный",
+              "displayName": "Ответственный",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Описание решения",
+              "displayName": "Описание решения",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Дата корректировки",
+              "displayName": "Дата корректировки",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Статус",
+              "displayName": "Статус",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Тест кейсы",
+              "displayName": "Тест кейсы",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Точка роста",
+              "displayName": "Точка роста",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Постановщик",
+              "displayName": "Постановщик",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1584,
+        416
+      ],
+      "id": "f49f67d0-d13e-4358-aa84-b0526d8c360f",
+      "name": "Update link"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "DEMO_DOCUMENTID_1507f1cc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Кейсы",
+          "cachedResultUrl": "https://demo.invalid/spreadsheets/d/DEMO_DOCUMENTID_1507f1cc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        -16
+      ],
+      "id": "c4cadc13-839b-4bea-9a27-5acfa10c2d71",
+      "name": "Get all rows"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "DEMO_DOCUMENTID_1507f1cc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Кейсы",
+          "cachedResultUrl": "https://demo.invalid/spreadsheets/d/DEMO_DOCUMENTID_1507f1cc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Get Row Number').first().json.rowNum }}",
+            "Название": "={{ $json.title }}",
+            "Описание": "={{ $('Prepare parametrs').first().json.description }}",
+            "Постановщик": "={{ $('Prepare parametrs').first().json.reporter }}",
+            "Дата обнаружения": "={{ $('Prepare parametrs').first().json.date }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Ссылка",
+              "displayName": "Ссылка",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Дата обнаружения",
+              "displayName": "Дата обнаружения",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Название",
+              "displayName": "Название",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Описание",
+              "displayName": "Описание",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ответственный",
+              "displayName": "Ответственный",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Описание решения",
+              "displayName": "Описание решения",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Дата корректировки",
+              "displayName": "Дата корректировки",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Статус",
+              "displayName": "Статус",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Тест кейсы",
+              "displayName": "Тест кейсы",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Точка роста",
+              "displayName": "Точка роста",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Постановщик",
+              "displayName": "Постановщик",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        -16
+      ],
+      "id": "20dd8e5c-fb3e-43d5-900c-80954b673bd8",
+      "name": "Update row in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters;\n\nconst fromId = String(params.from_id ?? '').trim();\nconst chatId = String(params.chat_id ?? '').trim();\n\nif (!fromId) throw new Error('Нужен параметр from_id');\nif (!chatId) throw new Error('Нужен параметр chat_id');\n\nconst baseUrl = 'https://demo.invalid/ledger';\n\nconst url =\n  `${baseUrl}/hs/api_v1/Bots/ChatOrganizations` +\n  `?from_id=${encodeURIComponent(fromId)}&chat_id=${encodeURIComponent(chatId)}`;\n\nreturn {\n  json: {\n    url,\n    headers: {\n      'Content-Type': 'application/json',\n      Token: $vars.prod_ledgerToken,\n      UserAgent: $vars.prod_UserAgent,\n    },\n    from_id: fromId,\n    chat_id: chatId,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        432
+      ],
+      "id": "6c9cf15e-b867-4178-89d5-30f3edfd07aa",
+      "name": "Prepare chat organizations"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "={{ $json.headers['Content-Type'] }}"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.headers.Token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.headers.UserAgent }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        576,
+        432
+      ],
+      "id": "d767aa24-a13a-4bdd-b73e-cb11765bd5fd",
+      "name": "Get chat organizations",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Prepare chat organizations').first().json;\nconst item = $input.first();\n\nif (item.error) {\n  return [{\n    json: {\n      error: true,\n      message: item.error.message || 'Ошибка запроса ChatOrganizations',\n      from_id: req.from_id,\n      chat_id: req.chat_id,\n    },\n  }];\n}\n\nreturn [{\n  json: {\n    from_id: req.from_id,\n    chat_id: req.chat_id,\n    organizations: item.json,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        416
+      ],
+      "id": "cebebcc6-1730-4db9-aede-56276cfc05f2",
+      "name": "chat organizations response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nif (input.error) {\n  return [{\n    json: {\n      error: true,\n      message: input.message || 'Ошибка получения организаций',\n      from_id: input.from_id,\n      chat_id: input.chat_id,\n    },\n  }];\n}\n\nconst rawList = input.organizations?.data || [];\n\nconst organizations = rawList.map((org) => ({\n  Наименование: org['Наименование'] || null,\n  ИНН: org['ИНН'] || null,\n  СистемаНалогообложения: org['СистемаНалогообложения'] || null,\n  Работодатель: org['Работодатель'] ?? null, \n  ОсобенностиУчетаАдрес: org['ОсобенностиУчетаАдрес'] ?? null,\n  База: org['База'] ?? null,\n}));\n\nreturn {\n  json: {\n    from_id: input.from_id,\n    chat_id: input.chat_id,\n    count: organizations.length,\n    organizations,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        416
+      ],
+      "id": "d853d5b2-17dd-42a5-83f5-5c20a215763f",
+      "name": "Filter chat organizations"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters;\n\n// Обязательные параметры от цифрового сотрудника\nconst inn = params.inn;\nconst date = params.date;                       // Дата документа\nconst accrualMonth = params.accrual_month;    // Месяц начисления\nconst firstHalfOfMonth = params.first_half_of_month;\nconst technical_chat_id = params.technical_chat_id;//-1000000000000;\n\n// Опциональные\nconst comment = params.comment ?? 'Создано через MCP';\n\n// --- валидация ---\nconst errors = [];\nif (!inn || !/^\\d{10}$|^\\d{12}$/.test(String(inn))) {\n  errors.push('inn: обязательная строка из 10 (ЮЛ) или 12 (ИП) цифр');\n}\nif (!date) errors.push('date: обязательная дата документа (YYYY-MM-DD или ISO)');\nif (!accrualMonth) errors.push('accrual_month: обязательный месяц начисления (YYYY-MM-DD или ISO)');\nif (typeof firstHalfOfMonth !== 'boolean') {\n  errors.push('first_half_of_month: обязательный boolean (true или false)');\n}\nif (errors.length) {\n  throw new Error('Некорректные параметры create_salary: ' + errors.join('; '));\n}\n\n// Приводим даты к формату API (как в вашем примере: T20:00:00)\nfunction toApiDate(value) {\n  if (/^\\d{4}-\\d{2}-\\d{2}T/.test(value)) return value;\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return `${value}T20:00:00`;\n  throw new Error(`Неверный формат даты: ${value}. Используйте YYYY-MM-DD или ISO`);\n}\n\n// Константы окружения (пока захардкожены — при необходимости тоже вынесите в parameters)\nconst user_id = 12345;\n//const technical_chat_id = -1000000000000;//-1000000000000;\nconst from_id = 100000000;\n\nconst query = {\n  organization_inn: String(inn),\n  chat_id: technical_chat_id,\n  user_id,\n  from_id,\n  execution_queue: [\n    {\n      queue_index: 0,\n      method: 'create',\n      object_type: 'accrual_salary',\n      header_fields: {\n        'Дата': { value: toApiDate(date), type: 'date' },\n        'МесяцНачисления': { value: toApiDate(accrualMonth), type: 'date' },\n        \n        'ПерваяПоловинаМесяца': { value: firstHalfOfMonth, type: 'boolean' },\n        'Комментарий': { value: comment, type: 'string' },\n      },\n    },\n    {\n      queue_index: 1,\n      object_type: 'accrual_salary',\n      method: 'conduct',\n      object_reference: { value: 0, type: 'queue_execution_result' },\n    },\n    {\n      queue_index: 2,\n      object_type: 'accrual_salary',\n      method: 'print',\n      object_reference: { value: 0, type: 'queue_execution_result' },\n    },\n  ],\n};\n\nreturn {\n  method_url: `${$vars.prod_ledgerUrl}/documents/batch_process`,\n  ledger_token: $vars.prod_ledgerToken,\n  ledger_agent: $vars.prod_UserAgent,\n  convert_to_text: false,\n  query,\n  object_meta: null,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        656
+      ],
+      "id": "994511d7-0912-43b8-8a96-4dec64681470",
+      "name": "Prepare query execute"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters;\n\nfunction normalizeInn(value) {\n  if (value === undefined || value === null || value === '') return null;\n\n  const digits = String(value).replace(/\\D/g, '');\n\n  // JSON иногда превращает \"1000000000\" в число 100000000 (9 цифр)\n  if (digits.length === 9) return '0' + digits;\n  if (digits.length === 11) return '0' + digits;\n\n  if (digits.length === 10 || digits.length === 12) return digits;\n  return digits;\n}\n\nfunction normalizeUuid(value) {\n  if (!value) return null;\n  return String(value).trim();\n}\n\nfunction normalizePaymentDate(value) {\n  if (value === undefined || value === null || value === '') return null;\n\n  const str = String(value).trim();\n\n  // уже в нужном формате: 2026-05-31T20:00:00\n  if (/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$/.test(str)) return str;\n\n  // только дата: 2026-05-31\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(str)) return `${str}T00:00:00`;\n\n  // DD.MM.YYYY или DD.MM.YYYY HH:MM[:SS]\n  const ruMatch = str.match(\n    /^(\\d{2})\\.(\\d{2})\\.(\\d{4})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?)?$/\n  );\n  if (ruMatch) {\n    const [, dd, mm, yyyy, hh = '00', min = '00', ss = '00'] = ruMatch;\n    return `${yyyy}-${mm}-${dd}T${hh}:${min}:${ss}`;\n  }\n\n  const date = new Date(str);\n  if (Number.isNaN(date.getTime())) return null;\n\n  const pad = (n) => String(n).padStart(2, '0');\n  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;\n}\n\nfunction normalizeComment(value) {\n  if (value === undefined || value === null) return '';\n  return String(value).trim();\n}\n\n// inn может прийти под разными ключами\nconst rawInn = params.inn ?? params.organization_inn ?? params.ИНН;\nconst inn = normalizeInn(rawInn);\nconst salaryDocumentId = normalizeUuid(\n  params.salary_document_id ?? params.document_id ?? params.salary_id\n);\nconst rawPaymentDate = params.payment_date ?? params.ДатаВыплаты ?? params.payout_date;\nconst paymentDate = normalizePaymentDate(rawPaymentDate);\nconst comment = normalizeComment(params.comment ?? params.Комментарий);\n\nconst uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst errors = [];\n\nif (!inn || !/^\\d{10}$|^\\d{12}$/.test(inn)) {\n  errors.push(\n    `inn: обязательная строка из 10 (ЮЛ) или 12 (ИП) цифр. Получено: ${JSON.stringify(rawInn)} → \"${inn}\"`\n  );\n}\nif (!salaryDocumentId || !uuidRegex.test(salaryDocumentId)) {\n  errors.push(\n    `salary_document_id: обязательный UUID. Получено: ${JSON.stringify(params.salary_document_id)}`\n  );\n}\nif (!paymentDate) {\n  errors.push(\n    `payment_date: обязательная дата. Получено: ${JSON.stringify(rawPaymentDate)}`\n  );\n}\n\nif (errors.length) {\n  throw new Error('Некорректные параметры payout_salary: ' + errors.join('; '));\n}\n\nconst user_id = 12345;\nconst technical_chat_id = params.technical_chat_id;\nconst from_id = 100000000;\n\nconst query = {\n  organization_inn: inn,\n  chat_id: technical_chat_id,\n  user_id,\n  from_id,\n  execution_queue: [\n    {\n      queue_index: 0,\n      method: 'create',\n      object_type: 'accrual_salary_pay_package',\n      header_fields: {\n        'НачислениеЗарплаты': {\n          value: salaryDocumentId,\n          type: 'Документ',\n          metadata_type: 'НачислениеЗарплаты',\n        },\n        'ДатаВыплаты': {\n          value: paymentDate,\n          type: 'date',\n        },\n        'Комментарий': {\n          value: comment,\n          type: 'string',\n        },\n      },\n    },\n  ],\n};\n\nreturn {\n  method_url: `${$vars.prod_ledgerUrl}/documents/batch_process`,\n  ledger_token: $vars.prod_ledgerToken,\n  ledger_agent: $vars.prod_UserAgent,\n  convert_to_text: false,\n  query,\n  object_meta: null,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        832
+      ],
+      "id": "ad86c23e-3dad-422d-a2c8-dd0d66ed7959",
+      "name": "Prepare query execute2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        800,
+        832
+      ],
+      "id": "7feffa47-b499-47f1-af81-df0ecabd268a",
+      "name": "Ledger Batch Process payout",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.method_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=query",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        800,
+        656
+      ],
+      "id": "5a1d279e-e027-4503-ac63-4e6b311caea0",
+      "name": "Ledger Batch Process create",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters;\n\nconst chatId = String(params.chat_id ?? '').trim();\nconst dateRaw = String(params.date ?? '').trim();\n\nif (!chatId) {\n  throw new Error('Нужен параметр chat_id');\n}\nif (!dateRaw) {\n  throw new Error('Нужен параметр date');\n}\n\nconst date = dateRaw.replace(/-/g, ''); // 20260624 — формат для 1С\n\nconst baseUrl = ($vars.prod_ledgerUrl || 'https://demo.invalid/ledger/hs/api_v1/Neuro')\n  .replace(/\\/Neuro\\/?$/, '');\n\nreturn {\n  method_url: `${baseUrl}/Info/GetStatements`,\n  ledger_token: $vars.prod_ledgerToken,\n  ledger_agent: $vars.prod_UserAgent,\n  chat_id: chatId,\n  date,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        1008
+      ],
+      "id": "5a3d32bc-a9a8-4cf8-a843-c41d5bae3f3d",
+      "name": "Prepare GetStatements"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.method_url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ID",
+              "value": "={{ $json.chat_id }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $json.date }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        576,
+        992
+      ],
+      "id": "759b82a7-f8ae-4a42-9285-304ae5e1fd01",
+      "name": "Ledger GetStatements",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfunction decodeWin1251(buf) {\n  // 1) Native Node (если есть)\n  try {\n    const text = new TextDecoder('windows-1251').decode(buf);\n    if (text) return text;\n  } catch (e) {}\n\n  // 2) iconv-lite\n  try {\n    return require('iconv-lite').decode(buf, 'win1251');\n  } catch (e) {}\n\n  throw new Error('Не удалось декодировать windows-1251');\n}\n\nfunction fixShiftedCyrillic(text) {\n  // Паттерн: ВерсияФормата превратилась в БдпрзюУнплЯсЯ\n  if (!text.startsWith('1CClientBankExchange')) return text;\n  if (text.includes('ВерсияФормата')) return text;\n\n  return Array.from(text, (ch) => {\n    const c = ch.charCodeAt(0);\n    if (c >= 0x0410 && c <= 0x044E) return String.fromCharCode(c + 1);\n    if (c === 0x042F) return 'а'; // Я -> а (в \"Формата\")\n  return ch;\n  }).join('');\n}\n\nfunction decodeStatementText(base64) {\n  const buf = Buffer.from(base64, 'base64');\n  let text = decodeWin1251(buf);\n  return fixShiftedCyrillic(text);\n}\n\nfor (const item of $input.all()) {\n  const data = item.json;\n  const roots = Array.isArray(data) ? data : [data];\n\n  for (const root of roots) {\n    const files =\n      root?.Results?.files ??\n      root?.results?.files ??\n      root?.body?.Results?.files ??\n      (Array.isArray(root?.files) ? root.files : []);\n\n    if (!Array.isArray(files)) continue;\n\n    for (const file of files) {\n      if (!file?.contentBase64) continue;\n\n      const text = decodeStatementText(file.contentBase64);\n\n      output.push({\n        json: {\n          fileName: file.fileName,\n          messageId: file.messageId,\n          period: file.period,\n          fileExtension: file.fileExtension,\n          size: file.size,\n          chatId: root?.Results?.chatId ?? root?.results?.chatId,\n          date: root?.Results?.date ?? root?.results?.date,\n          text,\n        },\n      });\n    }\n  }\n}\n\nif (output.length === 0) {\n  throw new Error(\n    'No files found. Received: ' +\n      JSON.stringify($input.first()?.json, null, 2).slice(0, 3000)\n  );\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        1008
+      ],
+      "id": "bce029da-f8e9-411a-95de-9cba34247311",
+      "name": "Split Statement Files"
+    },
+    {
+      "parameters": {
+        "jsCode": "function toBool(value) {\n  if (typeof value === 'boolean') return value;\n  if (typeof value === 'number') return value !== 0;\n  const s = String(value).trim().toLowerCase();\n  if (['true', '1', 'yes', 'да', 'y'].includes(s)) return true;\n  if (['false', '0', 'no', 'нет', 'n'].includes(s)) return false;\n  throw new Error(`Некорректное boolean-значение: ${JSON.stringify(value)}`);\n}\n\nconst params = $('Prepare Data').first().json.parameters;\n\nconst organization = String(\n  params.organization ?? params.Organization ?? demo.invalid ?? ''\n).trim();\n\nconst sheetName = String(\n  params.sheet_name ?? params.sheetName ?? params.sheet ?? ''\n).trim();\n\nconst month = String(\n  params.month ?? params.Month ?? params.месяц ?? params.period ?? ''\n).trim();\n\nif (!organization) throw new Error('Не передан organization');\nif (!sheetName) throw new Error('Не передан sheet_name');\nif (!month) throw new Error('Не передан month — например \"Февраль 2024\"');\n\nconst CHECK_COLUMNS = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];\nconst checks = {};\n\nif (params.checks && typeof params.checks === 'object' && !Array.isArray(params.checks)) {\n  Object.assign(checks, params.checks);\n}\n\nfor (const col of CHECK_COLUMNS) {\n  if (params[col] !== undefined && params[col] !== null) checks[col] = params[col];\n  const lower = col.toLowerCase();\n  if (params[lower] !== undefined && params[lower] !== null) checks[lower] = params[lower];\n}\n\nconst normalizedChecks = {};\nfor (const col of CHECK_COLUMNS) {\n  const raw = checks[col] ?? checks[col.toLowerCase()];\n  if (raw === undefined) continue;\n  normalizedChecks[col] = toBool(raw);\n}\n\nif (!Object.keys(normalizedChecks).length) {\n  throw new Error('Передайте хотя бы один столбец C–M');\n}\n\nreturn [{\n  json: {\n    organization,\n    month,\n    sheet_name: sheetName,\n    checks: normalizedChecks,\n    spreadsheet_id: 'DEMO_DOCUMENTID_86c0e3c2',\n    //'DEMO_DOCUMENTID_86c0e3c2',\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        1360
+      ],
+      "id": "3a781859-e8ab-4f25-8586-efe6d7656362",
+      "name": "Cross Audit — Validate Params"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "DEMO_DOCUMENTID_86c0e3c2",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.sheet_name }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        1360
+      ],
+      "id": "149823bd-3711-4a3f-b234-bc493688b819",
+      "name": "Cross Audit — Get Rows"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Cross Audit — Validate Params').first().json;\nconst rows = $input.all();\n\nconst CHECK_COLUMNS = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];\nconst COL_INDEX = Object.fromEntries(\n  CHECK_COLUMNS.map((c) => [c, c.charCodeAt(0) - 65])\n);\n\nfunction norm(value) {\n  return String(value || '')\n    .toLowerCase()\n    .replace(/[\"«»']/g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction monthMatches(cellMonth, targetMonth) {\n  const a = norm(cellMonth);\n  const b = norm(targetMonth);\n  if (!a || !b) return false;\n  return a === b || a.includes(b) || b.includes(a);\n}\n\nfunction orgMatches(cellOrg, targetOrg) {\n  const a = norm(cellOrg);\n  const b = norm(targetOrg);\n  if (!a || !b) return false;\n  return a === b || a.includes(b) || b.includes(a);\n}\n\nfunction toBool(value) {\n  if (value === true || value === false) return value;\n  if (value === null || value === undefined || value === '') return false;\n  if (typeof value === 'number') return value !== 0;\n  const s = String(value).trim().toLowerCase();\n  if (['true', '1', 'yes', 'да'].includes(s)) return true;\n  if (['false', '0', 'no', 'нет'].includes(s)) return false;\n  return Boolean(value);\n}\n\nif (!rows.length) {\n  throw new Error(`Лист \"${cfg.sheet_name}\" пуст или не найден`);\n}\n\nconst headerKeys = Object.keys(rows[0].json).filter((k) => k !== 'row_number');\nconst monthKey = headerKeys.find((k) => /месяц/i.test(k)) || headerKeys[0];\nconst orgKey = headerKeys.find((k) => /организа/i.test(k)) || headerKeys[1];\n\nif (!monthKey) throw new Error('Не удалось определить столбец месяца (A)');\nif (!orgKey) throw new Error('Не удалось определить столбец организации (B)');\n\nlet currentMonth = '';\nlet matched = null;\nlet rowNumber = null;\nlet resolvedMonth = '';\n\nfor (let i = 0; i < rows.length; i++) {\n  const row = rows[i].json;\n  const rawMonth = row[monthKey];\n\n  // Объединённые ячейки: месяц только в первой строке блока\n  if (rawMonth !== undefined && rawMonth !== null && String(rawMonth).trim() !== '') {\n    currentMonth = String(rawMonth).trim();\n  }\n\n  const orgValue = row[orgKey];\n  if (!orgValue || !currentMonth) continue;\n\n  if (monthMatches(currentMonth, cfg.month) && orgMatches(orgValue, cfg.organization)) {\n    matched = row;\n    rowNumber = row.row_number ?? i + 2;\n    resolvedMonth = currentMonth;\n    break;\n  }\n}\n\nif (!matched || !rowNumber) {\n  throw new Error(\n    `Организация \"${cfg.organization}\" за месяц \"${cfg.month}\" не найдена на листе \"${cfg.sheet_name}\"`\n  );\n}\n\nconst merged = {};\nfor (const col of CHECK_COLUMNS) {\n  const header = headerKeys[COL_INDEX[col]];\n  if (!header) throw new Error(`Не найден заголовок столбца ${col}`);\n  merged[col] = cfg.checks[col] !== undefined ? cfg.checks[col] : toBool(matched[header]);\n}\n\nconst totalMismatches = CHECK_COLUMNS.filter((col) => merged[col] === false).length;\nconst rangeValues = CHECK_COLUMNS.map((col) => merged[col]).concat([totalMismatches]);\nconst escapedSheet = cfg.sheet_name.replace(/'/g, \"''\");\n\nreturn [{\n  json: {\n    organization: matched[orgKey],\n    month: resolvedMonth,\n    sheet_name: cfg.sheet_name,\n    row_number: rowNumber,\n    total_mismatches: totalMismatches,\n    merged_checks: merged,\n    spreadsheet_id: cfg.spreadsheet_id,\n    range: `'${escapedSheet}'!D${rowNumber}:O${rowNumber}`,\n    values: [rangeValues],\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        1360
+      ],
+      "id": "a18aba60-e0cc-4333-80e0-d39e4f055765",
+      "name": "Cross Audit — Find Row"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Cross Audit — Find Row').first().json;\n\nreturn [{\n  json: {\n    result: `Кросс-аудит обновлён: «${data.organization}», ${data.month}, строка ${data.row_number}, итого несоответствий: ${data.total_mismatches}`,\n    organization: data.organization,\n    month: data.month,\n    row_number: data.row_number,\n    sheet_name: data.sheet_name,\n    total_mismatches: data.total_mismatches,\n    merged_checks: data.merged_checks,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        1360
+      ],
+      "id": "a813ccfa-51b5-4cd9-a33d-e303de51c188",
+      "name": "Cross Audit — Response"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.method_url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "INN",
+              "value": "={{ $json.inn }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Token",
+              "value": "={{ $json.ledger_token }}"
+            },
+            {
+              "name": "UserAgent",
+              "value": "={{ $json.ledger_agent }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        576,
+        1184
+      ],
+      "id": "75417738-087c-4c1b-ad1d-8c8876bad53d",
+      "name": "Ledger GetOrganizationByINN",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const params = $('Prepare Data').first().json.parameters ?? {};\n\nfunction normalizeInn(value) {\n  if (value === undefined || value === null || value === '') return null;\n\n  const digits = String(value).replace(/\\D/g, '');\n\n  if (digits.length === 9) return '0' + digits;\n  if (digits.length === 11) return '0' + digits;\n\n  if (digits.length === 10 || digits.length === 12) return digits;\n  return digits;\n}\n\n// inn может прийти под разными ключами\nconst rawInn =\n  params.inn ??\n  params.INN ??\n  params.organization_inn ??\n  params.organizationInn ??\n  params.ИНН;\n\nconst inn = normalizeInn(rawInn);\n\nif (!inn || !/^\\d{10}$|^\\d{12}$/.test(inn)) {\n  throw new Error(\n    `inn: обязательная строка из 10 (ЮЛ) или 12 (ИП) цифр. ` +\n    `Получено: ${JSON.stringify(rawInn)} → \"${inn}\". ` +\n    `Доступные ключи в parameters: ${Object.keys(params).join(', ') || '(пусто)'}`\n  );\n}\n\nconst baseUrl = ($vars.prod_ledgerUrl || 'https://demo.invalid/ledger/hs/api_v1/Neuro')\n  .replace(/\\/Neuro\\/?$/, '');\n\nreturn {\n  method_url: `${baseUrl}/Info/Organization`,\n  ledger_token: $vars.prod_ledgerToken,\n  ledger_agent: $vars.prod_UserAgent,\n  inn,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        1184
+      ],
+      "id": "266c9a12-4df4-4d49-8431-5fea56352494",
+      "name": "Prepare GetOrganizationByINN"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst parameters = inputData.parameters;\n\nconst inn = parameters?.inn;\n\nreturn {\n  inn\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        -400
+      ],
+      "id": "863abaa0-0bf1-43e9-9b2f-8c4b837ee7a8",
+      "name": "Pre-processing get egrul"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inn = String($input.first().json.inn || '').replace(/\\D/g, '');\nif (!inn || (inn.length !== 10 && inn.length !== 12)) {\n  throw new Error('Нужен ИНН 10 или 12 цифр в поле inn');\n}\n\nconst base = 'https://demo.invalid';\nconst ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/192.0.2.1 Safari/537.36';\nconst referer = base + '/index.html';\n\nlet cookies = [];\n\nfunction applySetCookie(headers) {\n  if (!headers) return;\n  const raw = headers['set-cookie'] || headers['Set-Cookie'];\n  if (!raw) return;\n  const list = Array.isArray(raw) ? raw : [raw];\n  for (const line of list) {\n    const pair = String(line).split(';')[0].trim();\n    if (!pair) continue;\n    const name = pair.split('=')[0];\n    cookies = cookies.filter((c) => !c.startsWith(name + '='));\n    cookies.push(pair);\n  }\n}\n\nfunction cookieHeader() {\n  return cookies.join('; ');\n}\n\nfunction baseHeaders(extra = {}) {\n  const h = {\n    'User-Agent': ua,\n    Referer: referer,\n    Accept: 'application/json, text/plain, */*',\n    ...extra,\n  };\n  if (cookies.length) h.Cookie = cookieHeader();\n  return h;\n}\n\nasync function httpJson(method, url, body) {\n  const opts = {\n    method,\n    url,\n    headers: baseHeaders(\n      body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}\n    ),\n    returnFullResponse: true,\n    ignoreHttpStatusErrors: true,\n  };\n  if (body) opts.body = body;\n  const res = await this.helpers.httpRequest(opts);\n  applySetCookie(res.headers || {});\n  let text = res.body;\n  if (Buffer.isBuffer(text)) text = text.toString('utf8');\n  if (typeof text !== 'string') text = JSON.stringify(text);\n  const trimmed = text.trim();\n  if (trimmed.startsWith('<')) {\n    throw new Error('ФНС вернула HTML (капча). Повторите позже.');\n  }\n  return JSON.parse(trimmed);\n}\n\nasync function httpBinary(url) {\n  const res = await this.helpers.httpRequest({\n    method: 'GET',\n    url,\n    headers: baseHeaders(),\n    encoding: 'arraybuffer',\n    returnFullResponse: true,\n    ignoreHttpStatusErrors: true,\n  });\n  applySetCookie(res.headers || {});\n  let buf = res.body;\n  if (!Buffer.isBuffer(buf)) buf = Buffer.from(buf);\n  if (!buf.subarray(0, 5).toString('ascii').startsWith('%PDF')) {\n    throw new Error('Ответ не PDF: ' + buf.subarray(0, 120).toString('utf8'));\n  }\n  return buf;\n}\n\nconst searchPost = await httpJson.call(\n  this,\n  'POST',\n  base + '/',\n  `query=${encodeURIComponent(inn)}&page=&vyp3CaptchaToken=`\n);\n\nlet rows = searchPost.rows || [];\nconst searchPageToken = searchPost.t;\n\nif (!rows.length && searchPageToken) {\n  const searchResult = await httpJson.call(\n    this,\n    'GET',\n    `${base}/search-result/${searchPageToken}`\n  );\n  rows = searchResult.rows || [];\n}\n\nif (!rows.length) {\n  throw new Error(`По ИНН ${inn} ничего не найдено. Ответ: ${JSON.stringify(searchPost).slice(0, 400)}`);\n}\n\nconst row = rows.find((r) => String(r.i || r.inn || '') === inn) || rows[0];\nconst token = row.t || searchPageToken;\nif (!token) throw new Error('Нет токена t');\n\nconst name = row.n || row.c || row.name || 'organization';\nconst ogrn = row.o || row.ogrn || null;\n\nawait httpJson.call(this, 'GET', `${base}/vyp-request/${token}`);\n\nlet status = '';\nfor (let i = 0; i < 90; i++) {\n  const st = await httpJson.call(this, 'GET', `${base}/vyp-status/${token}`);\n  status = st.status || '';\n  if (status === 'ready') break;\n  if (status === 'error' || status === 'failed') {\n    throw new Error('ФНС отказала: ' + JSON.stringify(st));\n  }\n  await new Promise((r) => setTimeout(r, 1000));\n}\nif (status !== 'ready') throw new Error('Таймаут 90 сек');\n\nconst pdfBuffer = await httpBinary.call(this, `${base}/vyp-download/${token}`);\nconst fileName = `vyp_${inn}.pdf`;\nconst binary = await this.helpers.prepareBinaryData(pdfBuffer, fileName, 'application/pdf');\n\nreturn [\n  {\n    json: { inn, ogrn, name, token, fileName, sizeBytes: pdfBuffer.length },\n    binary: { data: binary },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        -400
+      ],
+      "id": "ff12fb06-8025-4b44-a82a-84c6cf76c461",
+      "name": "EGRUL download"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        -400
+      ],
+      "id": "ce6b0b8d-1b78-467f-bf2e-aba1b29fb6a1",
+      "name": "Extract EGRUL"
+    },
+    {
+      "parameters": {
+        "jsCode": "const GD_FOLDER_URL_PREFIX = 'https://demo.invalid/drive/u/1/folders/';\n\nfunction toGoogleDriveFolderUrl(folderId) {\n  if (folderId === undefined || folderId === null || folderId === '') {\n    return folderId;\n  }\n\n  const value = String(folderId).trim();\n  if (!value) return value;\n\n  // уже полная ссылка — не трогаем\n  if (/^https?:\\/\\//i.test(value)) {\n    return value;\n  }\n\n  return `${GD_FOLDER_URL_PREFIX}${value}`;\n}\n\nfunction formatOrganizationItem(item) {\n  const results = item?.Results;\n\n  if (!results || typeof results !== 'object' || Array.isArray(results)) {\n    return item;\n  }\n\n  return {\n    ...item,\n    Results: {\n      ...results,\n      ПапкаДокАрхиваИД: toGoogleDriveFolderUrl(results.ПапкаДокАрхиваИД),\n    },\n  };\n}\n\nconst input = $input.first().json;\n\n// ответ может прийти массивом или одним объектом\nif (Array.isArray(input)) {\n  return input.map((item) => ({ json: formatOrganizationItem(item) }));\n}\n\nreturn [{ json: formatOrganizationItem(input) }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        1184
+      ],
+      "id": "e1836b2c-327a-4ed4-bed5-aff5c5247720",
+      "name": "normalized"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://demo.invalid/v4/spreadsheets/{{ $json.spreadsheet_id }}/values/{{ encodeURIComponent($json.range) }}?valueInputOption=USER_ENTERED",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { range: $json.range, majorDimension: 'ROWS', values: $json.values } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        1360
+      ],
+      "id": "2ea9d967-3e12-4140-a64c-1c048a1fe2f5",
+      "name": "Cross Audit — Write Range1"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Tool Dispenser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool Dispenser": {
+      "main": [
+        [
+          {
+            "node": "Pre-processing get egrul",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pre-processing of data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get all rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "case get list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare chat organizations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare query execute",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare query execute2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare GetStatements",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare GetOrganizationByINN",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cross Audit — Validate Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-processing of data": {
+      "main": [
+        [
+          {
+            "node": "EGRUL download pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data1": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data2": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data3": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data4": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data5": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EGRUL download pdf": {
+      "main": [
+        [
+          {
+            "node": "Extract EGRUL from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract EGRUL from File": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data6": {
+      "main": [
+        [
+          {
+            "node": "Getting counterparty data8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting counterparty data8": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "case get list": {
+      "main": [
+        [
+          {
+            "node": "prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare parametrs": {
+      "main": [
+        [
+          {
+            "node": "Get Row Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Row Number": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update link": {
+      "main": [
+        []
+      ]
+    },
+    "Get all rows": {
+      "main": [
+        [
+          {
+            "node": "Prepare parametrs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare data": {
+      "main": [
+        []
+      ]
+    },
+    "Prepare chat organizations": {
+      "main": [
+        [
+          {
+            "node": "Get chat organizations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get chat organizations": {
+      "main": [
+        [
+          {
+            "node": "chat organizations response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chat organizations response": {
+      "main": [
+        [
+          {
+            "node": "Filter chat organizations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare query execute": {
+      "main": [
+        [
+          {
+            "node": "Ledger Batch Process create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare query execute2": {
+      "main": [
+        [
+          {
+            "node": "Ledger Batch Process payout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare GetStatements": {
+      "main": [
+        [
+          {
+            "node": "Ledger GetStatements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ledger GetStatements": {
+      "main": [
+        [
+          {
+            "node": "Split Statement Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Statement Files": {
+      "main": [
+        []
+      ]
+    },
+    "Cross Audit — Validate Params": {
+      "main": [
+        [
+          {
+            "node": "Cross Audit — Get Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cross Audit — Get Rows": {
+      "main": [
+        [
+          {
+            "node": "Cross Audit — Find Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cross Audit — Find Row": {
+      "main": [
+        [
+          {
+            "node": "Cross Audit — Write Range1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare GetOrganizationByINN": {
+      "main": [
+        [
+          {
+            "node": "Ledger GetOrganizationByINN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-processing get egrul": {
+      "main": [
+        [
+          {
+            "node": "EGRUL download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EGRUL download": {
+      "main": [
+        [
+          {
+            "node": "Extract EGRUL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ledger GetOrganizationByINN": {
+      "main": [
+        [
+          {
+            "node": "normalized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cross Audit — Write Range1": {
+      "main": [
+        [
+          {
+            "node": "Cross Audit — Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {},
+  "staticData": null
+}

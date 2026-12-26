@@ -1,0 +1,811 @@
+{
+  "id": "dc9c553119374dd2",
+  "name": "Common functions (telegram) 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "telegram_api_url"
+            },
+            {
+              "name": "telegram_bot_token"
+            },
+            {
+              "name": "operation_type"
+            },
+            {
+              "name": "parameters",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -2000,
+        96
+      ],
+      "id": "6b670557-9555-43b7-9460-20dc4388eb54",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const workflowData = $input.first().json; \n\nconst telegram_api_url = workflowData.telegram_api_url;\nconst telegram_bot_token = workflowData.telegram_bot_token;\nconst telegram_url = `${telegram_api_url}${telegram_bot_token}`;\nconst operation_type = workflowData.operation_type;\nconst parameters = workflowData.parameters || {};\n\nconst stop_logic = parameters.stop_logic ?? false;\nconst return_execution_time = parameters.return_execution_time ?? false;\n\nlet response = {\n  operation_type,\n  telegram_api_url,\n  telegram_bot_token,\n  telegram_url,\n  stop_logic,\n  return_execution_time,\n  ...parameters\n};\n\nif (stop_logic) {\n  response.telegram_api_url = response.telegram_api_url ?? \"\";\n  response.telegram_bot_token = response.telegram_bot_token ?? \"\";\n  response.telegram_url = response.telegram_url ?? \"\";\n  response.reason =\n    response.reason ??\n    \"Работа остановлена пользователем, немедленно завершайте работу!\";\n}\n\nif (return_execution_time) {\n  response.start_time = Date.now();\n}\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1792,
+        96
+      ],
+      "id": "752eb437-d899-4e61-93d4-61bb73676e25",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3895733b-6dc0-443a-be29-3b673bd18fb7",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "send_telegram_text_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send telegram text message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a36cb57d-ba17-48e4-bc3e-bf01f3784abc",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "edit_telegram_text_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "edit telegram text message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "18278837-2870-4cab-b53e-b40741b948ec",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "send_telegram_document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send telegram document"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "59a46ea1-1013-4cef-bec1-013fb2cf5790",
+                    "leftValue": "={{ $('Prepare Data').first().json.operation_type }}",
+                    "rightValue": "delete_telegram_message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete telegram message"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -448,
+        48
+      ],
+      "id": "df310703-6195-4291-9595-3797ada463d7",
+      "name": "Allocator of types of operations"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst telegram_url = `${prepareData.telegram_url}/editMessageText`;\nconst session_id = prepareData.session_id;\nconst stop_logic = prepareData.stop_logic;\n\nconst chat_id = prepareData.chat_id;\nconst message_id = prepareData.message_id;\nconst message_text = prepareData.message_text;\nconst parse_mode = prepareData.parse_mode || \"Markdown\";\n\nlet inline_keyboard = [];\n\nif (prepareData.inline_keyboard && Array.isArray(prepareData.inline_keyboard)) {\n  inline_keyboard = prepareData.inline_keyboard;\n} else if (prepareData.reply_markup?.inline_keyboard && Array.isArray(prepareData.reply_markup.inline_keyboard)) {\n  inline_keyboard = prepareData.reply_markup.inline_keyboard;\n}\n\nif (stop_logic === true) {\n  const stopButton = [\n    {\n      text: \"⛔ Остановить\",\n      callback_data: session_id,\n    }\n  ];\n  inline_keyboard = [...inline_keyboard, stopButton];\n}\n\nlet body = {\n  chat_id,\n  message_id,\n  text: message_text,\n  parse_mode: parse_mode\n};\n\nif (inline_keyboard.length > 0) {\n  body.reply_markup = {\n    inline_keyboard: inline_keyboard\n  };\n}\n\nreturn {\n  telegram_url,\n  body,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        272
+      ],
+      "id": "58e0b854-3d88-44d7-8bdc-b16b4922b3be",
+      "name": "Prepare the data edit the telegram text message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst telegram_url = `${prepareData.telegram_url}/sendMessage`;\nconst session_id = prepareData.session_id;\nconst stop_logic = prepareData.stop_logic;\n\nconst chat_id = prepareData.chat_id;\nconst message_text = prepareData.message_text;\nconst message_thread_id = prepareData.message_thread_id;\nconst parse_mode = prepareData.parse_mode || \"Markdown\";\n\nlet inline_keyboard = [];\n\nif (prepareData.inline_keyboard && Array.isArray(prepareData.inline_keyboard)) {\n  inline_keyboard = prepareData.inline_keyboard;\n} else if (prepareData.reply_markup?.inline_keyboard && Array.isArray(prepareData.reply_markup.inline_keyboard)) {\n  inline_keyboard = prepareData.reply_markup.inline_keyboard;\n}\n\nif (stop_logic === true) {\n  const stopButton = [\n    {\n      text: \"⛔ Остановить\",\n      callback_data: session_id,\n    }\n  ];\n  inline_keyboard = [...inline_keyboard, stopButton];\n}\n\nlet body = {\n  chat_id,\n  text: message_text,\n  parse_mode: parse_mode\n};\n\nif (inline_keyboard.length > 0) {\n  body.reply_markup = {\n    inline_keyboard: inline_keyboard\n  };\n}\n\nif (message_thread_id) {\n  body.message_thread_id = message_thread_id;\n}\n\nreturn {\n  telegram_url,\n  body,\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0344375-d17d-4bee-8b9d-53df3dc3ffa2",
+      "name": "Prepare the data send the telegram text message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nlet response = {\n  success: true,\n  result: inputData\n}\n\nif (prepareData.stop_logic == true) response.stopped = false;\n\nif (prepareData.return_execution_time == true) response.execution_time = Date.now() - prepareData.start_time;\n\nreturn response;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        208
+      ],
+      "id": "68ae6781-5ea9-4a70-ab5e-cafe83f67ff9",
+      "name": "Processing successful (telegram message)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nlet reason = null;\ntry {\n  const errorMessage = inputData.error.message;\n  const jsonString = errorMessage.replace(/^\\d+\\s*-\\s*/, ''); \n  const errorObj = JSON.parse(JSON.parse(jsonString));\n  reason = errorObj.description || \"Unknown error\";\n} catch (e) {\n  reason = inputData.error.message;\n}\n\nlet response = {\n  success: false,\n  reason: reason\n}\n\nif (prepareData.stop_logic == true) response.stopped = false;\n\nif (prepareData.return_execution_time == true) response.execution_time = Date.now() - prepareData.start_time;\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        512
+      ],
+      "id": "a0c4682c-4da5-4e7a-bcde-20e7f1207f59",
+      "name": "Processing unsuccessful (telegram message)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ee78a78c-9014-4eb2-ab61-1be3d969c865",
+              "leftValue": "={{ $json.stop_logic }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1584,
+        96
+      ],
+      "id": "126f0e4b-7acf-4f81-b902-8f9947e379bc",
+      "name": "Checking the need to stop"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "949b9136-2652-4347-a720-7dae64758583",
+              "leftValue": "={{ $json.supabase_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e8170e98-ea9b-4713-93de-ca384162c9d4",
+              "leftValue": "={{ $json.session_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1280,
+        304
+      ],
+      "id": "e325d166-0e1d-4260-b9a3-ca3632cef3ac",
+      "name": "Checking required fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst reason =\n  \"Не заполнены нобходимые поля при логике остановки: supabase_url или session_id!\";\nconst stopped = null;\n\nreturn {\n  success,\n  reason,\n  stopped\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        400
+      ],
+      "id": "18be6908-d3ae-47cd-9113-636d38f1ec06",
+      "name": "The required fields are not enough to return the response"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "operation_type": "check_stop",
+            "session_id": "={{ $json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1072,
+        208
+      ],
+      "id": "09b2252f-490e-40e2-9fc3-2e36829a79bd",
+      "name": "A call to check the user's stop"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst success = false;\nconst stopped = true;\nconst reason = prepareData.reason;\n\nreturn {\n  success,\n  reason,\n  stopped,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        304
+      ],
+      "id": "e6b92793-301f-4705-ae19-a24749151797",
+      "name": "Returning a response the work was stopped by the user"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a5e67157-5ce4-48f6-8920-5b370f7b1ee0",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9c74ee9d-583f-48be-87e6-fb37415be57b",
+              "leftValue": "={{ $json.result }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -864,
+        208
+      ],
+      "id": "27b7c644-e297-4a04-8af5-7580ad357f4b",
+      "name": "Checking the stop by the user (stop logic)"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        160
+      ],
+      "id": "f7f88e2c-d017-4eaa-b849-e543f0d99d9e",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.telegram_url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "id": "08b43187-bcbe-400c-af1d-f94570176984",
+      "name": "Working with messages send",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.telegram_url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        272
+      ],
+      "id": "acf79b79-8ed9-4cd9-8423-010b5841a6e4",
+      "name": "Working with messages edit",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst telegram_url = `${prepareData.telegram_url}/sendDocument`;\nconst session_id = prepareData.session_id;\nconst stop_logic = prepareData.stop_logic;\n\nconst chat_id = prepareData.chat_id;\nconst document = prepareData.document; // файл для отправки\nconst caption = prepareData.caption || \"\";\nconst parse_mode = prepareData.parse_mode || \"Markdown\";\nconst message_thread_id = prepareData.message_thread_id;\nconst filename = prepareData.file_name || \"document.pdf\";\n\nlet inline_keyboard = [];\n\nif (prepareData.inline_keyboard && Array.isArray(prepareData.inline_keyboard)) {\n  inline_keyboard = prepareData.inline_keyboard;\n} else if (prepareData.reply_markup?.inline_keyboard && Array.isArray(prepareData.reply_markup.inline_keyboard)) {\n  inline_keyboard = prepareData.reply_markup.inline_keyboard;\n}\n\nif (stop_logic === true) {\n  const stopButton = [\n    {\n      text: \"⛔ Остановить\",\n      callback_data: session_id,\n    }\n  ];\n  inline_keyboard = [...inline_keyboard, stopButton];\n}\n\n// Формируем тело запроса\nlet body = {\n  chat_id: chat_id,\n  document: document,\n  caption: caption,\n  parse_mode: parse_mode\n};\n\nif (filename) {\n  body.filename = filename;\n}\n\nif (message_thread_id) {\n  body.message_thread_id = message_thread_id;\n}\n\nif (inline_keyboard.length > 0) {\n  body.reply_markup = {\n    inline_keyboard: inline_keyboard\n  };\n}\n\nreturn {\n  telegram_url,\n  body: body,\n  headers: {\n    \"Content-Type\": \"application/json\"\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        544
+      ],
+      "id": "291a78b6-774e-4a68-aa4f-a3338ddcb2e6",
+      "name": "Prepare send telegram document"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.telegram_url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        544
+      ],
+      "id": "64c071d1-6a78-4936-b8c0-688dd13b6677",
+      "name": "Working with messages send (documents)",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\n\nconst telegram_url = `${prepareData.telegram_url}/deleteMessage`;\nconst chat_id = prepareData.chat_id;\nconst message_id = prepareData.message_id;\n\nreturn {\n  telegram_url,\n  body: {\n    chat_id,\n    message_id\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        768
+      ],
+      "id": "f5a2b31a-d3e2-4b10-aac5-4106cda2a892",
+      "name": "Prepare delete telegram message"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.telegram_url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        768
+      ],
+      "id": "c30e0000-f3b1-40b0-be98-6237baa7a98d",
+      "name": "Working with messages delete",
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Checking the need to stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data edit the telegram text message": {
+      "main": [
+        [
+          {
+            "node": "Working with messages edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the data send the telegram text message": {
+      "main": [
+        [
+          {
+            "node": "Working with messages send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allocator of types of operations": {
+      "main": [
+        [
+          {
+            "node": "Prepare the data send the telegram text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare the data edit the telegram text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare send telegram document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare delete telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the need to stop": {
+      "main": [
+        [
+          {
+            "node": "Allocator of types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking required fields": {
+      "main": [
+        [
+          {
+            "node": "A call to check the user's stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "The required fields are not enough to return the response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A call to check the user's stop": {
+      "main": [
+        [
+          {
+            "node": "Checking the stop by the user (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop by the user (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Allocator of types of operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Returning a response the work was stopped by the user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working with messages send": {
+      "main": [
+        [
+          {
+            "node": "Processing successful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working with messages edit": {
+      "main": [
+        [
+          {
+            "node": "Processing successful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare send telegram document": {
+      "main": [
+        [
+          {
+            "node": "Working with messages send (documents)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working with messages send (documents)": {
+      "main": [
+        [
+          {
+            "node": "Processing successful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare delete telegram message": {
+      "main": [
+        [
+          {
+            "node": "Working with messages delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working with messages delete": {
+      "main": [
+        [
+          {
+            "node": "Processing successful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing unsuccessful (telegram message)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

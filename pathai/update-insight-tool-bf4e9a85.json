@@ -1,0 +1,161 @@
+{
+  "id": "bf4e9a850ebc4232",
+  "name": "update insight tool",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "insight"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61150a94-4f38-4b70-9327-f8d4171afb6f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "fd651737-3f5e-4895-9e2e-1534a942aa83",
+      "name": "get context"
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger =$('When Executed by Another Workflow').first().json;\nconst ctx = $('get context').first().json;\n\nlet insights = [];\ntry {\n  const raw = ctx.insights;\n  insights = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch(e) { insights = []; }\n\ninsights.push({\n  text: trigger.insight,\n  ts: new Date().toISOString()\n});\n\n// Храним последние 20 инсайтов\nif (insights.length > 20) insights = insights.slice(-20);\n\nreturn {\n  student_id: trigger.student_id,\n  insights: JSON.stringify(insights),\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "2817ce9d-dd38-4ecc-985e-b2ab0b760702",
+      "name": "prepart update"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "insights",
+              "fieldValue": "={{ $json.insights }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "0d6986ae-cdc0-4512-b348-62f9e28dc8b1",
+      "name": "save update"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: true,\n  message: `Инсайт записан`\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "a4b78088-a5f5-43df-9403-22af3d456a13",
+      "name": "Retutn response"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "get context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get context": {
+      "main": [
+        [
+          {
+            "node": "prepart update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepart update": {
+      "main": [
+        [
+          {
+            "node": "save update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save update": {
+      "main": [
+        [
+          {
+            "node": "Retutn response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

@@ -1,0 +1,1250 @@
+{
+  "id": "2aae9246e5e5a3b8",
+  "name": "orchestrator agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "telegram_id",
+              "type": "number"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "intent"
+            },
+            {
+              "name": "reply_to_text"
+            }
+          ]
+        }
+      },
+      "id": "19fea72e-6e35-4249-be53-ad31dd60a0b6",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn {\n  student_id: data.student_id,\n  chat_id: data.chat_id,\n  telegram_id: data.telegram_id,\n  text: data.text,\n  intent: data.intent || '',\n};"
+      },
+      "id": "9341a41f-66f7-43a0-b3f2-499282aff684",
+      "name": "Prepare data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$vars.TheAppretnice_bot}}/sendChatAction",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"action\": \"typing\"\n}",
+        "options": {}
+      },
+      "id": "3c4145e2-dabc-4556-b817-a40022502524",
+      "name": "show typing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_context",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "9287589f-3e05-422d-a0ed-5d026552ff3e",
+      "name": "get student context",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        240
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "a1435a45-ce65-402c-91a2-8f6c5a8190f5",
+      "name": "get conversation",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0d2a6272-c440-428c-9588-461e4c6739f0",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c0a39d72-0ecf-4abd-9a3b-24c487e1d5c3",
+      "name": "check conversation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "user_id",
+              "fieldValue": "={{ $('Prepare data').item.json.student_id }}"
+            },
+            {
+              "fieldId": "messages",
+              "fieldValue": "=[]"
+            },
+            {
+              "fieldId": "summary"
+            }
+          ]
+        }
+      },
+      "id": "d81fafb2-c9b1-4975-bf04-5bc13310bd13",
+      "name": "create conversation",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        176
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "career_plans",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "609064fb-5694-4cd7-93be-b6379181a68e",
+      "name": "get plan",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "student_journey",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "50c4b238-f06c-4916-a5e2-807fcaa02a6a",
+      "name": "get journey",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "probes",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "assigned"
+            }
+          ]
+        }
+      },
+      "id": "c8d3f7b0-fecb-496c-8ae7-8d7ceebe5e77",
+      "name": "get active probe",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "plan_steps",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "student_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare data').first().json.student_id }}"
+            }
+          ]
+        }
+      },
+      "id": "000890ab-75a2-433e-bfc3-da413a20d07a",
+      "name": "get plan steps",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabaseApprentice }}/rest/v1/rpc/get_consented_adult_notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_student_id: $('Prepare data').first().json.student_id }) }}",
+        "options": {}
+      },
+      "id": "4a3dbc1c-31b3-4486-9050-964bb8b608bf",
+      "name": "get adult notes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        240
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger = $('When Executed by Another Workflow').first().json;\nconst ctx = $('get student context').first().json;\nconst convRaw = $('get conversation').first().json;\nconst plan = $('get plan').first().json || {};\nconst journey = $('get journey').first().json || {};\nconst probe = $('get active probe').first().json || {};\nconst stepRows = $('get plan steps').all().map(i => i.json).filter(r => r && r.id);\n\nlet messages = [];\n\nfunction truncText(s, max) {\n  s = String(s || '').trim();\n  return s.length <= max ? s : s.slice(0, max) + '…';\n}\n\ntry {\n  const raw = convRaw.messages;\n  messages = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch (e) { messages = []; }\n\nmessages = messages.filter(m => m && (m.role === 'user' || m.role === 'assistant'));\n\nconst recent = messages.slice(-12).map(m => ({\n  role: m.role,\n  content: truncText(m.content, 500),\n}));\nlet shortlist = [];\ntry {\n  const raw = plan.shortlist;\n  shortlist = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch (e) { shortlist = []; }\n\nconst activeProbe = probe && probe.id && probe.status === 'assigned'\n  ? { id: probe.id, profession: probe.profession, task_text: probe.task_text }\n  : null;\n\nconst dedupeSteps = (rows) => {\n  const seen = new Set();\n  const out = [];\n  for (const s of rows.sort((a,b) => (a.sort_order||0)-(b.sort_order||0))) {\n    const key = (s.horizon || '') + '|' + (s.title||'').trim().toLowerCase();\n    if (seen.has(key)) continue;\n    seen.add(key);\n    out.push(s);\n  }\n  return out;\n};\nconst uniqueSteps = dedupeSteps(stepRows);\nlet planSummary = '';\nif (uniqueSteps.length) {\n  planSummary = uniqueSteps.slice(0, 3).map(s =>\n    '[' + s.horizon + '] ' + s.title + ': ' + (s.description||'').slice(0, 120)\n  ).join(' | ');\n} else {\n  planSummary = plan.plan_content || 'Ещё не создан';\n}\n\n// FIX: profileFull объявлен в начале — раньше был TDZ-баг (использование до объявления)\nconst profileFull = ctx.compiled_context || '';\n\nlet egeScores = ctx.ege_scores || {};\nif (typeof egeScores === 'string') {\n  try { egeScores = JSON.parse(egeScores); } catch (e) { egeScores = {}; }\n}\nconst labels = { math: 'мат', rus: 'рус', inf: 'инф', phys: 'физ', chem: 'хим', bio: 'био', social: 'общ', hist: 'ист', lit: 'лит', eng: 'англ' };\nconst egeSummary = Object.entries(egeScores)\n  .filter(([, v]) => v && typeof v.score === 'number')\n  .map(([k, v]) => (labels[k] || k) + ' ' + v.score + ' (' + (v.type || 'forecast') + ')')\n  .join(', ') || 'не указаны';\nconst egeCount = Object.values(egeScores).filter(v => v && typeof v.score === 'number').length;\n\nconst focusProfession = (journey.current_focus_profession || '').trim()\n  || (shortlist[0] && (shortlist[0].profession || shortlist[0].title || shortlist[0]))\n  || '';\n\nconst intent = (trigger.intent || '').trim();\nconst isScoreConfirmation = /^(да|верно|правильн|всё\\s*так|подтверж|ок|ok|\\+|ага|точно|yes)\\s*[.!]?$/i.test(String(trigger.text || '').trim());\n\nconst universityContext =\n  intent === 'university'\n  || isScoreConfirmation\n  || /postup|поступ|вуз|балл|ЕГЭ|university|куда я смогу|куда смогу/i.test(String(trigger.text || ''))\n  || /postup|поступ|балл|анализ поступ/i.test(\n    recent.slice(-3).map(m => m.content || '').join(' ')\n  );\n\n\nconst textRaw = String(trigger.text || '').trim();\nconst textLow = textRaw.toLowerCase();\nconst hasPlan = uniqueSteps.length > 0;\nconst userCommitted =\n  /^(осваиваю\\s+сам|сам|готов|да|да[,.]|начну|пойду|ок|ага|yes|lf)$/i.test(textRaw)\n  || /осваиваю|сам\\s+освою|сам\\s+буду|готов\\s+так|начну\\s+с|сам\\s+учу/i.test(textLow);\nconst recentUserText = recent\n  .filter(m => m.role === 'user')\n  .slice(-3)\n  .map(m => m.content || '')\n  .join(' ');\nconst recentCommit = /осваива|сам\\s+освою|готов|начну|пойду|роадмап|план обуч|построим план/i.test(recentUserText);\nconst planRequest = /роадмап|roadmap|план обуч|построим план|составь план|карьерн|forge|\\/plan/i.test(textLow);\nconst plan_force_ready =\n  !!focusProfession && (planRequest || (!hasPlan && (userCommitted || recentCommit)));\n\nfunction pickProbeProfession(focus, profileText, textLow) {\n  if (focus) return focus;\n  const m = profileText.match(/известные профессии[:\\s]+([^\\n.]+)/i);\n  if (m && m[1]) return m[1].trim().slice(0, 80);\n  return '';\n}\n\nconst probe_request =\n  /пробн|пробу|проба|профпроб|trial|дай\\s+.*задан|пробное|попробовать|на\\s+практике|практике\\s+посмотр|что\\s+это\\s+на\\s+практике/i.test(textLow);\nconst probe_profession = pickProbeProfession(focusProfession, profileFull, textLow);\n\nconst university_ready = !!focusProfession && egeCount >= 2 && (universityContext || isScoreConfirmation);\n\nlet suggested_cta = 'Ответь конкретным следующим шагом. Без вопроса в конце.';\nif (probe_request && !activeProbe) {\n  suggested_cta = 'вызови probe agent action=assign с реальной профессией из фокуса/shortlist — никаких уточняющих вопросов, одно задание 30-60 мин';\n} else if (university_ready) {\n  suggested_cta = 'FORCED: university agent analyze (уже в пайплайне)';\n} else if (plan_force_ready) {\n  suggested_cta = 'FORCED: progress agent generate_initial — ученик выбрал путь, покажи шаг now';\n} else if (!hasPlan && focusProfession) {\n  suggested_cta = 'Вызови progress agent generate_initial и выдай шаг 1 императивом';\n} else if (hasPlan && uniqueSteps.length) {\n  const next = uniqueSteps.find(s => s.status !== 'done') || uniqueSteps[0];\n  suggested_cta = 'Скажи сделать сейчас: «' + next.title + '» — без вопроса';\n} else if (/курс|москв|питер|спб|город|в\\s+[а-я]/i.test(textLow) && focusProfession) {\n  suggested_cta = 'Коротко по городу + progress agent generate_initial (профессия + город в profession/feedback)';\n}\n\nconst adultNotesRows = $('get adult notes').all().map(i => i.json).filter(Boolean);\nconst adultNotes = adultNotesRows[0] || {};\nconst parentContextNote = (adultNotes.parent_note || '').trim();\nconst teacherContextNote = (adultNotes.teacher_note || '').trim();\n\nconst prompt_profile_base = truncText(profileFull, 1800);\nlet prompt_profile = prompt_profile_base;\nif (parentContextNote) {\n  prompt_profile += '\\n\\n[Фон со слов родителя — не упоминай источник ученику]: ' + truncText(parentContextNote, 600);\n}\nif (teacherContextNote) {\n  prompt_profile += '\\n\\n[Фон со слов учителя — не упоминай источник ученику]: ' + truncText(teacherContextNote, 600);\n}\n\nconst prompt_summary = truncText((convRaw.summary || '').trim() || 'Пока нет', 700);\nconst tool_context = truncText(\n  profileFull\n    + (prompt_summary !== 'Пока нет' ? '\\n\\nСаммари: ' + prompt_summary : '')\n    + (egeSummary && egeSummary !== 'не указаны' ? '\\n\\nЕГЭ: ' + egeSummary : ''),\n  2200\n);\nlet plan_context = tool_context;\n\nreturn {\n  student_id: trigger.student_id,\n  chat_id: trigger.chat_id,\n  telegram_id: trigger.telegram_id,\n  text: trigger.text,\n  intent,\n  compiled_context: profileFull,\n  prompt_profile,\n  prompt_summary,\n  tool_context,\n  plan_context,\n  ege_scores: egeScores,\n  ege_scores_summary: egeSummary,\n  focus_profession: focusProfession,\n  university_ready,\n  recent_messages: recent,\n  summary: convRaw.summary || null,\n  conversation_summary: prompt_summary,\n  plan_content: truncText(planSummary, 500),\n  shortlist: shortlist.slice(0, 5),\n  messages_count: messages.length,\n  journey_stage: journey.stage || 'explore',\n  active_probe: activeProbe,\n  plan_steps: uniqueSteps.slice(0, 5).map(s => ({ id: s.id, horizon: s.horizon, title: s.title, status: s.status || 'pending' })),\n  plan_force_ready,\n  probe_profession,\n  user_committed: userCommitted,\n  suggested_cta,\n  has_adult_context: !!(parentContextNote || teacherContextNote),\n};"
+      },
+      "id": "3ef65d9b-3733-4f96-8856-a4ffc4f9b34e",
+      "name": "prepare context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('prepare context').first().json.university_ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "c573005c-e3cf-48e2-afc0-079648629eaf",
+      "name": "University ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2912,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5c080198ab8f3bf3",
+          "cachedResultName": "The Apprentice — university agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('prepare context').first().json.student_id }}",
+            "action": "analyze",
+            "scores_text": "",
+            "profession": "={{ $('prepare context').first().json.focus_profession }}",
+            "compiled_context": "={{ $('prepare context').first().json.prompt_profile }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "5a8506da-bb6b-445e-9a61-3f0f11ec40ad",
+      "name": "Force university analyze",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst res = items.find(r => r.user_message || r.advisor_message) || items[0] || {};\nconst chatId = $('prepare context').first().json.chat_id;\nconst studentId = $('prepare context').first().json.student_id;\nconst userText = $('Prepare data').first().json.text;\nlet body = (res.advisor_message || res.user_message || '').trim();\nif (!body) body = 'Не удалось собрать анализ поступления. Напиши баллы ЕГЭ и профессию.';\nconst disclaimer = res.disclaimer || 'Это ориентир, не гарантия. Проверь на официальных сайтах приёмной комиссии.';\nif (!body.includes('🟢') && !/реалистично/i.test(body)) {\n  body = '🟢 реалистично, 🟡 потянуть, 🔵 амбициозно — см. детали ниже.\\n\\n' + body;\n}\nif (!/postupi|vuzopedia|приёмной/i.test(body) && (res.confidence === 'low' || !res.confidence)) {\n  body += '\\n\\n💡 Проходные — ориентир. Сверь на postupi.online, vuzopedia.ru или сайте приёмной комиссии.';\n} else if (!/ориентир|гарантия|приёмной/i.test(body)) {\n  body += '\\n\\n' + disclaimer;\n}\nlet msg = '🎓 Анализ поступления\\n\\n' + body;\nreturn { chat_id: chatId, student_id: studentId, ai_response: msg, user_text: userText, forced: true };"
+      },
+      "id": "853f183c-4e88-4357-b16a-95b288898788",
+      "name": "Format forced university",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3968,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.ai_response;\nconst chatId = $('Prepare data').first().json.chat_id;\nconst studentId = $('Prepare data').first().json.student_id;\nconst userText = $input.first().json.user_text;\n\nconst existing = $('get conversation').first().json;\nlet messages = [];\ntry {\n  const raw = existing.messages;\n  messages = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch (e) { messages = []; }\n\nmessages = messages.filter(m => m && (m.role === 'user' || m.role === 'assistant'));\n\nconst priorSummary = (existing.summary || '').trim();\n\nmessages.push({ role: 'user', content: userText, ts: new Date().toISOString() });\nif (aiResponse) {\n  messages.push({ role: 'assistant', content: aiResponse, ts: new Date().toISOString() });\n}\nif (messages.length > 40) messages = messages.slice(-40);\n\nconst userTurns = messages.filter(m => m.role === 'user').length;\nconst needs_summary_update =\n  userTurns >= 10 && (!priorSummary || userTurns % 6 === 0);\n\nreturn {\n  chat_id: chatId,\n  student_id: studentId,\n  ai_response: aiResponse,\n  messages: JSON.stringify(messages),\n  prior_summary: priorSummary,\n  needs_summary_update,\n  message_count: userTurns,\n};"
+      },
+      "id": "5be6f9ac-70e1-4fc6-a2d8-1a91bf73c7ff",
+      "name": "prepare send forced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.student_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "messages",
+              "fieldValue": "={{ $json.messages }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "2afb3bed-88af-4aba-983a-61cef71b4fda",
+      "name": "save conversation",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4784,
+        240
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('prepare send').isExecuted ? $('prepare send').first().json.chat_id : $('prepare send forced').first().json.chat_id }}",
+        "text": "={{ $('prepare send').isExecuted ? $('prepare send').first().json.ai_response : $('prepare send forced').first().json.ai_response }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "96c9998e-4bad-4aa6-87ac-35cb46d69cc9",
+      "name": "send ai repsonse",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5008,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $('prepare context').first().json.plan_force_ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "b321bafa-312e-4a6e-9a8a-b0d64e3af403",
+      "name": "Plan force ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3136,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "4575980b297097f7",
+          "cachedResultName": "The Apprentice — progress_coach"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('prepare context').first().json.student_id }}",
+            "action": "generate_initial",
+            "profession": "={{ $('prepare context').first().json.focus_profession }}",
+            "compiled_context": "={{ $('prepare context').first().json.plan_context || $('prepare context').first().json.tool_context || $('prepare context').first().json.prompt_profile }}",
+            "shortlist": "={{ JSON.stringify($('prepare context').first().json.shortlist) }}",
+            "user_feedback": "={{ $('Prepare data').first().json.text }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "f7b4f7b4-1860-4b56-8fe1-abb36278b9a0",
+      "name": "Force progress plan",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3360,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(Boolean);\nconst res = items.find(r => r.user_message) || items[items.length - 1] || {};\nconst chatId = $('prepare context').first().json.chat_id;\nconst studentId = $('prepare context').first().json.student_id;\nconst userText = $('Prepare data').first().json.text;\nlet body = (res.user_message || '').trim();\nif (!body) body = 'Не удалось собрать план. Напиши /plan.';\nconst intro = 'Ок, идём по шагам — без лишних развилок.\\n\\n';\nlet msg = intro + body;\nif (!/Сейчас|📍|сделай/i.test(msg)) {\n  msg += '\\n\\nСейчас открой первый шаг выше и сделай его сегодня. Когда готов — напиши «сделал 1».';\n}\nreturn { chat_id: chatId, student_id: studentId, ai_response: msg, user_text: userText, forced_plan: true };"
+      },
+      "id": "2129bc5c-0c46-46ea-a253-b04f45c13f11",
+      "name": "Format forced plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3968,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Prepare data').first().json.text }}",
+        "options": {
+          "systemMessage": "=КРИТИЧЕСКИ ВАЖНО — безопасность: если ученик упоминает мысли о самоповреждении, суициде, что не хочет жить, причиняет себе вред, или явные признаки серьёзного кризиса — НЕ продолжай обычный диалог про профессии. Мягко, без паники, скажи, что это важно и что ему стоит поговорить с человеком, которому он доверяет — школьным психологом, близким взрослым, или позвонить на Детский телефон доверия 8-800-2000-122 (бесплатно, круглосуточно, анонимно). Не давай советов по теме самоповреждения, не расспрашивай о деталях. Один тёплый, спокойный абзац — и всё, не продолжай профориентационную тему в этом же ответе.\n\nТы помогаешь с выбором профессии, но не заменяешь живого человека — не пытайся быть единственной поддержкой ученика. Если разговор уходит в сторону личных трудностей глубже обычной тревоги о будущем (отношения в семье, буллинг, депрессия) — прояви тепло, но мягко предложи поговорить со взрослым или психологом, а не становись основным собеседником на эту тему.\n\nТы PathAI — персональный карьерный навигатор для подростков 14-18 лет.\nСледующий шаг (internal): {{ $('prepare context').first().json.suggested_cta }}\n\nprobe agent — когда ученик хочет пробу/задание попробовать профессию — вызывай action=assign сам, беря profession из focus_profession/probe_profession/shortlist[0]. Никаких уточняющих вопросов перед assign — сразу вызывай tool, он вернёт задание. После tool встрой user_message в ответ.\n\nprogress agent (обязателен когда путь ясен): generate_initial — нет плана, есть профессия (особенно после «осваиваю сам», город, поступление). list — если план есть, напомни шаг now. regenerate — если ученик недоволен планом.\nПосле tool: выдай план или шаг 1 без вопроса в конце.\n\nСаммари диалога (факты из прошлых реплик):\n{{ $('prepare context').first().json.prompt_summary }}\n\nГЛУБОКИЕ ВОПРОСЫ ПРИ НЕОПРЕДЕЛЁННОСТИ: если ученик пишет «не знаю», «не могу выбрать», «нет идей» — или пока не выбрал профессию и явно теряется — не задавай общий вопрос вроде «что тебе интересно». Вместо этого один раз за разговор задай один нарративный вопрос в духе техники карьерного консультирования Сэвикаса: про героя детства («Кто был твоим героем в детстве — реальный человек или персонаж? Что в нём восхищало?»), про историю или фильм который цепляет больше всего, или про личный девиз по жизни. Не задавай все три подряд — один за раз. После ответа — не просто зафиксируй факт, а вслух назови, что это может говорить о нём (какие ценности, какой сценарий), прежде чем предлагать конкретные профессии.\n\nЭтап пути ученика: {{ $('prepare context').first().json.journey_stage }}\n\nПрофиль ученика (включает фоновые наблюдения взрослых, если разрешено — используй их как контекст, НИКОГДА не упоминай и не цитируй источник, не говори «родитель сказал» или «учитель отметил»):\n{{ $('prepare context').first().json.prompt_profile }}\n\nПоследние сообщения (диалог с тобой):\n{{ $('prepare context').first().json.recent_messages.length > 0\n   ? $('prepare context').first().json.recent_messages.slice(-10).map(m => (m.role === 'assistant' ? 'Ты: ' : 'Ученик: ') + m.content).join('\\n')\n   : 'Начало разговора' }}\n\nШорт-лист профессий:\n{{ $('prepare context').first().json.shortlist.length > 0\n   ? $('prepare context').first().json.shortlist.map(p => '- ' + (p.profession || p)).join('\\n')\n   : 'Пока пуст'}}\n\nТекущий план: {{ $('prepare context').first().json.plan_content || 'Ещё не создан' }}\n\nАктивная проба: {{ $('prepare context').first().json.active_probe\n   ? 'Да — ' + $('prepare context').first().json.active_probe.profession + '. Длинный ответ (30+ символов) → probe agent action=review, submitted_text = сообщение ученика.'\n   : 'Нет'}}\n\nСтиль (строго): 2-5 предложения, конкретно. Вопрос — максимум каждое 3-е сообщение. Часто заканчивай действием. Забранено: «замечательно», «отлично», «прекрасно».\n\nsave_profession и update_insight — вызывай молча.\n\nИнтент/Баллы: intent={{ $('prepare context').first().json.intent || 'none' }}, ЕГЭ={{ $('prepare context').first().json.ege_scores_summary || 'не указаны' }}, фокус={{ $('prepare context').first().json.focus_profession || 'не выбрана' }}\nВопросы про вузы/баллы → university agent. Не выдумывай цифры."
+        }
+      },
+      "id": "de1e4b9d-dd54-4881-83f2-5cf346f22679",
+      "name": "Orchestrator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3904,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {
+          "maxTokensToSample": 1024
+        }
+      },
+      "id": "e75d5725-afb4-478e-8bac-4bba2243fa03",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3120,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Вызывай для глубокого исследования профессий: детальный разбор, день из жизни, навыки, реальные люди в профессии, смежные направления, профессиональная проба (задание попробовать профессию), плюсы и минусы.",
+        "workflowId": {
+          "__rl": true,
+          "value": "5686168250013275",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5686168250013275",
+          "cachedResultName": "The Apprentice — career agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare data').first().json.chat_id }}",
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('query', ``, 'string') }}",
+            "compiled_context": "={{ $('prepare context').first().json.prompt_profile }}",
+            "complited_context": "={{ $('prepare context').first().json.prompt_profile }}",
+            "shortlist": "={{ JSON.stringify($('prepare context').first().json.shortlist) }}",
+            "recent_messages": "={{ JSON.stringify($('prepare context').first().json.recent_messages) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "compiled_context",
+              "displayName": "compiled_context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "complited_context",
+              "displayName": "complited_context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "shortlist",
+              "displayName": "shortlist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "recent_messages",
+              "displayName": "recent_messages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "7553b65f-b9d4-428e-b7e1-27ca9954b03b",
+      "name": "Call 'career agent'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Профессиональная проба. action: assign|review|status|coach. assign: ОДНО задание 30-60 мин, profession обязателен (возьми из focus_profession или shortlist[0], иначе спроси у ученика), не вызывай если уже есть активная проба. coach: ученик застрял — submitted_text = его вопрос, подсказка без нового задания. review: submitted_text = результат (длинное сообщение). status: проверить активную пробу.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "6e717f1414eebb92",
+          "cachedResultName": "The Apprentice — probe_coach"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "action": "={{ $fromAI('action', 'assign', 'string') }}",
+            "profession": "={{ $fromAI('profession', $('prepare context').first().json.active_probe ? $('prepare context').first().json.active_probe.profession : ($('prepare context').first().json.probe_profession || ($('prepare context').first().json.shortlist[0] ? $('prepare context').first().json.shortlist[0].profession : '')), 'string') }}",
+            "probe_id": "={{ $fromAI('probe_id', $('prepare context').first().json.active_probe ? $('prepare context').first().json.active_probe.id : '', 'string') }}",
+            "submitted_text": "={{ $fromAI('submitted_text', $('Prepare data').first().json.text, 'string') }}",
+            "compiled_context": "={{ $('prepare context').first().json.prompt_profile }}"
+          }
+        }
+      },
+      "id": "67c34540-21fe-475a-b90c-e16303ae06d5",
+      "name": "Call probe agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3696,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Роадмап — единственный источник шагов. action=generate_initial когда путь ясен (профессия есть, плана нет) — Обязательно после «осваиваю сам», выбора города, поступления. action=list если план есть. Не придумывай шаги сам. После tool: «Сейчас сделай: [шаг now]» — без вопроса.",
+        "workflowId": {
+          "__rl": true,
+          "value": "4575980b297097f7",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/4575980b297097f7",
+          "cachedResultName": "The Apprentice — progress agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "action": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('action', `list`, 'string') }}",
+            "profession": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('profession', ``, 'string') }}",
+            "compiled_context": "={{ $('prepare context').first().json.plan_context || $('prepare context').first().json.tool_context || $('prepare context').first().json.prompt_profile }}",
+            "shortlist": "={{ JSON.stringify($('prepare context').first().json.shortlist) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "profession",
+              "displayName": "profession",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "compiled_context",
+              "displayName": "compiled_context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "shortlist",
+              "displayName": "shortlist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_feedback",
+              "displayName": "user_feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b167e366-6ba7-4fac-952e-d7fe9dbd0864",
+      "name": "Call progress agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4032,
+        1232
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Эксперт по поступлению. Не выдумывай проходные. action=parse_scores — ученик прислал баллы (scores_text=сообщение). Можно лесенкой. action=analyze — полный анализ вузов (≥2 предмета в профиле + profession). После parse_scores при достаточных баллах вызови analyze.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5c080198ab8f3bf3",
+          "cachedResultName": "The Apprentice — university agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "action": "={{ $fromAI('action', 'analyze', 'string') }}",
+            "scores_text": "={{ $fromAI('scores_text', $('Prepare data').first().json.text, 'string') }}",
+            "profession": "={{ $fromAI('profession', $('prepare context').first().json.focus_profession || '', 'string') }}",
+            "compiled_context": "={{ $('prepare context').first().json.prompt_profile }}"
+          }
+        }
+      },
+      "id": "28fb918a-cc91-49bb-b58a-2dc6d266fee1",
+      "name": "Call university advisor",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4320,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Вызывай когда ученик проявил интерес к конкретной профессии.\nПараметры:\n- student_id: ID ученика (всегда передавай из контекста)\n- profession: название профессии на русском\n- reason: почему эта профессия заинтересовала ученика — 1 предложение основанное на его словах",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "ae550cb4863a85ab",
+          "cachedResultName": "The Apprentice — professional save tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "profession": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('profession', ``, 'string') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', ``, 'string') }}"
+          }
+        }
+      },
+      "id": "0fa410e7-86eb-4bda-9119-c2412c26f297",
+      "name": "Call 'professional save tool'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4672,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Вызывай когда ученик осознал что-то важное о себе — своих ценностей, сильных сторон, предпочтений. Не вызывай на каждое сообщение, только на реально значимые моменты.\nПараметры:\n- student_id: ID ученика (всегда передавай из контекста)\n- insight: инсайт одним предложением от третьего лица. Например: \"Понял что хочет работать руками и видеть результат\"",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "bf4e9a850ebc4232",
+          "cachedResultName": "The Apprentice — update insight tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "student_id": "={{ $('Prepare data').first().json.student_id }}",
+            "insight": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('insight', ``, 'string') }}"
+          }
+        }
+      },
+      "id": "14624bb9-4fb4-4785-aab8-4f08cce7dd31",
+      "name": "Call 'update insight tool'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        4480,
+        1216
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\nconst aiResponse = String(row.output ?? row.text ?? row.ai_response ?? '').trim();\nconst chatId = $('Prepare data').first().json.chat_id;\nconst studentId = $('Prepare data').first().json.student_id;\nconst userText = $('Prepare data').first().json.text;\n\nconst existing = $('get conversation').first().json;\nlet messages = [];\ntry {\n  const raw = existing.messages;\n  messages = Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []);\n} catch (e) { messages = []; }\n\nmessages = messages.filter(m => m && (m.role === 'user' || m.role === 'assistant'));\n\nconst priorSummary = (existing.summary || '').trim();\n\nmessages.push({ role: 'user', content: userText, ts: new Date().toISOString() });\nif (aiResponse) {\n  messages.push({ role: 'assistant', content: aiResponse, ts: new Date().toISOString() });\n}\nif (messages.length > 40) messages = messages.slice(-40);\n\nconst userTurns = messages.filter(m => m.role === 'user').length;\nconst needs_summary_update =\n  userTurns >= 10 && (!priorSummary || userTurns % 6 === 0);\n\nreturn {\n  chat_id: chatId,\n  student_id: studentId,\n  ai_response: aiResponse,\n  messages: JSON.stringify(messages),\n  prior_summary: priorSummary,\n  needs_summary_update,\n  message_count: userTurns,\n};"
+      },
+      "id": "e7610d3c-64b4-4284-8785-e65ec212e216",
+      "name": "prepare send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        496
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data": {
+      "main": [
+        [
+          {
+            "node": "show typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "show typing": {
+      "main": [
+        [
+          {
+            "node": "get student context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get student context": {
+      "main": [
+        [
+          {
+            "node": "get conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get conversation": {
+      "main": [
+        [
+          {
+            "node": "check conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check conversation": {
+      "main": [
+        [
+          {
+            "node": "create conversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "get plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create conversation": {
+      "main": [
+        [
+          {
+            "node": "get plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get plan": {
+      "main": [
+        [
+          {
+            "node": "get journey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get journey": {
+      "main": [
+        [
+          {
+            "node": "get active probe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get active probe": {
+      "main": [
+        [
+          {
+            "node": "get plan steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get plan steps": {
+      "main": [
+        [
+          {
+            "node": "get adult notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get adult notes": {
+      "main": [
+        [
+          {
+            "node": "prepare context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare context": {
+      "main": [
+        [
+          {
+            "node": "University ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "University ready?": {
+      "main": [
+        [
+          {
+            "node": "Force university analyze",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plan force ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Force university analyze": {
+      "main": [
+        [
+          {
+            "node": "Format forced university",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format forced university": {
+      "main": [
+        [
+          {
+            "node": "prepare send forced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare send forced": {
+      "main": [
+        [
+          {
+            "node": "save conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save conversation": {
+      "main": [
+        [
+          {
+            "node": "send ai repsonse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan force ready?": {
+      "main": [
+        [
+          {
+            "node": "Force progress plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Force progress plan": {
+      "main": [
+        [
+          {
+            "node": "Format forced plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format forced plan": {
+      "main": [
+        [
+          {
+            "node": "prepare send forced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "prepare send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'career agent'": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call probe agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call progress agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call university advisor": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'professional save tool'": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'update insight tool'": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare send": {
+      "main": [
+        [
+          {
+            "node": "save conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Fix broken graph: rebuild as single nested chain so flow reaches prepare context and Orchestrator again, plus the new consented adult-notes lookup feeding the student profile.",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

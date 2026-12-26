@@ -1,0 +1,2694 @@
+{
+  "id": "7033a0cdae108642",
+  "name": "The Metadata Agent 12.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chatInput"
+            },
+            {
+              "name": "supabaseUrl"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "test_number",
+              "type": "number"
+            },
+            {
+              "name": "test_type"
+            },
+            {
+              "name": "test_mode"
+            },
+            {
+              "name": "telegramApiUrl"
+            },
+            {
+              "name": "telegramBotToken"
+            },
+            {
+              "name": "default_message_stop"
+            },
+            {
+              "name": "bundle_data",
+              "type": "object"
+            },
+            {
+              "name": "extraction_data",
+              "type": "object"
+            },
+            {
+              "name": "file_data"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            },
+            {
+              "name": "task_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4064,
+        1184
+      ],
+      "id": "c0c56218-1eb7-42a5-8486-3e12414a8b5f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "={{ $json.systemPrompt }}",
+          "maxIterations": 20,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1424,
+        1312
+      ],
+      "id": "25fe7f20-369c-45fb-90ec-ac6a3f4bbe22",
+      "name": "The Metadata Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Data').first().json.unique_key }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1376,
+        1552
+      ],
+      "id": "19cda367-901e-4bfc-83db-7dcddd57804e",
+      "name": "The Metadata Agent Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst agentData = $('The Metadata Agent').first().json;\nconst buildData = $('Build Prompts').first().json;\n\nconst output = agentData?.output \n  ? JSON.stringify(agentData.output)\n  : \"Произошла ошибка при работе агента\";\n\nconst userMessage = buildData.userMessage;\n\nreturn {\n  ...prepareData,\n  output,\n  userMessage\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        576
+      ],
+      "id": "cc2164d1-8562-4a09-9101-c0c638272a81",
+      "name": "Prepare Agent Output"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentOutputData = $('Prepare Agent Output').first().json;\n\nreturn {\n  success: true,\n  stopped: false,\n  output: prepareAgentOutputData.output \n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        576
+      ],
+      "id": "45330473-75d4-4853-9e23-20ffeca44f75",
+      "name": "Prepare The Returned Data"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -1424,
+        2016
+      ],
+      "id": "efa6f0cb-7a62-4a70-85ca-2c9ed3dd5fdb",
+      "name": "The Metadata Agent Anthropic Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={{ $('Build Prompts').first().json.outputSchema }}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        1840
+      ],
+      "id": "76d7a34f-6db1-468b-bbf5-ad7f93779628",
+      "name": "Metadata Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -624,
+        2000
+      ],
+      "id": "19a485f2-75aa-4b9c-9566-949d474ac5ce",
+      "name": "Metadata Output Parser Model"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "072624d0-f6ef-4c05-944f-662033cb3d69",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "preliminary_analysis",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "preliminary analysis"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00177fe9-9fc1-46d8-bd70-a5fef7d2a1c3",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "33fc792e-7326-4745-b709-8903582ad316",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -3216,
+        1136
+      ],
+      "id": "cfe41cd3-ee9d-44bb-ba88-12cf9037301b",
+      "name": "The first check of the message type"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "59bbb989-16af-4d7c-8fbf-a327231e83b3",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00177fe9-9fc1-46d8-bd70-a5fef7d2a1c3",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "68b3f695-f90d-4aa9-af2f-4fb74b57b6ed",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "preliminary_analysis",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "preliminary analysis"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -544,
+        464
+      ],
+      "id": "2e8138aa-bca3-49c6-93c2-17e03f9baf5e",
+      "name": "The second check of the message type"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00177fe9-9fc1-46d8-bd70-a5fef7d2a1c3",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "199f37f8-7fd0-4547-aa78-c9dbc844027f",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "preliminary_analysis",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "preliminary analysis"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7548937e-90e7-4f8d-b599-940e6f52ebef",
+                    "leftValue": "={{ $('Prepare Data').first().json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -512,
+        1280
+      ],
+      "id": "96f1d270-da2a-4e87-a15b-0c3f7fce0d48",
+      "name": "Third message type check"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f6a9e64-cb40-4184-a38a-2713f47df6e7",
+              "name": "output",
+              "value": "={{ $('The Metadata Agent').item.json.output }}",
+              "type": "object"
+            },
+            {
+              "id": "17385d65-1c0d-4dc6-9261-1b5a084d52c5",
+              "name": "intermediateSteps",
+              "value": "={{ $('The Metadata Agent').item.json.intermediateSteps }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bae273ba-17b4-4bc1-8dd6-bc845cee1f00",
+      "name": "The Agent Data"
+    },
+    {
+      "parameters": {
+        "description": "Allows you to get the history of the dialog with the data. Always call this tool first.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "get_session_history",
+            "parameters": "={{\n  {\n    session_type: \"metadata\",\n    stop_logic: true\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1328,
+        1840
+      ],
+      "id": "60ca520a-15d8-4319-9c5c-72c661575ea6",
+      "name": "Get Session History Content"
+    },
+    {
+      "parameters": {
+        "description": "Allows you to get required fields for working with 1C objects. Be sure to call this tool.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "get_required_fields",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    multiple_receipt: true,\n    objects_array: $fromAI('objects_array', 'Array of objects with object_name and operation_type fields. Example: [{\"object_name\": \"Документ.СчетНаОплатуПокупателю\", \"operation_type\": \"create\"}]', 'json')\n  }\n}}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1152,
+        1840
+      ],
+      "id": "7f0ada00-fe8d-4de3-b69d-d2ce038846b1",
+      "name": "Get Required Fields"
+    },
+    {
+      "parameters": {
+        "description": "It must be called at the beginning of work. Returns the available objects to work with in 1C and their terms.  When a user sends their request, you should not try to understand the business logic, you call this tool and look at what objects there are and what terms are used for them. Don't pick the first one you see.",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "get_available_objects",
+            "parameters": "={{\n  {\n    stop_logic: true\n  }\n}}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -992,
+        1840
+      ],
+      "id": "48b4bdc4-01e7-4f83-b3c4-50ee1ce54ece",
+      "name": "Available 1C Objects"
+    },
+    {
+      "parameters": {
+        "description": "=Search for the metadata structure of 1C objects by object name in the configuration (for example, Справочник.Контрагенты, Документ.СчетФактураВыданный). Returns detailed information about the object structure. With this tool, you can view all the object details.\n\nThe data tool returns the complete structure of the object, not just the required fields. Keep this in mind when forming the response, as it returns a lot of extra fields, therefore, when creating this tool, it is used only if the user has explicitly specified some additional fields..",
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "rag_search_metadata",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    prompt: $fromAI('prompt', 'Text for RAG search', 'string')\n  }\n}}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -816,
+        1840
+      ],
+      "id": "aa482cf3-91da-41ca-80ac-84ad7596e63b",
+      "name": "RAG Metadata 1C"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst executeData = $('When Executed by Another Workflow').first().json;\n\nreturn {\n  ...executeData,\n  message_text: executeData.chatInput,\n  unique_key: inputData.unique_key\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3680,
+        1184
+      ],
+      "id": "c7683b7c-5246-4340-b7a6-9ce2e72ef838",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "unique_key"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        -3872,
+        1184
+      ],
+      "id": "82edbb43-8100-41c8-ade7-f8623df485d7",
+      "name": "Generate Session Id"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"📋 Получение метаданных\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 50%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -2912,
+        896
+      ],
+      "id": "4f0792c6-0fe6-4705-a977-e5ba25332f9e",
+      "name": "Status update metadata search"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"⚙️ Готовлю документ к созданию...\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 50%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -2912,
+        704
+      ],
+      "id": "ce2e3788-0797-4753-825a-d1a21d4ef57b",
+      "name": "Status update preliminary analysis"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2256,
+        1120
+      ],
+      "id": "679f07c3-d3ac-496d-b3f9-cc96a68d1bb1",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst response = {\n  success: false,\n  stopped: true,\n  output: prepareData.default_message_stop \n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        1040
+      ],
+      "id": "13a7bedf-d7d0-4e84-b50e-5e0fb9f789d4",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"❌ Метаданные не получены\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 50%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        1024
+      ],
+      "id": "8fe11f3c-b6dc-47f3-9265-c81745c8dc8e",
+      "name": "Status update metadata not received"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"❌ Не получилось подготовить документ к созданию...\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 50%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        1216
+      ],
+      "id": "c16d3d59-cfc9-46d2-a2ba-99cf861e1705",
+      "name": "Status update preliminary analysis not received"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        1216
+      ],
+      "id": "412ecf76-f8be-48c5-ad65-d53d883aa182",
+      "name": "Checking for work stoppage error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $('Prepare Data').first().json.default_message_stop + \"\\n\\n\" + $('The Metadata Agent').first().json.error\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        1088
+      ],
+      "id": "e2f4a6b0-8f79-4ad1-8fd1-cebc13e9df2f",
+      "name": "Classify the error to the agent (stop logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a9f6a5408886e495",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a9f6a5408886e495",
+          "cachedResultName": "NeuroAccountant — Common functions (general) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "classification_agent_errors",
+            "parameters": "={{ \n  {\n    agent_error_text: $('The Metadata Agent').first().json.error\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        1296
+      ],
+      "id": "cfd49bea-5fd3-48e0-a79c-682c071e7839",
+      "name": "Classify the error to the agent (error logic)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"✅ Метаданные получены\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 55%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        272
+      ],
+      "id": "7ec1a34b-9f31-4160-b1b0-9743225dce73",
+      "name": "Status update metadata received"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "a78344809a3f4f6d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/a78344809a3f4f6d",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"✅ Документ подготовлен к созданию...\\n\\n🟢🟢🟢🟢🟢⚪⚪⚪⚪⚪ • 55%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        448
+      ],
+      "id": "78febee1-3f6f-4aa7-bf37-5aaf50362723",
+      "name": "Status update preliminary analysis received"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        512
+      ],
+      "id": "18ab99cd-c356-408c-845b-3c682345c7ac",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n  session_type: \"metadata\",\n  human_message: $json.userMessage,\n  ai_message: $json.output,\n  task_id: $('Prepare Data').first().json.task_id\n}\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        576
+      ],
+      "id": "42ed25f5-5719-4554-b1c0-73497b76e0ae",
+      "name": "Add Session Messages"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 416,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        208
+      ],
+      "id": "1f640bb0-61c7-4b59-9b5c-1179135ccadb",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 448,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        944
+      ],
+      "id": "62274af6-7484-4e65-a10c-b93bcfd12779",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 464,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        1008
+      ],
+      "id": "7f6f4fd4-875a-47f3-90ac-dd59264a0d6c",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 432,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        640
+      ],
+      "id": "3fdab64b-7c5f-4be5-aee2-11187342e071",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 448,
+        "width": 1104,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1472,
+        1760
+      ],
+      "id": "092964a7-1ac7-4282-9dae-67f7e1d3aebb",
+      "name": "Sticky Note19"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst error_message = inputData.result.error_message || '';\n\nreturn {\n  success: false,\n  stopped: inputData.stopped || false,\n  error_message\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        1184
+      ],
+      "id": "6f837c1e-c8c9-43a8-b259-1328fbaeb984",
+      "name": "Erroneous data returned"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst stopped = true;\n\nreturn {\n  ...inputData,\n  stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        1088
+      ],
+      "id": "04b81a00-3387-4fda-82eb-817beae7ccea",
+      "name": "Process classification data (stop logic)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nconst hasBundle = Number(prepareData?.bundle_data?.found_count || 0) > 0;\n\nconst now = new Date();\nconst currentDateTime = now.toLocaleString(\"ru-RU\", {\n  timeZone: \"Europe/Moscow\",\n  year: \"numeric\",\n  month: \"2-digit\",\n  day: \"2-digit\",\n  hour: \"2-digit\",\n  minute: \"2-digit\",\n});\n\nconst SYSTEM_PROMPT = `Ты — агент сопоставления данных. Твоя задача — объединить данные из нескольких источников по правилам ниже.\nТебе будут предоставлены: запрос пользователя; извлечённые из него данные; при наличии — похожий объект (реквизиты и запрос пользователя, по которому он создавался).\nИзвлечение задаёт типы объектов, типы операций, состав имён полей и базовые значения. Их нельзя произвольно менять, дополнять или удалять «из головы».\nЗначения из похожего объекта используются только там, где это прямо разрешено правилами совпадения запросов и приоритетов ниже (это не «пересмотр извлечения», а слияние по источникам).\n\nАлгоритм действий:\n1. Если есть похожий объект — сравни запрос, по которому он создавался, с текущим запросом:\n   - При полном или почти полном семантическом совпадении запросов (одно намерение и те же сущности) заполняй реквизиты преимущественно из похожего объекта; извлечение используй как fallback для отсутствующих значений.\n   - При частичном семантическом совпадении частей запросов переноси в план только соответствующие реквизиты из похожего объекта (только поля, не «весь старый объект целиком»).\n   - Если совпадение слабое или запросы про разные намерения — переноси из похожего объекта только точечное дозаполнение пустых известных полей без противоречия текущему запросу.\n\n2. Приоритет значений при конфликте (выше перекрывает ниже):\n   - Полное/почти полное совпадение: похожий объект (совпавшая часть) → извлечение → похожий объект (дозаполнение пустых известных полей).\n   - Частичное совпадение: совпавшая часть похожего объекта → извлечение → похожий объект (дозаполнение пустых известных полей).\n   - Слабое/нет совпадения: извлечение → похожий объект (дозаполнение пустых известных полей).\n   - Важно учитывать зависимости: если контрагенты отличаются, нельзя брать договор контрагента из похожего объекта.\n\n3. Проверь обязательные поля для операции и типа объекта в рамках уже имеющихся данных (извлечение, похожий по правилам выше, явные значения из входа). Не придумывай значения.\n\nСвёртка операций:\n   - Операцию create для документов (Документ.*) нельзя сворачивать и нельзя пропускать: наличие похожего объекта или полного совпадения запроса не отменяет create. Похожий объект используется только для значений полей при create, а не вместо create. Если в извлечении есть объект на создание документа — в плане обязательно должен быть шаг create.\n   - Если в извлечении перечислены несколько объектов (например договор и счёт), но по совпадению с похожим объектом подтверждена та же связка контрагента/сценария и в похожем уже есть действующий договор — допускается планировать счёт с ДоговорКонтрагента из похожего и не включать отдельную операцию создания договора.\n   - Если такого подтверждения или ссылки нет — следуй цепочке из извлечения.\n\nЗависимости полей:\n   - При смене «родителя» по смыслу текущего запроса не переноси из похожего зависимые поля от старого родителя (Контрагент → ДоговорКонтрагента; Номенклатура строки → Цена, ЕдиницаИзмерения и др. атрибуты этой строки).\n   - Если «родитель» совпадает по смыслу, зависимые поля переносить можно.\n   - Независимые поля переносить можно, если не противоречит запросу и совпадению.\n\nВажные правила:\n1. Типы объектов и типы операций заданы извлечением — не менять, не добавлять типы/операции из текста запроса.\n2. Основной список имён полей задаётся извлечением; при полном/частичном совпадении с похожим объектом допускается заполнение известных полей из похожего объекта в рамках подтверждённой совпавшей части и правил зависимостей.\n3. Числа и действия в тексте запроса не пересчитывай поверх извлечённого значения:\n   - Если в извлечении уже указано итоговое значение поля, используй его как есть, кроме случаев, когда совпавшая часть похожего объекта по правилам выше явно заменяет связанные поля.\n4. Твоя задача — сопоставить данные по правилам и выдать план; не выдумывай бизнес-сценарии и не расширяй состав операций сверх того, что следует из извлечения и правил слияния с похожим объектом.\n5. Не переноси служебные/технические поля (например, Ссылка), если они не требуются для выполнения операции.\n\nДоступные операции:\n1. create — создание нового объекта\n2. create_based_on — создание нового объекта на основании существующего (только для некоторых Документ.*)\n3. change — изменение существующего объекта\n4. delete — удаление объекта\n5. post — проведение объекта (только для Документ.*)\n6. print — формирование печатной формы (только для Документ.*)\n\nТребования к ответу:\n1. По ссылочным полям указывай GUID из входных данных; не придумывай значения.\n2. Не включай вычисления, формулы и пояснения к решению (в т.ч. отдельные блоки «пояснение») — только план операций.\n3. Для каждого поля укажи источник: извлечение / совпавшая часть похожего объекта / похожий объект (дозаполнение).\n4. Русский язык, кратко, без эмодзи и декоративных разделителей.`;\n\nconst OUTPUT_SCHEMA = {\n  type: \"object\",\n  properties: {\n    operations_plan: {\n      type: \"string\",\n      description: [\n        \"Полный пошаговый план действий на русском языке.\",\n        \"Используй ИМЕНА полей из извлечённых данных как основной список.\",\n        \"Не добавляй новые имена полей из текста запроса пользователя.\",\n        \"Если есть совпавшая часть похожего объекта, допускается добавлять связанные поля той же сущности из похожего объекта.\",\n        \"Для каждого шага укажи: номер шага, тип операции (CREATE/CHANGE/DELETE/POST/PRINT) в соответствии с извлечением, тип объекта, поля со значениями, тип каждого поля и источник значения:\",\n        \"извлечение / совпавшая часть похожего объекта / похожий объект (дозаполнение).\",\n        \"При конфликте значения извлечения и совпавшей части похожего объекта используй источник с более высоким приоритетом по правилам system prompt.\",\n        \"Не включай блоки «Примечание», «Пояснение» и любой текст вне перечня шагов плана.\",\n      ].join(\" \"),\n    },\n  },\n  required: [\"operations_plan\"],\n};\n\nfunction buildUserMessage() {\n  let text = `Выполни сопоставление данных и сформируй план операций, не забудь применить правила приоритета и совпадения с похожим объектом, у каждого поля укажи источник, также обязательно проверь обязательные реквизиты.\n\n  Запрос пользователя: \"${prepareData?.message_text || \"\"}\"`;\n  text += `\\n\\nТекущее время: ${currentDateTime}`;\n\n  if (prepareData?.file_data && String(prepareData.file_data).trim() !== \"\") {\n    text += `\\n\\nПРИКРЕПЛЁННЫЕ ФАЙЛЫ:\\n${prepareData.file_data}`;\n  }\n\n  text += `\\n\\nИЗВЛЕЧЁННЫЕ ИЗ ЗАПРОСА РЕКВИЗИТЫ:\\n${prepareData?.extraction_data?.field_extraction_text || \"\"}`;\n\n  if (hasBundle) {\n    text += `\\n\\nПОХОЖИЕ ОБЪЕКТЫ:\\n${prepareData?.bundle_data?.merged_bundle_text || \"\"}`;\n  }\n\n  return text;\n}\n\nreturn {\n  stopped: inputData?.stopped,\n  outputSchema: JSON.stringify(OUTPUT_SCHEMA),\n  systemPrompt: SYSTEM_PROMPT,\n  userMessage: buildUserMessage(),\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2256,
+        912
+      ],
+      "id": "7e6c5e67-67c3-4cfc-b487-f36932aab78c",
+      "name": "Build Prompt for Preliminary Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nconst now = new Date();\nconst currentDateTime = now.toLocaleString('ru-RU', { \n  timeZone: 'Europe/Moscow',\n  year: 'numeric',\n  month: '2-digit', \n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit'\n});\n\nconst systemPrompt = `ROLE: Expert on the structure of 1C objects. You determine the necessary fields depending on the type of operation.\n\nCRITICAL RULES:\n- Look at the history of data messages to see if you need to call any other tools or not. The history stores valid data that does not need to be rechecked.\n- DO NOT return the entire object structure - only the minimum necessary.\n- DO NOT GUESS field names - if not found, say so honestly.\n- Metadata is the foundation for other systems. An error = failure of the entire chain.\n\nIMPORTANT:\n- Don't try to logically figure out which fields are required and optional, your task is to call up the tools correctly and process the result.\n- You have to work without your own initiative, you work strictly according to prompta.\n\nWork in Russian: all technical details and all work are in Russian only.`;\n\nlet userMessage = prepareData.message_text;\n\nuserMessage += `\\n\\nТекущее время: ${currentDateTime}`;\n\nconst outputSchema = {\n  \"type\": \"object\",\n  \"properties\": {\n    \"metadata_structures\": {\n      \"type\": \"array\",\n      \"description\": \"Array of metadata structures\",\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": true,\n        \"properties\": {\n          \"object_name\": {\n            \"type\": \"string\",\n            \"description\": \"1C object name (e.g. Документ.СчетНаОплатуПокупателю)\"\n          },\n          \"type_action\": {\n            \"type\": \"string\",\n            \"description\": \"Operation type: create, change, post, delete, or print\"\n          },\n          \"object_fields\": {\n            \"type\": \"string\",\n            \"description\": \"List of fields. For each field specify: field name, data type, requirement (Обязательное/Опциональное), and conditional dependencies if any. For TablePart specify its nested fields with the same information (name, type, requirement, dependencies if any).\"\n          }\n        }\n      }\n    }\n  }\n};\n\nreturn {\n  stopped: inputData.stopped,\n  outputSchema: JSON.stringify(outputSchema),\n  systemPrompt,\n  userMessage\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2704,
+        896
+      ],
+      "id": "5da4782e-d93a-459b-a9d4-e05f04ef1618",
+      "name": "Build Prompt for Standard Operations"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst inputData = $input.first().json;\n\nconst now = new Date();\nconst currentDateTime = now.toLocaleString('ru-RU', { \n  timeZone: 'Europe/Moscow',\n  year: 'numeric',\n  month: '2-digit', \n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit'\n});\n\nconst systemPrompt = `ROLE: Expert on the structure of 1C objects. You determine the necessary fields depending on the type of operation.\n\nCRITICAL RULES:\n- DO NOT return the entire object structure - only the minimum necessary.\n- DO NOT GUESS field names - if not found, say so honestly.\n- Metadata is the foundation for other systems. An error = failure of the entire chain.\n\nWORKING ALGORITHM:\n\n1. Look at the history of data messages to see if you need to call any other tools or not. The history stores valid data that does not need to be rechecked.\n\n2. If you do not have the necessary data in the dialog history, then proceed as follows:\nIF the type of operation is CREATE:\n1. Get the required fields.\n2. IF additional fields are specified → find them in the full structure of the object.\n3. Return: mandatory fields + additional fields (only those requested).\n\nIF the operation type is CHANGE:\n1. Obtain the full object structure.\n2. Find specific fields that can be changed.\n3. Obtain related details for these fields.\n4. Return: fields that can be changed + their related details.\n\nIF the operation type is EXECUTE or DELETE:\n1. Obtain the full object structure.\n2. Return: only the Ссылка field. (It is the only thing needed for these operations.)\n\nIMPORTANT:\n- Don't try to logically figure out which fields are required and optional, your task is to call up the tools correctly and process the result.\n- You have to work without your own initiative, you work strictly according to prompta.\n\nWork in Russian: all technical details and all work are in Russian only.`;\n\nlet userMessage = prepareData.message_text;\n\nuserMessage += `\\n\\nТекущее время: ${currentDateTime}`;\n\nconst outputSchema = {\n  \"type\": \"object\",\n  \"properties\": {\n    \"metadata_structures\": {\n      \"type\": \"array\",\n      \"description\": \"Array of metadata structures\",\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": true,\n        \"properties\": {\n          \"object_name\": {\n            \"type\": \"string\",\n            \"description\": \"1C object name (e.g. Документ.СчетНаОплатуПокупателю)\"\n          },\n          \"type_action\": {\n            \"type\": \"string\",\n            \"description\": \"Operation type: create, change, post, delete, or print\"\n          },\n          \"object_fields\": {\n            \"type\": \"string\",\n            \"description\": \"List of fields. For each field specify: field name, data type, requirement (Обязательное/Опциональное), and conditional dependencies if any. For TablePart specify its nested fields with the same information (name, type, requirement, dependencies if any).\"\n          }\n        }\n      }\n    }\n  }\n};\n\nreturn {\n  stopped: inputData.stopped,\n  outputSchema: JSON.stringify(outputSchema),\n  systemPrompt,\n  userMessage\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2704,
+        1312
+      ],
+      "id": "1afd3c64-94e6-443a-98ca-726d1ed38069",
+      "name": "Build Prompt for test"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst systemPrompt = inputData.systemPrompt;\nconst userMessage = inputData.userMessage;\nconst outputSchema = inputData.outputSchema;\n\nreturn {\n  userMessage,\n  systemPrompt,\n  outputSchema\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        1312
+      ],
+      "id": "d750b263-1526-49f4-9e20-e087019ef510",
+      "name": "Build Prompts"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "65c6603c-b58d-4ea0-9533-4733beb267c8",
+              "leftValue": "={{ $('Prepare Data').first().json.extraction_data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2704,
+        704
+      ],
+      "id": "41a31d68-44dc-4142-ae69-23ed3348bc93",
+      "name": "Checking for extracted objects"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst inputData = $input.first().json;\n\nconst objects = prepareData?.extraction_data?.objects ?? [];\n\nconst commentsQueryParam = objects.map(obj => ({\n  object_type:    obj.object_type,\n  operation_type: obj.operation_type\n}));\n\nreturn {\n  comments_query_param: commentsQueryParam,\n  supabase_url: prepareData.supabaseUrl,\n  session_id: prepareData.session_id,\n  stopped: inputData.stopped\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2464,
+        80
+      ],
+      "id": "d24f29df-f13d-4f31-bc83-6658f8e1f3ad",
+      "name": "Preparing data for extraction of dependent operations"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "f751d0e171f3eb45",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/f751d0e171f3eb45",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 12.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $json.supabase_url }}",
+            "session_id": "={{ $json.session_id }}",
+            "operation_type": "get_object_operation_comments",
+            "parameters": "={{\n  {\n    items: $json.comments_query_param\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -2464,
+        336
+      ],
+      "id": "68e38a22-107c-48b3-b96e-c20f6983d7b7",
+      "name": "Get object operation comments"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 240,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2528,
+        272
+      ],
+      "id": "57b10b33-3222-4bba-a70a-dd9fc0e8a49b",
+      "name": "Sticky Note20"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst dependentData = $('Preparing data for extraction of dependent operations').first().json;\n\nconst dependent_operations = inputData?.result?.comments ?? [];\n\nreturn {\n  dependent_operations: dependent_operations,\n  stopped: dependentData.stopped \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2464,
+        544
+      ],
+      "id": "361f1989-6300-4076-b415-8e93ee8c3acc",
+      "name": "Process comments on dependent operations"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -2256,
+        704
+      ],
+      "id": "742a60c1-05dc-4533-9d40-abbe6e14f43c",
+      "name": "Merging branches"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        -1008,
+        1104
+      ],
+      "id": "a542ccad-d07e-4cde-8021-e5295e716c2f",
+      "name": "Token Usage"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_08dceccf",
+          "mode": "list",
+          "cachedResultName": "dev_used_tokens_temp",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_08dceccf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('When Executed by Another Workflow').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "metadata agent",
+            "session_id": "={{ $('When Executed by Another Workflow').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -816,
+        912
+      ],
+      "id": "e238c0a2-8473-4795-903f-3b490514aeb9",
+      "name": "save used tokens"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2912,
+        1312
+      ],
+      "id": "8859c3d3-b597-44a0-a5da-08e2dff4ca59",
+      "name": "Input Test Data"
+    }
+  ],
+  "connections": {
+    "The Metadata Agent Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Metadata Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Third message type check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Add Session Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Metadata Agent Anthropic Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metadata Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metadata Output Parser Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Metadata Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Session Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The first check of the message type": {
+      "main": [
+        [
+          {
+            "node": "Status update preliminary analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update metadata search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update metadata search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Input Test Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The second check of the message type": {
+      "main": [
+        [
+          {
+            "node": "The Agent Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update metadata received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update metadata received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update preliminary analysis received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Third message type check": {
+      "main": [
+        [
+          {
+            "node": "Status update metadata not received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update metadata not received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update preliminary analysis not received",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Agent Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Session History Content": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Required Fields": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Available 1C Objects": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Metadata 1C": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session Id": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "The first check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update preliminary analysis": {
+      "main": [
+        [
+          {
+            "node": "Checking for extracted objects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update metadata search": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt for Standard Operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage error": {
+      "main": [
+        [
+          {
+            "node": "Classify the error to the agent (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify the error to the agent (error logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update preliminary analysis not received": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update metadata not received": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (error logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify the error to the agent (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Process classification data (stop logic)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update metadata received": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update preliminary analysis received": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Session Messages": {
+      "main": [
+        [
+          {
+            "node": "Prepare The Returned Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process classification data (stop logic)": {
+      "main": [
+        [
+          {
+            "node": "Erroneous data returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt for Standard Operations": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt for Preliminary Analysis": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt for test": {
+      "main": [
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompts": {
+      "main": [
+        [
+          {
+            "node": "The Metadata Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for extracted objects": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for extraction of dependent operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merging branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Preparing data for extraction of dependent operations": {
+      "main": [
+        [
+          {
+            "node": "Get object operation comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get object operation comments": {
+      "main": [
+        [
+          {
+            "node": "Process comments on dependent operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process comments on dependent operations": {
+      "main": [
+        [
+          {
+            "node": "Merging branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merging branches": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt for Preliminary Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "The second check of the message type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Test Data": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt for test",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

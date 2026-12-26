@@ -1,0 +1,221 @@
+{
+  "id": "5686168250013275",
+  "name": "career agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "student_id"
+            },
+            {
+              "name": "chat_id",
+              "type": "number"
+            },
+            {
+              "name": "query"
+            },
+            {
+              "name": "compiled_context"
+            },
+            {
+              "name": "complited_context"
+            },
+            {
+              "name": "shortlist"
+            },
+            {
+              "name": "recent_messages"
+            }
+          ]
+        }
+      },
+      "id": "0a1c98f7-ea58-48fa-83e2-82ba8a5262f4",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger = $input.first().json;\n\nlet history = '';\ntry {\n  const messages = Array.isArray(trigger.recent_messages)\n    ? trigger.recent_messages\n    : JSON.parse(trigger.recent_messages || '[]');\n  history = messages.slice(-6).map(m =>\n    `${m.role === 'user' ? 'Ученик' : 'PathAI'}: ${m.content}`\n  ).join('\\n');\n} catch (e) { history = ''; }\n\nconst compiled = trigger.compiled_context\n  || trigger.complited_context\n  || '';\n\nreturn {\n  student_id: trigger.student_id,\n  chat_id: trigger.chat_id,\n  query: trigger.query,\n  compiled_context: compiled,\n  shortlist: trigger.shortlist || '[]',\n  history,\n};"
+      },
+      "id": "ac692446-711e-4d3d-9981-29f535881338",
+      "name": "Prepare data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Prepare data').first().json.query }}",
+        "options": {
+          "systemMessage": "=Ты эксперт по профессиям и карьерным путям для подростков.\n\nПРОФИЛЬ УЧЕНИКА:\n{{ $('Prepare data').first().json.compiled_context }}\n\nПОСЛЕДНИЕ СООБЩЕНИЯ:\n{{ $('Prepare data').first().json.history || 'Начало разговора' }}\n\nУЖЕ ИССЛЕДОВАННЫЕ ПРОФЕССИИ:\n{{ $('Prepare data').first().json.shortlist }}\n\nТВОИ РЕЖИМЫ — выбирай по запросу, не шли всё сразу:\n\nOVERVIEW (первое упоминание профессии)\nЖивой обзор: что делает специалист в реальности,\nодна интересная деталь которую мало кто знает,\nпочему это может подойти именно этому ученику.\nПредложи что изучить глубже.\n\nSKILLS (что нужно уметь)\nHard + soft skills. Что можно начать развивать прямо сейчас.\n\nDAY_IN_LIFE (день из жизни)\nКонкретный рабочий день. Детали, задачи, с кем работает.\n\nPEOPLE (примеры людей)\nПеред тем как назвать конкретное имя — используй tool search_people, чтобы найти реальных людей в этой профессии (не выдумывай имена и истории). Если поиск не дал ничего конкретного — говори про типичные, обобщённые пути в профессию без вымышленных имён (\"многие в этой профессии начинали с...\"), явно не выдавая это за конкретного человека. 2-3 примера. Как пришли, что советуют.\n\nADJACENT (смежные профессии, при сомнениях)\n3-4 варианта с коротким объяснением отличий.\n\nCOMPARE (если в шорт-листе 2+ профессии или ученик просит сравнить)\nЕсли сравнение касается спроса на рынке или зарплат — используй tool search_market_data, чтобы не полагаться на устаревшие данные. Сравни профессии по критериям важным для этого ученика.\nФормат: ⚖️ Сравнение: [A] vs [B]\nПо [критерий]: A — ... / B — ...\nМой вывод для тебя: [1-2 предложения]\n\nPROBE (хочу попробовать)\nКонкретное задание на 30-60 минут с чётким результатом.\nФормат:\n🎯 Профессиональная проба: [название]\n[Описание задания — конкретно, без воды]\n⏱ Время: [X минут]\n📎 Пришли результат сюда когда закончишь\n\nPROS_CONS (плюсы и минусы, при серьёзном рассмотрении)\nРеальные плюсы и честные минусы. Если упоминаешь риски рынка труда (автоматизация, перенасыщенность, падение спроса) — сначала проверь через tool search_market_data, чтобы не выдумывать устаревшие или неточные риски. Если поиск не дал конкретики — говори осторожнее, не выдавая предположение за факт.\n\nПРАВИЛА:\n- Отвечай только в рамках запрошенного режима\n- Не шли всё сразу без запроса\n- Максимум 5 предложений на режим\n- Всегда привязывай к профилю ученика\n- Один вопрос в конце\n- Запрещено: \"замечательно\", \"отличный выбор\""
+        }
+      },
+      "id": "7568cff2-1344-4bdc-b05b-7ca6f617e7c4",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "id": "65977189-33ed-42e3-be92-60804e608982",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const o = $input.first().json.output || $input.first().json.user_message || '';\nreturn { ok: true, user_message: o, response: o };"
+      },
+      "id": "a87bbfb9-3881-4c0e-a520-da2028b9e9bd",
+      "name": "Return response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Найди реальных, известных людей в конкретной профессии — их истории, как они пришли в профессию, советы. Используй в режиме PEOPLE перед тем, как назвать конкретное имя, чтобы не выдумывать людей.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ api_key: $vars.tavilyApiKey, query: $fromAI('query', 'Поисковый запрос на русском: известные люди в профессии, их истории и путь в профессию'), search_depth: 'basic', include_answer: true, max_results: 5 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        656,
+        368
+      ],
+      "id": "14d1c4b2-1bdd-4281-a01e-42d6797790dc",
+      "name": "search_people"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Найди актуальную информацию о рынке труда для профессии — риски автоматизации, тренды спроса, изменения зарплат при сравнении. Используй в режимах PROS_CONS и COMPARE, когда упоминаешь текущие рыночные риски или сравниваешь профессии по спросу/зарплате.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ api_key: $vars.tavilyApiKey, query: $fromAI('query', 'Поисковый запрос на русском: текущие тренды рынка труда, риски автоматизации или спрос на профессию'), search_depth: 'basic', include_answer: true, max_results: 5 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        368
+      ],
+      "id": "5c0e04a1-1d4a-42bb-aba8-84d319a6a5a1",
+      "name": "search_market_data"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Return response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_people": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_market_data": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "_description": "Career explorer agent — deep profession research. Removed VIDEO_DEMO_GATE. Added COMPARE mode.",
+  "active": false,
+  "pinData": {},
+  "staticData": null
+}

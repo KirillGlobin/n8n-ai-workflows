@@ -1,0 +1,1624 @@
+{
+  "id": "684a5c7353818bb5",
+  "name": "The Search Manager 11.0.0",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn {\n  ...inputData\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        384
+      ],
+      "id": "9e252926-2857-46c8-b78b-e2b5c756fba5",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $(\"Prepare Data\").first().json;\nconst taskData = $('Process the results of the tasks').first().json;\n\nconst output = taskData.summary_text;\n\nreturn {\n  ...prepareData,\n  output\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        528
+      ],
+      "id": "50d18827-e855-48d2-ba89-e869c214c28f",
+      "name": "Prepare Agent Output"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareAgentOutputData = $('Prepare Agent Output').first().json;\n\nreturn {\n  output: prepareAgentOutputData.output,\n  stopped: false\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        528
+      ],
+      "id": "d0e610f1-70f6-4246-a814-f41f51958346",
+      "name": "Prepare The Returned Data"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "search_data",
+              "type": "object"
+            },
+            {
+              "name": "supabaseUrl"
+            },
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "message_type"
+            },
+            {
+              "name": "user_id",
+              "type": "number"
+            },
+            {
+              "name": "visual_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "technical_chat_id",
+              "type": "number"
+            },
+            {
+              "name": "ledgerUrl"
+            },
+            {
+              "name": "ledgerToken"
+            },
+            {
+              "name": "UserAgent"
+            },
+            {
+              "name": "organization_inn"
+            },
+            {
+              "name": "ai_message_id",
+              "type": "number"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "tool_query_execute_url"
+            },
+            {
+              "name": "database_url"
+            },
+            {
+              "name": "auth_data"
+            },
+            {
+              "name": "test_number",
+              "type": "number"
+            },
+            {
+              "name": "test_type"
+            },
+            {
+              "name": "test_mode"
+            },
+            {
+              "name": "telegramApiUrl"
+            },
+            {
+              "name": "telegramBotToken"
+            },
+            {
+              "name": "default_message_stop"
+            },
+            {
+              "name": "message_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -672,
+        384
+      ],
+      "id": "8f9e6091-88eb-4b1a-9853-197f5b811a5d",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "012cc2a7-44b5-4d73-92fa-421f892636ab"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1e83ca22-3ca5-44ec-a282-100000000000",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "mail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "=mail"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d721918a-308a-4944-8160-02c2bbcdea0d",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "without_notifications",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "without_notifications"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "49168d93-f019-42bf-8eed-a8c9894550ad",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78d4184f-202f-4894-981f-269c7a67b214",
+                    "leftValue": "={{ $json.message_type }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -224,
+        336
+      ],
+      "id": "1aed8175-ac6d-47ef-8271-26c56e409e55",
+      "name": "Checking the telegram message"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dc9c553119374dd2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dc9c553119374dd2",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"🔍 Поиск данных\\n\\n🟢🟢🟢🟢🟢🟢⚪⚪⚪⚪ • 60%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        64
+      ],
+      "id": "62dbcc2f-7d69-49d6-aad6-5530fb6f3f13",
+      "name": "Status update data search"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "operation_type": "check_stop",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        256
+      ],
+      "id": "bd267301-3fea-4458-8516-fbc21c980d2f",
+      "name": "Checking the stop before starting work"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "641b5640-f962-4a35-82f0-fd8df522f7b3",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        320,
+        160
+      ],
+      "id": "8aefb385-2f9e-4528-a427-08a847e83f1e",
+      "name": "Checking for work stoppage"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst response = {\n  success: false,\n  stopped: true,\n  output: prepareData.default_message_stop\n};\n\nreturn response;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        32
+      ],
+      "id": "7f9f3457-e075-4cfd-a1c7-840a50995b5a",
+      "name": "Forming the final response with a stop"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 432,
+        "width": 256,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ac87446c-68e5-441c-9511-f938b6862f5c",
+      "name": "Sticky Note20"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dc9c553119374dd2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dc9c553119374dd2",
+          "cachedResultName": "NeuroAccountant — Common functions (telegram) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_api_url": "={{ $('Prepare Data').first().json.telegramApiUrl }}",
+            "telegram_bot_token": "={{ $('Prepare Data').first().json.telegramBotToken }}",
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    supabase_url: $('Prepare Data').first().json.supabaseUrl,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"💾 Данные найдены\\n\\n🟢🟢🟢🟢🟢🟢⚪⚪⚪⚪ • 65%\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telegram_api_url",
+              "displayName": "telegram_api_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_bot_token",
+              "displayName": "telegram_bot_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        528
+      ],
+      "id": "925e26bb-19c8-47ca-a2e8-e5ae08366422",
+      "name": "Status update data found"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 208,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        464
+      ],
+      "id": "4514f49e-48c7-4f1a-a47b-b7492c03cb3c",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9a1743ba0aba6383",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/9a1743ba0aba6383",
+          "cachedResultName": "NeuroAccountant — Common functions (database) 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supabase_url": "={{ $('Prepare Data').first().json.supabaseUrl }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}",
+            "operation_type": "add_session_messages",
+            "parameters": "={{\n  {\n    session_type: \"search\",\n    human_message: $json.search_data.search_request,\n    ai_message: $json.output\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2192,
+        528
+      ],
+      "id": "9efa0c24-4b4d-4e12-8913-9602f893ca0d",
+      "name": "Add Session Messages"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        464
+      ],
+      "id": "5edb7000-ed48-4562-89d5-e798dcaed410",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nconst search_request = prepareData.search_data.search_request;\nconst supabase_url = prepareData.supabaseUrl;\nconst user_id = prepareData.user_id;\nconst chat_id = prepareData.technical_chat_id;\nconst ledger_url = prepareData.ledgerUrl;\nconst ledger_token = prepareData.ledgerToken;\nconst ledger_agent = prepareData.UserAgent;\nconst organization_inn = prepareData.organization_inn;\n\nreturn {\n  search_request,\n  supabase_url,\n  user_id,\n  chat_id,\n  ledger_url,\n  ledger_token,\n  ledger_agent,\n  organization_inn\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        448
+      ],
+      "id": "10e80c9d-52fe-44cb-99d0-7cd1968009cb",
+      "name": "Preparing data for the scheduler"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "99bc4a1c-f672-4da3-baee-3367370f7c7d",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        448
+      ],
+      "id": "8a692f6b-0f53-4e26-afdc-57abff486dfa",
+      "name": "Checking for issues"
+    },
+    {
+      "parameters": {
+        "jsCode": "const success = false;\nconst reason = `После работы планировщика задач не было обнаружено задач к выполнению, т.е. искомое вами значение не может быть получено по причине: '${$input.first().json.reason}'`;\n\nreturn {\n  success,\n  reason\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        672
+      ],
+      "id": "b36b1f78-ae50-4c72-88c8-949c5c6b4357",
+      "name": "Return there are no tasks to complete"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst start_execution_time = new Date().toISOString();\nconst prepareData = $('Prepare Data').first().json;\n\nconst tasks = Array.isArray(inputData.tasks) ? inputData.tasks : [];\n\nreturn tasks.map((task) => ({\n  run_id: inputData.run_id ?? null,\n  task_id: task.task_id ?? null,\n  start_execution_time,\n  session_id: prepareData.session_id,\n  execution_data: prepareData,\n  task\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        432
+      ],
+      "id": "2e6c579e-440c-463a-bff7-4746d02e1dc5",
+      "name": "Prepare tasks for execution"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        624,
+        1104
+      ],
+      "id": "97a1c26f-b274-4dba-9480-7cba79a937fc",
+      "name": "The task start cycle"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        1360
+      ],
+      "id": "4f6c1662-8b66-4b2b-84f2-1fa585491050",
+      "name": "Startup input data"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_cf45e63c",
+          "mode": "list",
+          "cachedResultName": "dev_tasks_search_agent",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_cf45e63c"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "done": false,
+            "session_id": "={{ $json.session_id }}",
+            "run_id": "={{ $json.run_id }}",
+            "task_id": "={{ $json.task_id }}",
+            "start_time_execution": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "done",
+              "displayName": "done",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "start_time_execution",
+              "displayName": "start_time_execution",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        1360
+      ],
+      "id": "e6479b68-45da-4f55-b9d5-4794d4a5e4f7",
+      "name": "Adding data to a table"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "154996c3f416cc52",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/154996c3f416cc52",
+          "cachedResultName": "NeuroAccountant — The Search Executor 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "execution_data": "={{ $('Startup input data').first().json.execution_data }}",
+            "task": "={{ $('Startup input data').first().json.task }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "execution_data",
+              "displayName": "execution_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            },
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        1360
+      ],
+      "id": "3a8c66ff-a581-429c-9c38-d68bc0fd1a12",
+      "name": "To call the search performer"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        816,
+        1312
+      ],
+      "id": "5ef99778-44ae-4fe0-aeaf-a6ea5e86e3ba",
+      "name": "Sticky Note21"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "536c11a0f4e4acde",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/536c11a0f4e4acde",
+          "cachedResultName": "NeuroAccountant — Search plan and caching 11.0.0"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "chat_id": "={{ $json.chat_id }}",
+            "supabase_url": "={{ $json.supabase_url }}",
+            "ledger_url": "={{ $json.ledger_url }}",
+            "ledger_token": "={{ $json.ledger_token }}",
+            "ledger_agent": "={{ $json.ledger_agent }}",
+            "organization_inn": "={{ $json.organization_inn }}",
+            "search_request": "={{ $json.search_request }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "search_request",
+              "displayName": "search_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "supabase_url",
+              "displayName": "supabase_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ledger_url",
+              "displayName": "ledger_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_token",
+              "displayName": "ledger_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ledger_agent",
+              "displayName": "ledger_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        448
+      ],
+      "id": "62ed9322-3653-4826-b4bd-693dc91159c6",
+      "name": "query planner"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        736,
+        384
+      ],
+      "id": "802bb027-1120-403e-8ff5-599057747915",
+      "name": "Sticky Note22"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_cf45e63c",
+          "mode": "list",
+          "cachedResultName": "dev_tasks_search_agent",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_cf45e63c"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $('query planner').first().json.run_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        1088
+      ],
+      "id": "16ad9c90-a6b7-4d68-ace4-41f18c5dd97b",
+      "name": "getting execution statuses",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const TIMEOUT_MS = 5 * 60 * 1000;\nconst now = Date.now();\n\nconst rows = $input.all().map((i) => i.json ?? i);\n\nconst byTaskId = new Map();\n\nfunction toTs(v) {\n  if (!v) return 0;\n  const t = new Date(v).getTime();\n  return Number.isFinite(t) ? t : 0;\n}\n\nfor (const row of rows) {\n  const key = row.task_id ?? `__no_task_id__${row.id ?? Math.random()}`;\n  const prev = byTaskId.get(key);\n\n  if (!prev) {\n    byTaskId.set(key, row);\n    continue;\n  }\n  \n  const prevTs = Math.max(\n    toTs(prev.updatedAt),\n    toTs(prev.createdAt),\n    toTs(prev.start_time_execution),\n    Number(prev.id) || 0,\n  );\n  const curTs = Math.max(\n    toTs(row.updatedAt),\n    toTs(row.createdAt),\n    toTs(row.start_time_execution),\n    Number(row.id) || 0,\n  );\n\n  if (curTs >= prevTs) byTaskId.set(key, row);\n}\n\nconst latestTasks = Array.from(byTaskId.values());\n\nconst timedOut = [];\nconst tasks = [];\n\nfor (const t of latestTasks) {\n  const startedAt = toTs(t.start_time_execution);\n  const isRunningTooLong =\n    t.done === false && startedAt > 0 && now - startedAt > TIMEOUT_MS;\n\n  if (isRunningTooLong) {\n    timedOut.push({\n      task_id: t.task_id,\n      run_id: t.run_id,\n      reason: \"timeout_over_5_minutes\",\n      start_time_execution: t.start_time_execution,\n    });\n    continue;\n  }\n\n  tasks.push(t);\n}\n\nconst hasUnfinishedTasks = tasks.some((t) => t.done === false);\n\nreturn {\n  run_id: tasks[0]?.run_id ?? rows[0]?.run_id ?? null,\n  tasks,\n  tasks_count: tasks.length,\n  has_unfinished_tasks: hasUnfinishedTasks,\n  completed_with_error_count: timedOut.length,\n  completed_with_error_tasks: timedOut,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        1088
+      ],
+      "id": "bdac0c87-a21e-4ca3-bb04-51868a027da9",
+      "name": "processing of received records"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba737c48-f383-4863-b6cf-5fd2383113c8",
+              "leftValue": "={{ $json.has_unfinished_tasks }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        1088
+      ],
+      "id": "a83aa867-ae9a-4d99-b0ac-3ac516756054",
+      "name": "Checking for outstanding tasks"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        1104
+      ],
+      "id": "689ab03c-8727-46ee-9b0e-efcb76f7380e",
+      "name": "Checking pause"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json ?? {};\n\nconst run_id = inputData.run_id ?? null;\nconst tasks = Array.isArray(inputData.tasks) ? inputData.tasks : [];\n\nconst parts = tasks\n  .map((t) => (typeof t?.result === \"string\" ? t.result.trim() : \"\"))\n  .filter(Boolean);\n\nconst summaryLines =\n  parts.length > 0\n    ? [\"Результаты поиска:\", \"\", ...parts].join(\"\\n\")\n    : \"Результаты поиска отсутствуют.\";\n\nreturn {\n  run_id,\n  summary_text: summaryLines,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        912
+      ],
+      "id": "9c943676-d2ee-49af-b4ee-1d58f21e107c",
+      "name": "Process the results of the tasks"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 224,
+        "width": 160,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        1008
+      ],
+      "id": "7ea0de14-858f-4f31-99f7-97c7bda37b55",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 208,
+        "width": 160,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        448
+      ],
+      "id": "0438900a-5a43-4dd6-a1fb-2f3b741b1e62",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "DEMO_DATATABLEID_cf45e63c",
+          "mode": "list",
+          "cachedResultName": "dev_tasks_search_agent",
+          "cachedResultUrl": "/projects/tveCDBlLoEOVVv8V/datatables/DEMO_DATATABLEID_cf45e63c"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $json.run_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        528
+      ],
+      "id": "1f0b2712-6566-4c13-8802-a91dd703c37f",
+      "name": "Deleting Tasks",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 512,
+        "width": 880,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        320
+      ],
+      "id": "f8dc388b-b51f-426c-bd4d-0a0bac4464bc",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 672,
+        "width": 1152,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        528,
+        880
+      ],
+      "id": "c4ca65ab-b211-4408-8dbe-726bad0a7a50",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Документация внутреннего стенда удалена из публичной версии.",
+        "height": 320,
+        "width": 1136,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        384
+      ],
+      "id": "a7bdcc15-c9cc-4a8c-b8f7-ae1407f0c1fe",
+      "name": "Sticky Note4"
+    }
+  ],
+  "connections": {
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Checking the telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Add Session Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the telegram message": {
+      "main": [
+        [
+          {
+            "node": "Status update data search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status update data search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the stop before starting work",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking the stop before starting work",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing data for the scheduler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update data search": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking the stop before starting work": {
+      "main": [
+        [
+          {
+            "node": "Checking for work stoppage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for work stoppage": {
+      "main": [
+        [
+          {
+            "node": "Forming the final response with a stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparing data for the scheduler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status update data found": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Session Messages": {
+      "main": [
+        [
+          {
+            "node": "Prepare The Returned Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for the scheduler": {
+      "main": [
+        [
+          {
+            "node": "query planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for issues": {
+      "main": [
+        [
+          {
+            "node": "Prepare tasks for execution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return there are no tasks to complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare tasks for execution": {
+      "main": [
+        [
+          {
+            "node": "The task start cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The task start cycle": {
+      "main": [
+        [
+          {
+            "node": "getting execution statuses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Startup input data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startup input data": {
+      "main": [
+        [
+          {
+            "node": "Adding data to a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding data to a table": {
+      "main": [
+        [
+          {
+            "node": "To call the search performer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query planner": {
+      "main": [
+        [
+          {
+            "node": "Checking for issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To call the search performer": {
+      "main": [
+        [
+          {
+            "node": "The task start cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getting execution statuses": {
+      "main": [
+        [
+          {
+            "node": "processing of received records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "processing of received records": {
+      "main": [
+        [
+          {
+            "node": "Checking for outstanding tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking for outstanding tasks": {
+      "main": [
+        [
+          {
+            "node": "Process the results of the tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Checking pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking pause": {
+      "main": [
+        [
+          {
+            "node": "getting execution statuses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process the results of the tasks": {
+      "main": [
+        [
+          {
+            "node": "Deleting Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deleting Tasks": {
+      "main": [
+        [
+          {
+            "node": "Status update data found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Fkx4ZHNS2dVsKhsB",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}

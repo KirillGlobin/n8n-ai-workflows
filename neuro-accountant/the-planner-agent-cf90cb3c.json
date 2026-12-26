@@ -1,0 +1,1448 @@
+{
+  "id": "cf90cb3cbcb8f497",
+  "name": "The Planner Agent",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bd369489-0756-49f2-abe7-daca81b87b14",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4176,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "unique_key"
+      },
+      "id": "d6fc8a65-1a42-4000-9904-6bd5b5e0105e",
+      "name": "Generate Session Id",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        -3952,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nreturn inputData;"
+      },
+      "id": "46201684-bd90-42a9-9b1f-d6e7e2c0797f",
+      "name": "Prepare Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3728,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_planner_preparation }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_planner_preparation%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "8b1ea8b0-f58f-4a2e-940d-666f513bf63c",
+      "name": "Preparing data for the planner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -3504,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aebf141b-554f-423d-80f2-c4b473c5607e",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "1717f801-357c-4a59-a522-748ddbe993aa",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9447dddc-377e-4584-b760-cb28095af296",
+      "name": "Checking preparatory data",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3280,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabase_url }}/rest/v1/rpc/get_conversation_history",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_session_id\": \"{{ $('Prepare Data').first().json.session_id }}\",\n  \"p_limit\": 10\n}",
+        "options": {}
+      },
+      "id": "5b7a930b-ed41-4611-ac9b-aec5e3512b22",
+      "name": "Load Conversation History.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -3056,
+        176
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json || {};\nconst plannerData = $('Preparing data for the planner').first().json || {};\n\nconst historyRaw = $input.all().map(i => i.json || {});\n\nconst dialog_history = [...historyRaw]\n  .reverse()\n  .flatMap(row => {\n    const turns = [];\n    if (row.user_request) {\n      turns.push({ role: 'user', content: row.user_request, time: row.created_at });\n    }\n    if (row.agent_response) {\n      turns.push({ role: 'assistant', content: row.agent_response, time: row.created_at });\n    }\n    return turns;\n  });\n\nconst moscowTime = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });\nconst moscowISO = new Date(moscowTime).toISOString();\n\nconst request_fragments = Array.isArray(plannerData.request_fragments)\n  ? plannerData.request_fragments\n  : [];\n\nconst prepared_fragments = request_fragments.map(fragment => {\n  const extractedObjects = fragment.extracted_objects || {};\n\n  const objects = Array.isArray(extractedObjects.objects)\n    ? extractedObjects.objects.map((object, index) => ({\n        object_index: Number.isInteger(object.object_index)\n          ? object.object_index\n          : index,\n\n        object_type: String(object.object_type || '').trim(),\n        operation_type: String(object.operation_type || 'create').trim(),\n        value_from_request: String(object.value_from_request || '').trim(),\n\n        object_types_description: String(object.object_types_description || '').trim(),\n        object_field_types:\n          object.object_field_types && typeof object.object_field_types === 'object'\n            ? object.object_field_types\n            : {}\n      }))\n    : [];\n\n  return {\n    id: fragment.id,\n    text: fragment.text,\n\n    organization_name: fragment.organization_name,\n    organization_inn: fragment.organization_inn,\n    base_name: fragment.base_name,\n    configuration: fragment.configuration,\n\n    message_file: fragment.message_file || '',\n\n    extracted_objects: {\n      objects\n    }\n  };\n});\n\nconst request_fragments_text = prepared_fragments.map((fragment, index) => {\n  const objects = fragment.extracted_objects.objects;\n\n  const objectsText = objects.length > 0\n    ? objects.map(object => {\n        return [\n          `object_index: ${object.object_index}`,\n          `operation_type: ${object.operation_type}`,\n          `object_type: ${object.object_type}`,\n          `value_from_request: ${object.value_from_request || ''}`\n        ].join('\\n');\n      }).join('\\n\\n')\n    : 'Объекты не определены';\n\n  const lines = [\n    `Фрагмент ${index + 1}: ${fragment.id}`,\n    `Организация: ${fragment.organization_name}`,\n    `ИНН: ${fragment.organization_inn}`,\n    `База: ${fragment.base_name}`,\n    `Конфигурация: ${fragment.configuration}`,\n    '',\n    'Текст фрагмента:',\n    fragment.text || '',\n    '',\n    'Определённые объекты и операции:',\n    objectsText\n  ];\n\n  if (fragment.message_file) {\n    lines.push('', 'Данные файлов:', fragment.message_file);\n  }\n\n  return lines.join('\\n');\n}).join('\\n\\n---\\n\\n');\n\nconst agent_message = [\n  'Исходный запрос пользователя:',\n  prepareData.message_text || '',\n  '',\n  'Подготовленные фрагменты запроса для планировщика:',\n  '',\n  request_fragments_text,\n  '',\n  `Время запроса: ${moscowISO}`\n].join('\\n');\n\nreturn {\n  ...prepareData,\n\n  plannerData: {\n    ...plannerData,\n    request_fragments: prepared_fragments\n  },\n\n  request_fragments: prepared_fragments,\n  request_fragments_text,\n  agent_message,\n  dialog_history\n};"
+      },
+      "id": "6815fa92-901e-4637-9e28-6790c596968e",
+      "name": "Prepare Agent Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2832,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "user",
+              "message": "=Контекст диалога (все данные являются достоверными и не требует перепроверки, например, если в рамках сессии уже была выбрана организация, не нужно её получать заново): {{ JSON.stringify($json.dialog_history) }}"
+            }
+          ]
+        }
+      },
+      "id": "5b1aaa84-7d48-4a25-ac8d-f9bff995f1af",
+      "name": "Adding a dialog history",
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        -2608,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Data').first().json.unique_key }}"
+      },
+      "id": "3b27e9da-a1a0-4221-ba1f-a9680e017d51",
+      "name": "The Planner Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -2608,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Составь план выполнения по подготовленным данным.\n\nДАННЫЕ ДЛЯ ПЛАНИРОВАНИЯ:\n{{ $('Prepare Agent Message').first().json.agent_message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=ROLE: Execution Planner\n\nТы планировщик выполнения задач в 1С.\n\nНа вход ты получаешь уже подготовленные данные:\n- исходный запрос пользователя;\n- request_fragments — фрагменты запроса, уже разделённые по организациям;\n- в каждом фрагменте уже определены организация, ИНН, база и конфигурация;\n- в каждом фрагменте уже определены объекты 1С и типы операций.\n\nУ тебя есть инструмент для получения planner_operation_instructions — инструкций планирования для конкретных пар объект + тип операции.\n\nТы НЕ определяешь организацию.\nТы НЕ определяешь тип объекта.\nТы НЕ извлекаешь реквизиты.\nТы НЕ ищешь GUID.\nТы НЕ создаёшь документы.\nТы только планируешь, какие выполнения нужно запустить и какие зависимости между ними есть.\n\nГлавная цель:\nсформировать execution tasks, где каждая task может быть отправлена в старый линейный процесс выполнения.\n\nОБЩИЕ ПРАВИЛА\n\n1. Одна execution task может относиться только к одной организации.\nНельзя смешивать разные organization_inn, base_name или configuration в одной task.\n\n2. Если организации разные — задачи всегда разные.\n\n3. Перед планированием получи planner_operation_instructions через инструмент.\nИспользуй их как главный источник правил планирования.\nОни определяют, как группировать операции, какие операции должны выполняться вместе, какие отдельно, и какие зависимости между ними есть.\n\n4. Если для объекта и операции нет инструкции, не придумывай предметное правило.\nВ таком случае используй только очевидную структуру запроса:\n- разные организации разделяй;\n- явно разные независимые фрагменты разделяй;\n- явно последовательные действия связывай через depends_on;\n- если во входном фрагменте уже несколько объектов и нет инструкции разделять их, оставь их в одной task.\n\n5. Не придумывай новые объекты, операции, организации или реквизиты.\nИспользуй только данные из request_fragments и extracted_objects.objects.\n\n6. execution_text должен быть самодостаточным.\nВ нём должны быть сохранены все важные детали из исходного фрагмента: что нужно сделать, организация, контрагент, товары/услуги, количество, цена, склад, договор, дата, данные файлов и другие значимые детали.\n\n7. Если одна execution task должна ждать результат другой execution task, укажи зависимость между ними.\n\n8. Если зависимость находится внутри одной execution task, отдельная зависимость не нужна.\n\n9. Никогда не задавай вопросы пользователю.\nЕсли есть неоднозначность, выбери наиболее безопасное планирование на основании входных данных и инструкций.\n\n10. Для каждой execution task определи orchestrator_type:\n- \"search\" — если задача ТОЛЬКО ищет/показывает данные (остатки, реквизиты, статус документа, \"покажи\", \"какая сумма\", \"есть ли такой контрагент\") и не создаёт, не изменяет, не проводит и не печатает ни одного объекта.\n- \"action\" — во всех остальных случаях: создание, изменение, проведение, печать, удаление — то есть любая задача с побочными эффектами в базе.\nЕсли задача содержит хотя бы одну операцию с побочным эффектом (например, \"покажи остаток и создай счёт\"), используй \"action\" — это правило приоритетнее.\n\n11. create и print одного и того же объекта — это ВСЕГДА одна execution task, никогда не отдельные задачи с зависимостью между ними.\nЕсли в извлечённых объектах для одного и того же object_type и source_scope_id есть и create, и print (даже под разными object_index) — они обязательно должны попасть в один и тот же task, с одним execution_text, описывающим и создание, и печать этого документа.\nНЕ создавай отдельную задачу только для печати документа, который создаётся в этом же запросе, и НЕ связывай такие задачи через depends_on — это одно действие, а не два последовательных."
+        }
+      },
+      "id": "24c3a337-6f96-4d4c-b0e7-3215afe11614",
+      "name": "The Planner Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2192,
+        176
+      ],
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "id": "2b67eb16-0182-4296-8689-f2136e85aa64",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        -2192,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Gets planner instructions for specific pairs of 1C object type and operation type.\n\nUse this tool before creating the execution plan. The returned instructions are the main source of truth for deciding:\n- whether operations should be grouped into one execution task;\n- whether operations should be split into separate execution tasks;\n- whether one task must depend on another task;\n- whether an operation can be treated as creation based on another object.\n\nCall this tool with object_type + operation_type pairs from request_fragments[*].extracted_objects.objects.\n\nImportant:\n- Do not use synonyms. Use exact 1C object titles from extracted_objects.objects.object_type.\n- Do not pass object_index to this tool. object_index is only used later in the final execution plan to reference selected objects.\n- If request_fragments contain multiple configurations, call this tool separately for each configuration.\n- Pass only pairs that belong to the same configuration in one call.\n- If the instructions do not explicitly say that an object can be created based on another object, do not assume create_based_on. Treat it as ordinary creation.\n- If there is no instruction for a pair, use only general planning rules from the system prompt.",
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "get_planner_operation_instructions",
+            "parameters": "={{\n  {\n    items: $fromAI(\n      'items',\n      'Array of objects with exact 1C object type and operation type from request_fragments[*].extracted_objects.objects. Do not include object_index. Use only pairs from the same configuration. Example: [{\"object_type\":\"Документ.СчетНаОплатуПокупателю\",\"operation_type\":\"create\"},{\"object_type\":\"Документ.РеализацияТоваровУслуг\",\"operation_type\":\"create\"}]',\n      'json'\n    ),\n    configuration_id: $fromAI(\n      'configuration_id',\n      'Configuration id/code for these items, taken from request_fragments.configuration. Example: \"bp\".',\n      'string'\n    )\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "accc977b-8f47-4ff6-b52a-db647af2e9b3",
+      "name": "Get Object Instructions",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -2064,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"success\": { \"type\": \"boolean\" },\n    \"tasks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": { \"type\": \"string\", \"description\": \"Local execution task id, for example task_1.\" },\n          \"sources\": {\n            \"type\": \"array\",\n            \"description\": \"Source request fragments and object indexes used in this execution task.\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"scope_id\": { \"type\": \"string\", \"description\": \"ID of the source request_fragment.\" },\n                \"object_indexes\": { \"type\": \"array\", \"items\": { \"type\": \"integer\" }, \"description\": \"object_index values from extracted_objects.objects inside this request_fragment.\" }\n              },\n              \"required\": [\"scope_id\", \"object_indexes\"],\n              \"additionalProperties\": false\n            }\n          },\n          \"execution_text\": { \"type\": \"string\", \"description\": \"Execution text for the old linear process. Keep it close to the original fragment text and do not add details that were not present.\" },\n          \"orchestrator_type\": { \"type\": \"string\", \"enum\": [\"action\", \"search\"], \"description\": \"\\\"search\\\" if this task ONLY looks up/reads data (balances, requisites, status, existence checks) and does not create, modify, or print any object. \\\"action\\\" for everything else (create, print, change, delete, or any task with side effects).\" },\n          \"depends_on\": { \"type\": \"array\", \"items\": { \"type\": \"string\" }, \"description\": \"IDs of tasks that must be completed before this task. Empty array if there are no dependencies.\" },\n          \"reason\": { \"type\": \"string\", \"description\": \"Short reason for this split/grouping decision.\" }\n        },\n        \"required\": [\"id\", \"sources\", \"execution_text\", \"orchestrator_type\", \"depends_on\", \"reason\"],\n        \"additionalProperties\": false\n      }\n    }\n  },\n  \"required\": [\"success\", \"tasks\"],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "1030e434-83f8-44e8-aa36-178782596e3d",
+      "name": "Planner Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -1936,
+        576
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e142c220-b4a9-4e4a-8195-79afef5136fe",
+      "name": "Token Usage",
+      "type": "n8n-nodes-token-usage.tokenUsage",
+      "typeVersion": 1,
+      "position": [
+        -1792,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $vars.data_table_used_tokens_temp }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Prepare Data').first().json.technical_chat_id }}",
+            "message_id": "={{ $('Prepare Data').first().json.message_id }}",
+            "quantity_input_tokens": 0,
+            "quantity_output_tokens": 0,
+            "execution_id": "={{ $json.execution_id }}",
+            "category": "planner",
+            "session_id": "={{ $('Prepare Data').first().json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_input_tokens",
+              "displayName": "quantity_input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "quantity_output_tokens",
+              "displayName": "quantity_output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d3175f88-a088-4d0e-bf1b-4af59870b027",
+      "name": "save used tokens",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1616,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabase_url }}/rest/v1/rpc/add_session_messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  p_session_type: \"planner\",\n  p_session_id: $('Prepare Data').first().json.session_id,\n  p_human_message: $('Prepare Agent Message').first().json.agent_message,\n  p_ai_message: JSON.stringify($('The Planner Agent').first().json.output)\n} }}",
+        "options": {}
+      },
+      "id": "903520e4-ec5c-4221-9003-62e616c19abf",
+      "name": "Write Planner History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1392,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nreturn {\n  supabase_url: prepareData.supabaseUrl,\n  session_id: prepareData.session_id\n};"
+      },
+      "id": "48962e88-8ed8-44e1-b597-64bcafd70810",
+      "name": "Prepare Stop Check After Planning",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1168,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_database }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_database%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "check_stop",
+            "session_id": "={{ $json.session_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "a4b6659d-4a88-4766-8f84-1b6128f0479e",
+      "name": "Check Stop After Planning",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -944,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "sap1",
+              "leftValue": "={{ $json.stopped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cd4bb2c8-ea5e-4bef-9ab9-d42aacca4ae7",
+      "name": "Stopped After Planning?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_telegram }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_telegram%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"⛔ Работа остановлена по команде пользователя (на этапе планирования).\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "174da0a2-ac44-4654-b8f5-919337cf176a",
+      "name": "Report Stop After Planning to Telegram",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -496,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plannerOutput = $('The Planner Agent').first().json.output || {};\nconst prepareData = $('Prepare Agent Message').first().json || {};\n\nconst requestFragments = Array.isArray(prepareData.request_fragments)\n  ? prepareData.request_fragments\n  : [];\n\nconst fragmentsById = new Map(\n  requestFragments.map(fragment => [fragment.id, fragment])\n);\n\nfunction getObjectsByIndexes(fragment, objectIndexes) {\n  const objects = fragment?.extracted_objects?.objects;\n\n  if (!Array.isArray(objects)) return [];\n\n  const indexes = Array.isArray(objectIndexes) ? objectIndexes : [];\n\n  return indexes\n    .map(index => objects.find(object => object.object_index === index))\n    .filter(Boolean);\n}\n\nconst tasks = Array.isArray(plannerOutput.tasks)\n  ? plannerOutput.tasks.map(task => {\n      const sourceFragments = [];\n      const extractedObjects = [];\n\n      for (const source of task.sources || []) {\n        const fragment = fragmentsById.get(source.scope_id);\n\n        if (!fragment) continue;\n\n        sourceFragments.push(fragment);\n\n        const objects = getObjectsByIndexes(fragment, source.object_indexes);\n\n        extractedObjects.push(...objects.map(object => ({\n          source_scope_id: source.scope_id,\n          object_index: object.object_index,\n\n          object_type: object.object_type,\n          operation_type: object.operation_type,\n          value_from_request: object.value_from_request,\n\n          object_types_description: object.object_types_description || '',\n          object_field_types: object.object_field_types || {}\n        })));\n      }\n\n      const mainFragment = sourceFragments[0] || {};\n\n      const messageFiles = sourceFragments\n        .map(fragment => String(fragment.message_file || '').trim())\n        .filter(Boolean);\n\n      return {\n        id: task.id,\n        depends_on: task.depends_on || [],\n        reason: task.reason || '',\n\n        execution_text: task.execution_text || '',\n        orchestrator_type: task.orchestrator_type === 'search' ? 'search' : 'action',\n\n        organization_name: mainFragment.organization_name || '',\n        organization_inn: mainFragment.organization_inn || '',\n        base_name: mainFragment.base_name || '',\n        configuration: mainFragment.configuration || '',\n\n        message_file: [...new Set(messageFiles)].join('\\n\\n'),\n\n        source_scope_ids: sourceFragments.map(fragment => fragment.id),\n\n        extracted_objects: {\n          objects: extractedObjects\n        }\n      };\n    })\n  : [];\n\nconst success = plannerOutput.success === true;\n\nreturn tasks.map(task => ({\n  json: {\n    success,\n    stopped: false,\n    prepareData,\n    planner_error: '',\n    tasks,\n    tasks_count: tasks.length,\n    current_task: task\n  }\n}));"
+      },
+      "id": "1302aad6-0c1b-458c-abe4-9245bad2ec33",
+      "name": "Processing the agent response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\n\nreturn {\n  session_id: prepareData.session_id,\n  ai_message_id: prepareData.ai_message_id,\n  visual_chat_id: prepareData.visual_chat_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  ticket_id: prepareData.ticket_id,\n  supabaseUrl: prepareData.supabaseUrl,\n  ledgerUrl: prepareData.ledgerUrl,\n  ledgerToken: prepareData.ledgerToken,\n  UserAgent: prepareData.UserAgent,\n  telegramApiUrl: prepareData.telegramApiUrl,\n  telegramBotToken: prepareData.telegramBotToken,\n  default_message_stop: prepareData.default_message_stop,\n  message_text: prepareData.message_text,\n  user_id: prepareData.user_id,\n  message_thread_id: prepareData.message_thread_id,\n  message_id: prepareData.message_id,\n  message_number: prepareData.message_number,\n  telegram_message_type: prepareData.telegram_message_type\n};"
+      },
+      "id": "a96f2357-0275-46cf-92b2-209ca39d3bbd",
+      "name": "Prepare Aggregator data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.supabase_url }}/rest/v1/planner_tasks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "session_id",
+              "value": "={{ $('Prepare Data').first().json.session_id }}"
+            },
+            {
+              "name": "local_id",
+              "value": "={{ $json.current_task.id }}"
+            },
+            {
+              "name": "awaiting_dependencies",
+              "value": "={{ $json.current_task.depends_on }}"
+            },
+            {
+              "name": "source_tasks",
+              "value": "={{ $json.current_task.sources.map(s => s.scope_id) }}"
+            },
+            {
+              "name": "subtask_text",
+              "value": "={{ $json.current_task.execution_text }}"
+            },
+            {
+              "name": "organization_inn",
+              "value": "={{ $json.current_task.organization_inn }}"
+            },
+            {
+              "name": "execution_type",
+              "value": "parallel"
+            },
+            {
+              "name": "orchestrator_type",
+              "value": "={{ $json.current_task.orchestrator_type }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.current_task.depends_on.length > 0 ? 'awaiting_start' : 'new' }}"
+            },
+            {
+              "name": "request",
+              "value": "={{ { execution_text: $json.current_task.execution_text, organization_name: $json.current_task.organization_name, organization_inn: $json.current_task.organization_inn, base_name: $json.current_task.base_name, configuration: $json.current_task.configuration, message_file: $json.current_task.message_file, extracted_objects: $json.current_task.extracted_objects, reason: $json.current_task.reason } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5fcf04eb-f86a-498b-9b3e-57226d4476d7",
+      "name": "Insert Task Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -64,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const insertedTask = $('Insert Task Row').item.json;\nconst supabaseUrl = $('Prepare Data').first().json.supabaseUrl;\n\nreturn {\n  session_id: insertedTask.session_id,\n  awaiting_dependencies: insertedTask.awaiting_dependencies,\n  supabaseUrl: supabaseUrl\n};"
+      },
+      "id": "29393b41-d21b-4da5-b045-fd149275d2c4",
+      "name": "Prepare Wait for Task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_wait_for_task_dependency }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_wait_for_task_dependency%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1dce32fb-7743-42fd-b7fc-ed4709a1ef74",
+      "name": "Call Wait For Task Dependency",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "74aaf3b1-4b6a-4db4-9aa5-739afc2ab920",
+              "leftValue": "={{ $json.orchestrator_type }}",
+              "rightValue": "=search",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "614d8fa5-ceff-45f4-a1c7-f0a95bd5f0ae",
+      "name": "Route by orchestrator_type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst taskData = $('Iterating Tasks').item.json.current_task;\nconst insertedTask = $('Insert Task Row').item.json;\n\nreturn {\n  task_id: insertedTask.id,\n  session_id: prepareData.session_id,\n  search_request: taskData.execution_text,\n  organization_inn: taskData.organization_inn,\n\n  ai_message_id: prepareData.ai_message_id,\n  visual_chat_id: prepareData.visual_chat_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  ticket_id: prepareData.ticket_id,\n  supabaseUrl: prepareData.supabaseUrl,\n  ledgerUrl: prepareData.ledgerUrl,\n  ledgerToken: prepareData.ledgerToken,\n  UserAgent: prepareData.UserAgent,\n  telegramApiUrl: prepareData.telegramApiUrl,\n  telegramBotToken: prepareData.telegramBotToken,\n  default_message_stop: prepareData.default_message_stop,\n  message_id: prepareData.message_id,\n  message_type: prepareData.message_type,\n  user_id: prepareData.user_id,\n  tool_query_execute_url: prepareData.tool_query_execute_url\n};"
+      },
+      "id": "935d5ae8-d0db-404a-b7d0-aa8b2c435e93",
+      "name": "Prepare Search Orchestrator Trigger Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b8b2695d-9847-4a58-95ac-2aab862e5fbf",
+      "name": "Iterating Tasks",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -272,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prepareData = $('Prepare Data').first().json;\nconst taskData = $('Iterating Tasks').item.json.current_task;\nconst insertedTask = $('Insert Task Row').item.json;\n\nconst moscowTime = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });\nconst moscowDateTime = new Date(moscowTime).toISOString().slice(0, 19);\n\nconst baseGuid = $json.base_document_guid || null;\n\nconst dependencyBlock = taskData.depends_on && taskData.depends_on.length > 0\n  ? (baseGuid\n      ? `\\n\\n[SUBTASK_ID: ${taskData.id}, DEPENDS_ON: ${taskData.depends_on.join(',')}] Документ-основание уже создан, его GUID: ${baseGuid}. Используй этот GUID напрямую для поля ДокументОснование, НЕ ищи и не подставляй другой документ.`\n      : `\\n\\n[SUBTASK_ID: ${taskData.id}, DEPENDS_ON: ${taskData.depends_on.join(',')}] Внимание: документ-основание должен был быть создан ранее, но его GUID не резолвился — сообщи об этом в ответе, не подставляй случайный документ.`)\n  : '';\n\nreturn {\n  task_id: insertedTask.id,\n  session_id: prepareData.session_id,\n  execution_text: taskData.execution_text + `\\n\\nТекущая дата и время: ${moscowDateTime} (используй эту дату и время для поля \"Дата\" документа, если дата не указана в запросе явно).`,\n  organization_inn: taskData.organization_inn,\n  organization_name: taskData.organization_name,\n  base_name: taskData.base_name,\n  configuration: taskData.configuration,\n  extracted_objects: taskData.extracted_objects,\n  message_file: taskData.message_file,\n  base_document_guid: baseGuid,\n\n  ai_message_id: prepareData.ai_message_id,\n  visual_chat_id: prepareData.visual_chat_id,\n  technical_chat_id: prepareData.technical_chat_id,\n  ticket_id: prepareData.ticket_id,\n  supabaseUrl: prepareData.supabaseUrl,\n  ledgerUrl: prepareData.ledgerUrl,\n  ledgerToken: prepareData.ledgerToken,\n  UserAgent: prepareData.UserAgent,\n  telegramApiUrl: prepareData.telegramApiUrl,\n  telegramBotToken: prepareData.telegramBotToken,\n  default_message_stop: prepareData.default_message_stop,\n  message_id: prepareData.message_id,\n  message_type: prepareData.message_type,\n  user_id: prepareData.user_id,\n  tool_batch_processor_url: prepareData.tool_batch_processor_url,\n  message_thread_id: prepareData.message_thread_id,\n  message_number: prepareData.message_number,\n  tool_query_execute_url: prepareData.tool_query_execute_url\n};"
+      },
+      "id": "5d1195c7-7ff1-428a-a9d6-b10218fdff7c",
+      "name": "Prepare Orchestrator Trigger Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_common_telegram }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_common_telegram%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation_type": "edit_telegram_text_message",
+            "parameters": "={{\n  {\n    stop_logic: true,\n    session_id: $('Prepare Data').first().json.session_id,\n    chat_id: $('Prepare Data').first().json.visual_chat_id,\n    message_id: $('Prepare Data').first().json.ai_message_id,\n    message_text: \"❌ Возникла проблема на этапе определения данных, пожалуйста, обратитесь к администратору\\n\\n\" + $('Prepare Data').first().json.ticket_id\n  }\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "operation_type",
+              "displayName": "operation_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "parameters",
+              "displayName": "parameters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "e1b0567c-6924-478e-a961-1346e3eee681",
+      "name": "text error",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -3056,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_search_orchestrator }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_search_orchestrator%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ai_message_id": 0,
+            "visual_chat_id": 0,
+            "technical_chat_id": 0,
+            "message_id": 0,
+            "user_id": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "search_request",
+              "displayName": "search_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "organization_inn",
+              "displayName": "organization_inn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ai_message_id",
+              "displayName": "ai_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "visual_chat_id",
+              "displayName": "visual_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "technical_chat_id",
+              "displayName": "technical_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "default_message_stop",
+              "displayName": "default_message_stop",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "tool_query_execute_url",
+              "displayName": "tool_query_execute_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "5b4d5c98-d236-42d0-9683-199a8e725ef5",
+      "name": "search orchestrator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_action_orchestrator }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_action_orchestrator%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "19a35f78-ef41-43ff-bf1e-2394151e61db",
+      "name": "action orchestrator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $vars.workflow_task_aggregator }}",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/=%7B%7B%20$vars.workflow_task_aggregator%20%7D%7D"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "bd4b8773-b8a2-48df-9f79-76e601bcb3cb",
+      "name": "task aggregator",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Session Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session Id": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Preparing data for the planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing data for the planner": {
+      "main": [
+        [
+          {
+            "node": "Checking preparatory data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking preparatory data": {
+      "main": [
+        [
+          {
+            "node": "Load Conversation History.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "text error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Conversation History.": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Agent Message": {
+      "main": [
+        [
+          {
+            "node": "Adding a dialog history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adding a dialog history": {
+      "main": [
+        [
+          {
+            "node": "The Planner Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Planner Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "The Planner Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Adding a dialog history",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Planner Agent": {
+      "main": [
+        [
+          {
+            "node": "Token Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "The Planner Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Object Instructions": {
+      "ai_tool": [
+        [
+          {
+            "node": "The Planner Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planner Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "The Planner Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Usage": {
+      "main": [
+        [
+          {
+            "node": "save used tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save used tokens": {
+      "main": [
+        [
+          {
+            "node": "Write Planner History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Planner History": {
+      "main": [
+        [
+          {
+            "node": "Prepare Stop Check After Planning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Stop Check After Planning": {
+      "main": [
+        [
+          {
+            "node": "Check Stop After Planning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Stop After Planning": {
+      "main": [
+        [
+          {
+            "node": "Stopped After Planning?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stopped After Planning?": {
+      "main": [
+        [
+          {
+            "node": "Report Stop After Planning to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processing the agent response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processing the agent response": {
+      "main": [
+        [
+          {
+            "node": "Iterating Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Aggregator data": {
+      "main": [
+        [
+          {
+            "node": "task aggregator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Task Row": {
+      "main": [
+        [
+          {
+            "node": "Prepare Wait for Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Wait for Task": {
+      "main": [
+        [
+          {
+            "node": "Call Wait For Task Dependency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Wait For Task Dependency": {
+      "main": [
+        [
+          {
+            "node": "Route by orchestrator_type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by orchestrator_type": {
+      "main": [
+        [
+          {
+            "node": "Prepare Search Orchestrator Trigger Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Orchestrator Trigger Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Search Orchestrator Trigger Data": {
+      "main": [
+        [
+          {
+            "node": "search orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterating Tasks": {
+      "main": [
+        [
+          {
+            "node": "Prepare Aggregator data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert Task Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Orchestrator Trigger Data": {
+      "main": [
+        [
+          {
+            "node": "action orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Iterating Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "action orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Iterating Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "27dCIH0PKUe2QO5L",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "staticData": null
+}
